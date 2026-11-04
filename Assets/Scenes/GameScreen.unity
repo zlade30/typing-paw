@@ -219,6 +219,7 @@ GameObject:
   m_Component:
   - component: {fileID: 732550310}
   - component: {fileID: 732550309}
+  - component: {fileID: 2000001100}
   m_Layer: 0
   m_Name: Hedgehog_Happy
   m_TagString: Untagged
@@ -873,6 +874,7 @@ MonoBehaviour:
   buffer: {fileID: 2000001072}
   spawner: {fileID: 2000001022}
   meter: {fileID: 2000001036}
+  animal: {fileID: 2000001100}
   levelPanel: {fileID: 2000001053}
   scorePanel: {fileID: 2000001057}
   hudButtons: {fileID: 2000001061}
@@ -1647,6 +1649,20 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &2000001100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732550308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db41b82ff1e240a9a9e56fc1b1b7568a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PawType.AnimalFlipper
+  target: {fileID: 0}
+  useScaleFallback: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

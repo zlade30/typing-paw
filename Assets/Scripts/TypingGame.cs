@@ -18,6 +18,8 @@ namespace PawType
         [SerializeField] TypedBuffer buffer;
         [SerializeField] WordSpawner spawner;
         [SerializeField] MistakeMeter meter;
+        [Tooltip("Mascot that mirrors on every keypress. Optional.")]
+        [SerializeField] AnimalFlipper animal;
 
         [Header("Panels")]
         [SerializeField] RectTransform levelPanel;
@@ -108,6 +110,7 @@ namespace PawType
             if (_state != State.Playing || buffer == null) return;
             if (c < 'a' || c > 'z') return;
 
+            if (animal != null) animal.Flip();
             buffer.Append(c);
 
             if (spawner != null && spawner.TryClear(buffer.Value))
@@ -124,6 +127,7 @@ namespace PawType
         public void HandleBackspace()
         {
             if (_state != State.Playing || buffer == null) return;
+            if (animal != null) animal.Flip();
             buffer.Backspace();
         }
 
@@ -152,6 +156,7 @@ namespace PawType
             if (meter != null) meter.ResetMeter();
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.ResetAll();
+            if (animal != null) animal.ResetFacing();
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n0";
