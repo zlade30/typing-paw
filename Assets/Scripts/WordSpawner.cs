@@ -70,6 +70,8 @@ namespace PawType
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(200f, wordHeight);
 
+            UiFactory.AddBorder(rt);
+
             var fw = rt.gameObject.AddComponent<FallingWord>();
             fw.Rect = rt;
             fw.Background = img;

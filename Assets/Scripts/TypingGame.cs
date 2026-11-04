@@ -177,12 +177,14 @@ namespace PawType
             {
                 var img = levelPanel.GetComponent<Image>();
                 if (img != null) UiFactory.Dress(img, hudPanelColor);
+                UiFactory.AddBorder(levelPanel);
                 _levelLabel = UiFactory.Label(levelPanel, "Label", "LEVEL\n" + _level, 26f, hudTextColor);
             }
             if (scorePanel != null)
             {
                 var img = scorePanel.GetComponent<Image>();
                 if (img != null) UiFactory.Dress(img, hudPanelColor);
+                UiFactory.AddBorder(scorePanel);
                 _scoreLabel = UiFactory.Label(scorePanel, "Label", "SCORE\n" + _score.ToString("N0"), 26f, hudTextColor);
             }
             if (hudButtons != null)

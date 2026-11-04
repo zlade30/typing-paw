@@ -25,7 +25,14 @@ namespace PawType
         /// </summary>
         public static string DisplayFontResourcePath = "Fonts/Baloo2-Bold";
 
+        /// <summary>
+        /// The outline colour sampled from the Garden cozy pack's buttons — (116, 85, 115).
+        /// Shared so the generated borders match the icon artwork exactly.
+        /// </summary>
+        public static readonly Color PackOutline = new Color(116f/255f, 85f/255f, 115f/255f, 1f);
+
         static Sprite _rounded;
+        static Sprite _outline;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -107,6 +114,66 @@ namespace PawType
             return _rounded;
         }
 
+        /// <summary>
+        /// A white rounded-rect outline, transparent inside — the ring only. Sliced with
+        /// the same corner border as RoundedRect, so it sits exactly on top of one at any
+        /// size without the corners distorting.
+        /// </summary>
+        public static Sprite RoundedRectOutline(int size = 64, int radius = 20, int thickness = 5)
+        {
+            if (_outline != null) return _outline;
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_RoundedRectOutline"
+            };
+
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float pxC = x + 0.5f, pyC = y + 0.5f;
+                    float cx = Mathf.Clamp(pxC, radius, size - radius);
+                    float cy = Mathf.Clamp(pyC, radius, size - radius);
+                    float d = Mathf.Sqrt((pxC - cx) * (pxC - cx) + (pyC - cy) * (pyC - cy));
+                    float sd = d - radius;                                  // <0 inside the shape
+                    float outer = Mathf.Clamp01(-sd + 0.5f);                // the shape itself
+                    float inner = Mathf.Clamp01(-(sd + thickness) + 0.5f);  // the shape inset by thickness
+                    float a = Mathf.Clamp01(outer - inner);                 // the ring between them
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+
+            _outline = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                     100f, 0, SpriteMeshType.FullRect,
+                                     new Vector4(radius, radius, radius, radius));
+            _outline.name = "PawType_RoundedRectOutline";
+            return _outline;
+        }
+
+        /// <summary>
+        /// Lays the pack's outline over an element that already has a rounded fill. A
+        /// separate untinted Image rather than baking both colours into one sprite, so each
+        /// element keeps its own fill colour while sharing one border.
+        /// </summary>
+        public static Image AddBorder(RectTransform target, int thickness = 5)
+        {
+            var rt = Rect(target, "Border");
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = RoundedRectOutline(64, 20, thickness);
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1f;
+            img.color = PackOutline;
+            img.raycastTarget = false;
+            return img;
+        }
+
         /// <summary>Bare RectTransform child, stretched to its parent by default.</summary>
         public static RectTransform Rect(RectTransform parent, string name)
         {
@@ -183,6 +250,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
 
+            AddBorder(rt);
             Label(rt, "Label", glyph, fontSize, fg);
             return btn;
         }
@@ -239,6 +307,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
 
+            AddBorder(rt);
             var irt = Rect(rt, "Icon");
             irt.anchorMin = new Vector2(iconInset, iconInset);
             irt.anchorMax = new Vector2(1f - iconInset, 1f - iconInset);
