@@ -1556,18 +1556,13 @@ MonoBehaviour:
   - zxcvbnm
   shiftGlyph: shift
   backspaceGlyph: del
-  numericGlyph: 123
-  globeGlyph: '@'
   spaceGlyph: space
-  enterGlyph: return
   sidePadding: 8
   topPadding: 16
   bottomPadding: 32
   keyGap: 13
   rowGap: 24
   modifierWidthMul: 1.58
-  specialWidthMul: 1.39
-  enterWidthMul: 2.08
   keyFontSize: 38
   panelColor: {r: 0.84, g: 0.82, b: 0.78, a: 1}
   letterKeyColor: {r: 1, g: 1, b: 1, a: 1}

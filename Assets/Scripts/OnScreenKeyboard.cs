@@ -21,7 +21,7 @@ namespace PawType
     /// </summary>
     public class OnScreenKeyboard : MonoBehaviour
     {
-        enum Kind { Letter, Shift, Backspace, Numeric, Globe, Space, Enter }
+        enum Kind { Letter, Shift, Backspace, Space }
 
         struct Key
         {
@@ -42,10 +42,7 @@ namespace PawType
                  "render as missing-glyph boxes. Paste real glyphs once a font that has them is in.")]
         [SerializeField] string shiftGlyph = "shift";
         [SerializeField] string backspaceGlyph = "del";
-        [SerializeField] string numericGlyph = "123";
-        [SerializeField] string globeGlyph = "@";
         [SerializeField] string spaceGlyph = "space";
-        [SerializeField] string enterGlyph = "return";
 
         [Header("Metrics (reference units)")]
         [SerializeField] float sidePadding = 8f;
@@ -54,8 +51,6 @@ namespace PawType
         [SerializeField] float keyGap = 13f;
         [SerializeField] float rowGap = 24f;
         [SerializeField] float modifierWidthMul = 1.58f;
-        [SerializeField] float specialWidthMul = 1.39f;
-        [SerializeField] float enterWidthMul = 2.08f;
         [SerializeField] float keyFontSize = 38f;
 
         [Header("Colours")]
@@ -94,11 +89,9 @@ namespace PawType
             }
             AddSpecial(rt, Kind.Backspace, backspaceGlyph, 2, -1);
 
-            // Row 3 — all inert except as noted.
-            AddSpecial(rt, Kind.Numeric, numericGlyph, 3, -1);
-            AddSpecial(rt, Kind.Globe, globeGlyph, 3, -1);
+            // Row 3 — space only. 123, globe and return were removed: single words are
+            // typed and submit happens automatically on match, so they had nothing to do.
             AddSpecial(rt, Kind.Space, spaceGlyph, 3, -1);
-            AddSpecial(rt, Kind.Enter, enterGlyph, 3, -1);
 
             _built = true;
             Layout();
@@ -130,8 +123,7 @@ namespace PawType
                     if (h != null) h();
                 });
             }
-            // Shift / 123 / globe / space / enter are deliberately inert: they animate on
-            // press and do nothing, exactly as specified.
+            // Shift and space are deliberately inert: they animate on press and do nothing.
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = row, Slot = slot });
         }
 
@@ -151,20 +143,15 @@ namespace PawType
             float kw = (w - 2f * sidePadding - 9f * keyGap) / 10f;
             float kh = (h - topPadding - bottomPadding - 3f * rowGap) / 4f;
             float modW = kw * modifierWidthMul;
-            float numW = kw * specialWidthMul;
-            float entW = kw * enterWidthMul;
 
             int row1Count = letterRows.Length > 1 ? letterRows[1].Length : 0;
             int row2Count = letterRows.Length > 2 ? letterRows[2].Length : 0;
             float row1X0 = (w - (row1Count * kw + Mathf.Max(0, row1Count - 1) * keyGap)) * 0.5f;
             float row2X0 = (w - (row2Count * kw + Mathf.Max(0, row2Count - 1) * keyGap)) * 0.5f;
 
-            // Row 3 runs: 123 | globe | space (fills) | enter
-            float numX = sidePadding;
-            float globeX = numX + numW + keyGap;
-            float entX = w - sidePadding - entW;
-            float spaceX = globeX + kw + keyGap;
-            float spaceW = Mathf.Max(kw, entX - keyGap - spaceX);
+            // Row 3 is the space bar alone, spanning the full width.
+            float spaceX = sidePadding;
+            float spaceW = Mathf.Max(kw, w - 2f * sidePadding);
 
             for (int i = 0; i < _keys.Count; i++)
             {
@@ -184,14 +171,8 @@ namespace PawType
                         x = sidePadding; kwThis = modW; break;
                     case Kind.Backspace:
                         kwThis = modW; x = w - sidePadding - modW; break;
-                    case Kind.Numeric:
-                        x = numX; kwThis = numW; break;
-                    case Kind.Globe:
-                        x = globeX; break;
-                    case Kind.Space:
+                    default: // Space
                         x = spaceX; kwThis = spaceW; break;
-                    default: // Enter
-                        x = entX; kwThis = entW; break;
                 }
 
                 // Anchored to the panel's top-left so every number above reads as

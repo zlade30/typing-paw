@@ -18,7 +18,41 @@ namespace PawType
     {
         public const int UiLayer = 5;
 
+        /// <summary>Loaded from Resources, so both scenes pick it up with nothing to wire.</summary>
+        public const string DisplayFontResourcePath = "Fonts/Baloo2";
+
         static Sprite _rounded;
+        static TMP_FontAsset _fontAsset;
+        static bool _fontResolved;
+
+        /// <summary>Assign before the first label is built to override the bundled font.</summary>
+        public static TMP_FontAsset FontOverride { get; set; }
+
+        /// <summary>
+        /// The display font. Built at runtime from the .ttf with
+        /// TMP_FontAsset.CreateFontAsset, which produces a dynamic SDF atlas that
+        /// rasterises glyphs on demand — so no Font Asset Creator pass is needed and the
+        /// .ttf is the only thing in version control. Null falls back to TMP's default.
+        /// </summary>
+        public static TMP_FontAsset DisplayFont
+        {
+            get
+            {
+                if (FontOverride != null) return FontOverride;
+                if (_fontResolved) return _fontAsset;
+                _fontResolved = true;
+
+                var ttf = Resources.Load<Font>(DisplayFontResourcePath);
+                if (ttf == null)
+                {
+                    Debug.LogWarning("[PawType] No font at Resources/" + DisplayFontResourcePath +
+                                     "; falling back to TMP's default.");
+                    return null;
+                }
+                _fontAsset = TMP_FontAsset.CreateFontAsset(ttf);
+                return _fontAsset;
+            }
+        }
 
         /// <summary>
         /// A white 9-sliced rounded rectangle, generated once and cached. Tint it per use
@@ -108,6 +142,8 @@ namespace PawType
         {
             var rt = Rect(parent, name);
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            var f = DisplayFont;
+            if (f != null) t.font = f;
             t.text = text;
             t.fontSize = fontSize;
             t.color = color;
