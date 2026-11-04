@@ -187,6 +187,51 @@ namespace PawType
             return btn;
         }
 
+        /// <summary>
+        /// A pressable button showing a sprite instead of a label. The icon keeps its
+        /// authored colours — these come pre-coloured, so tinting would muddy them.
+        /// </summary>
+        public static Button IconButton(RectTransform parent, string name, Sprite icon,
+                                        Color bg, Sprite bgSprite = null, float iconInset = 0.2f)
+        {
+            var rt = Rect(parent, name);
+            var img = rt.gameObject.AddComponent<Image>();
+            Dress(img, bg, bgSprite);
+            img.raycastTarget = true;
+
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.ColorTint;
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+            colors.selectedColor = Color.white;
+            colors.fadeDuration = 0.06f;
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+
+            var irt = Rect(rt, "Icon");
+            irt.anchorMin = new Vector2(iconInset, iconInset);
+            irt.anchorMax = new Vector2(1f - iconInset, 1f - iconInset);
+            irt.offsetMin = Vector2.zero;
+            irt.offsetMax = Vector2.zero;
+            var iimg = irt.gameObject.AddComponent<Image>();
+            iimg.sprite = icon;
+            iimg.type = Image.Type.Simple;
+            iimg.preserveAspect = true;
+            iimg.raycastTarget = false;
+            return btn;
+        }
+
+        /// <summary>Loads a sprite from Resources, warning rather than failing silently.</summary>
+        public static Sprite LoadIcon(string resourcePath)
+        {
+            var s = Resources.Load<Sprite>(resourcePath);
+            if (s == null) Debug.LogWarning("[PawType] No sprite at Resources/" + resourcePath);
+            return s;
+        }
+
         /// <summary>Width the text wants, valid immediately after assigning .text.</summary>
         public static float PreferredWidth(TMP_Text t)
         {
