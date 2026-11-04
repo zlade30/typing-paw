@@ -157,14 +157,20 @@ namespace PawType
         {
             if (!Running || _area == null) return;
 
-            bool frozen = _freezeTimer > 0f;
-            if (frozen)
+            if (_freezeTimer > 0f)
             {
                 _freezeTimer -= Time.deltaTime;
                 // No thaw: the frost is dropped outright and the scroll is as it was.
-                if (_freezeTimer <= 0f) ClearFrost();
+                if (_freezeTimer <= 0f) { _freezeTimer = 0f; ClearFrost(); }
             }
-            else
+
+            // Read AFTER the tick, not before. Captured beforehand, the frame on which the
+            // freeze expires still counts as frozen, so the loop below re-enables the frost
+            // ClearFrost just removed — and from the next frame nothing touches it again,
+            // leaving every word iced over permanently.
+            bool frozen = _freezeTimer > 0f;
+
+            if (!frozen)
             {
                 // Spawning pauses with the falling, or words would stack up at the top
                 // unable to descend.
@@ -217,6 +223,10 @@ namespace PawType
                     {
                         w.Frost.enabled = true;
                         w.Frost.sprite = _freezeFrames[frostFrame];
+                        // The frost frames carry their own scroll, so the 9-sliced one has
+                        // to go while they play — otherwise two scrolls draw, and the
+                        // stretched silhouette does not line up with the sliced one.
+                        w.Background.enabled = false;
                     }
                     continue;
                 }
@@ -372,8 +382,11 @@ namespace PawType
         {
             for (int i = 0; i < _active.Count; i++)
             {
-                var f = _active[i].Frost;
-                if (f != null) { f.enabled = false; f.sprite = null; }
+                var w = _active[i];
+                if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
+                // Restore the scroll, unless the word is burning — the burn hid it on
+                // purpose and owns it until it releases.
+                if (!w.Burning && w.Background != null) w.Background.enabled = true;
             }
         }
 
