@@ -21,7 +21,11 @@ namespace PawType
         [Tooltip("No word may be a prefix of another — typing the short one would clear it " +
                  "and leave the long one untypable.")]
         [SerializeField]
-        string[] words = { "cat", "dog", "paw", "type", "fuzzy", "quick", "jump", "hedge", "snack", "wiggle" };
+        string[] words =
+        {
+            "keyboard", "parchment", "capybara", "marshmallow", "typewriter",
+            "adventure", "blueberry", "lighthouse", "strawberry", "extraordinary"
+        };
 
         [Header("Difficulty")]
         [Tooltip("Seconds for a word to cross the play area. Used instead of units/second " +

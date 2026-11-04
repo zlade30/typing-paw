@@ -962,16 +962,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.WordSpawner
   keyboardPanel: {fileID: 2000001081}
   words:
-  - cat
-  - dog
-  - paw
-  - type
-  - fuzzy
-  - quick
-  - jump
-  - hedge
-  - snack
-  - wiggle
+  - keyboard
+  - parchment
+  - capybara
+  - marshmallow
+  - typewriter
+  - adventure
+  - blueberry
+  - lighthouse
+  - strawberry
+  - extraordinary
   fallDurationSeconds: 6
   spawnInterval: 2
   maxSimultaneousWords: 4
@@ -1468,7 +1468,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7e83b86bf46467892290eae95fefdc7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PawType.TypedBuffer
-  maxTiles: 10
+  maxTiles: 14
+  rowPadding: 24
   tileWidth: 84
   tileHeight: 100
   tileGap: 14

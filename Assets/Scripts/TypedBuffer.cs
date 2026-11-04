@@ -13,7 +13,9 @@ namespace PawType
     public class TypedBuffer : MonoBehaviour
     {
         [Header("Look")]
-        [SerializeField] int maxTiles = 10;
+        [SerializeField] int maxTiles = 14;
+        [Tooltip("Space kept clear at each end of the row when tiles are shrunk to fit.")]
+        [SerializeField] float rowPadding = 24f;
         [SerializeField] float tileWidth = 84f;
         [SerializeField] float tileHeight = 100f;
         [SerializeField] float tileGap = 14f;
@@ -82,15 +84,26 @@ namespace PawType
             // Value keeps the real string even past maxTiles, so matching still works;
             // only the visible tiles are clamped.
             int shown = Mathf.Min(_sb.Length, maxTiles);
-            float total = shown * tileWidth + Mathf.Max(0, shown - 1) * tileGap;
-            float startX = -total * 0.5f + tileWidth * 0.5f;
+            float natural = shown * tileWidth + Mathf.Max(0, shown - 1) * tileGap;
+
+            // Shrink to fit rather than running off the screen. At the authored size a row
+            // of 10 is already wider than the 852-unit canvas, so any long word overflows
+            // without this — and the scale keeps it correct for any word length.
+            float avail = ((RectTransform)transform).rect.width - 2f * rowPadding;
+            float k = (avail > 1f && natural > avail) ? avail / natural : 1f;
+            float tw = tileWidth * k, tg = tileGap * k, th = tileHeight * k;
+
+            float total = shown * tw + Mathf.Max(0, shown - 1) * tg;
+            float startX = -total * 0.5f + tw * 0.5f;
 
             for (int i = 0; i < maxTiles; i++)
             {
                 bool on = i < shown;
                 if (_tiles[i].gameObject.activeSelf != on) _tiles[i].gameObject.SetActive(on);
                 if (!on) continue;
-                _tiles[i].anchoredPosition = new Vector2(startX + i * (tileWidth + tileGap), 0f);
+                _tiles[i].sizeDelta = new Vector2(tw, th);
+                _tiles[i].anchoredPosition = new Vector2(startX + i * (tw + tg), 0f);
+                _labels[i].fontSize = tileFontSize * k;
                 _labels[i].text = char.ToUpperInvariant(_sb[i]).ToString();
             }
 
