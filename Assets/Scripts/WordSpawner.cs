@@ -60,12 +60,10 @@ namespace PawType
         [SerializeField, Range(0.05f, 0.9f)] float burnTextFadeFraction = 0.25f;
 
         [Header("Freeze (Ice power-up)")]
-        [Tooltip("How long the words stay frozen in place.")]
-        [SerializeField] float freezeDuration = 2f;
+        [Tooltip("How long the words stay frozen. The frost animation plays right through " +
+                 "over this time; 4.12 is the clip's own length at 24fps.")]
+        [SerializeField] float freezeDuration = 4.12f;
         [SerializeField] string freezeFramesResourcePath = "Freeze";
-        [Tooltip("Fraction of the freeze spent spreading in, and again thawing out. The " +
-                 "middle is held fully frozen.")]
-        [SerializeField, Range(0.05f, 0.45f)] float freezeSpreadFraction = 0.18f;
 
         Sprite[] _burnFrames;
         Sprite[] _freezeFrames;
@@ -163,7 +161,8 @@ namespace PawType
             if (frozen)
             {
                 _freezeTimer -= Time.deltaTime;
-                if (_freezeTimer <= 0f) ClearFrost();   // thaw finished
+                // No thaw: the frost is dropped outright and the scroll is as it was.
+                if (_freezeTimer <= 0f) ClearFrost();
             }
             else
             {
@@ -357,20 +356,16 @@ namespace PawType
         }
 
         /// <summary>
-        /// Frost spreads in over the first slice, holds fully frozen through the middle,
-        /// then thaws back out — so one short clip covers any freeze duration.
+        /// Plays the frost straight through, start to fully frozen, across the freeze. No
+        /// thaw — when it reaches the end the frost is simply dropped and the original
+        /// parchment is back.
         /// </summary>
         int FreezeFrameIndex()
         {
             int last = _freezeFrames != null ? _freezeFrames.Length - 1 : 0;
             if (last <= 0) return 0;
             float t = 1f - Mathf.Clamp01(_freezeTimer / Mathf.Max(0.01f, freezeDuration));
-            float s = Mathf.Max(0.01f, freezeSpreadFraction);
-            float phase;
-            if (t < s) phase = t / s;                      // spreading in
-            else if (t > 1f - s) phase = (1f - t) / s;     // thawing out
-            else phase = 1f;                               // held
-            return Mathf.Clamp(Mathf.RoundToInt(phase * last), 0, last);
+            return Mathf.Clamp(Mathf.FloorToInt(t * _freezeFrames.Length), 0, last);
         }
 
         void ClearFrost()

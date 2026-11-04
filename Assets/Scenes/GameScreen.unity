@@ -989,9 +989,8 @@ MonoBehaviour:
   burnDuration: 0.8
   burnFramesResourcePath: Burn
   burnTextFadeFraction: 0.25
-  freezeDuration: 2
+  freezeDuration: 4.12
   freezeFramesResourcePath: Freeze
-  freezeSpreadFraction: 0.18
 --- !u!1 &2000001030
 GameObject:
   m_ObjectHideFlags: 0
