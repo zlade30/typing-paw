@@ -59,7 +59,20 @@ namespace PawType
         [Tooltip("Fraction of the burn over which the word fades out as the paper catches.")]
         [SerializeField, Range(0.05f, 0.9f)] float burnTextFadeFraction = 0.25f;
 
+        [Header("Freeze (Ice power-up)")]
+        [Tooltip("How long the words stay frozen in place.")]
+        [SerializeField] float freezeDuration = 2f;
+        [SerializeField] string freezeFramesResourcePath = "Freeze";
+        [Tooltip("Fraction of the freeze spent spreading in, and again thawing out. The " +
+                 "middle is held fully frozen.")]
+        [SerializeField, Range(0.05f, 0.45f)] float freezeSpreadFraction = 0.18f;
+
         Sprite[] _burnFrames;
+        Sprite[] _freezeFrames;
+        float _freezeTimer;
+
+        /// <summary>True while the Ice power-up is holding the words in place.</summary>
+        public bool Frozen { get { return _freezeTimer > 0f; } }
 
         readonly Stack<FallingWord> _free = new Stack<FallingWord>();
         readonly List<FallingWord> _active = new List<FallingWord>();
@@ -80,6 +93,12 @@ namespace PawType
                 Debug.LogWarning("[PawType] No burn frames at Resources/" + burnFramesResourcePath, this);
             else
                 System.Array.Sort(_burnFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
+
+            _freezeFrames = Resources.LoadAll<Sprite>(freezeFramesResourcePath);
+            if (_freezeFrames == null || _freezeFrames.Length == 0)
+                Debug.LogWarning("[PawType] No freeze frames at Resources/" + freezeFramesResourcePath, this);
+            else
+                System.Array.Sort(_freezeFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
 
             for (int i = 0; i < poolSize; i++)
             {
@@ -104,6 +123,15 @@ namespace PawType
             var fw = rt.gameObject.AddComponent<FallingWord>();
             fw.Rect = rt;
             fw.Background = img;
+            // Frost goes in before the label, so a frozen word is still legible on top of
+            // the ice rather than buried under it.
+            var frt = UiFactory.Rect(rt, "Frost");
+            var fimg = frt.gameObject.AddComponent<Image>();
+            fimg.type = Image.Type.Simple;
+            fimg.raycastTarget = false;
+            fimg.enabled = false;
+            fw.Frost = fimg;
+
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
 
             // Burn overlay last, so it draws over both the scroll and the word. Stretched to
@@ -123,6 +151,7 @@ namespace PawType
             for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
             _active.Clear();
             _timer = 0f;
+            _freezeTimer = 0f;
             _next = 0;
         }
 
@@ -130,15 +159,27 @@ namespace PawType
         {
             if (!Running || _area == null) return;
 
-            _timer += Time.deltaTime;
-            if (_timer >= spawnInterval)
+            bool frozen = _freezeTimer > 0f;
+            if (frozen)
             {
-                _timer -= spawnInterval;
-                Spawn();
+                _freezeTimer -= Time.deltaTime;
+                if (_freezeTimer <= 0f) ClearFrost();   // thaw finished
+            }
+            else
+            {
+                // Spawning pauses with the falling, or words would stack up at the top
+                // unable to descend.
+                _timer += Time.deltaTime;
+                if (_timer >= spawnInterval)
+                {
+                    _timer -= spawnInterval;
+                    Spawn();
+                }
             }
 
             if (_active.Count == 0) return;
 
+            int frostFrame = frozen ? FreezeFrameIndex() : -1;
             float speed = _area.rect.height / Mathf.Max(0.01f, fallDurationSeconds);
             float floorY = FloorWorldY();
 
@@ -166,6 +207,18 @@ namespace PawType
                     w.Label.color = lc;
 
                     if (t >= 1f) Release(w);
+                    continue;
+                }
+
+                if (frozen)
+                {
+                    // Held in place: no descent and no floor test, so a word sitting at the
+                    // edge cannot register as a miss while it is frozen.
+                    if (_freezeFrames != null && _freezeFrames.Length > 0 && w.Frost != null)
+                    {
+                        w.Frost.enabled = true;
+                        w.Frost.sprite = _freezeFrames[frostFrame];
+                    }
                     continue;
                 }
 
@@ -292,6 +345,43 @@ namespace PawType
             return n;
         }
 
+        /// <summary>
+        /// Holds every falling word in place for a spell. Returns false if a freeze is
+        /// already running, so the caller does not spend a charge on a no-op.
+        /// </summary>
+        public bool FreezeAll()
+        {
+            if (_freezeTimer > 0f) return false;
+            _freezeTimer = freezeDuration;
+            return true;
+        }
+
+        /// <summary>
+        /// Frost spreads in over the first slice, holds fully frozen through the middle,
+        /// then thaws back out — so one short clip covers any freeze duration.
+        /// </summary>
+        int FreezeFrameIndex()
+        {
+            int last = _freezeFrames != null ? _freezeFrames.Length - 1 : 0;
+            if (last <= 0) return 0;
+            float t = 1f - Mathf.Clamp01(_freezeTimer / Mathf.Max(0.01f, freezeDuration));
+            float s = Mathf.Max(0.01f, freezeSpreadFraction);
+            float phase;
+            if (t < s) phase = t / s;                      // spreading in
+            else if (t > 1f - s) phase = (1f - t) / s;     // thawing out
+            else phase = 1f;                               // held
+            return Mathf.Clamp(Mathf.RoundToInt(phase * last), 0, last);
+        }
+
+        void ClearFrost()
+        {
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var f = _active[i].Frost;
+                if (f != null) { f.enabled = false; f.sprite = null; }
+            }
+        }
+
         void Release(FallingWord w)
         {
             // Reset every visual the burn touched — this pill goes back in the pool and
@@ -303,6 +393,7 @@ namespace PawType
             w.Background.color = wordColor;
             w.Label.color = wordTextColor;
             if (w.Burn != null) { w.Burn.enabled = false; w.Burn.sprite = null; }
+            if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;
 
             w.gameObject.SetActive(false);

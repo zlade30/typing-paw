@@ -43,6 +43,10 @@ namespace PawType
         [Tooltip("Score per word burned. Burned words add no mistake.")]
         [SerializeField] int scorePerBurnedWord = 50;
 
+        [Header("Ice power-up")]
+        [SerializeField] string icePowerUpName = "Ice";
+        [SerializeField] float icePowerUpCooldown = 10f;
+
         [Header("Look")]
         [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [SerializeField] Color hudTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
@@ -61,6 +65,7 @@ namespace PawType
         State _state = State.Idle;
         float _startCountdown;
         float _fireCooldown;
+        float _iceCooldown;
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
         int _score;
@@ -122,32 +127,51 @@ namespace PawType
             if (_fireCooldown > 0f)
             {
                 _fireCooldown -= Time.deltaTime;
-                if (_fireCooldown <= 0f) SetFireAvailable(true);
+                if (_fireCooldown <= 0f) SetAvailable(firePowerUpName, true);
+            }
+
+            if (_iceCooldown > 0f)
+            {
+                _iceCooldown -= Time.deltaTime;
+                if (_iceCooldown <= 0f) SetAvailable(icePowerUpName, true);
             }
         }
 
         /// <summary>Single entry point for the power-up keys.</summary>
         public void HandlePowerUp(string powerUp)
         {
-            if (_state != State.Playing) return;
-            if (!string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal)) return;  // others unwired
-            if (_fireCooldown > 0f) return;
+            if (_state != State.Playing || spawner == null) return;
 
-            int burned = spawner != null ? spawner.IgniteAll() : 0;
+            if (string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal))
+            {
+                if (_fireCooldown > 0f) return;
+                int burned = spawner.IgniteAll();
 
-            // Cool down even on an empty board, or the key becomes a free "is anything
-            // there?" probe the player can spam.
-            _fireCooldown = firePowerUpCooldown;
-            SetFireAvailable(false);
+                // Cool down even on an empty board, or the key becomes a free "is anything
+                // there?" probe the player can spam.
+                _fireCooldown = firePowerUpCooldown;
+                SetAvailable(firePowerUpName, false);
 
-            if (burned <= 0) return;
-            _score += burned * scorePerBurnedWord;
-            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+                if (burned <= 0) return;
+                _score += burned * scorePerBurnedWord;
+                if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+                return;
+            }
+
+            if (string.Equals(powerUp, icePowerUpName, StringComparison.Ordinal))
+            {
+                if (_iceCooldown > 0f) return;
+                spawner.FreezeAll();
+                _iceCooldown = icePowerUpCooldown;
+                SetAvailable(icePowerUpName, false);
+                return;
+            }
+            // Wind and Turtle are still unwired.
         }
 
-        void SetFireAvailable(bool on)
+        void SetAvailable(string powerUp, bool on)
         {
-            if (keyboard != null) keyboard.SetPowerUpInteractable(firePowerUpName, on);
+            if (keyboard != null) keyboard.SetPowerUpInteractable(powerUp, on);
         }
 
         void StartRun()
@@ -211,7 +235,9 @@ namespace PawType
             if (spawner != null) spawner.ResetAll();
             if (animal != null) animal.ResetFacing();
             _fireCooldown = 0f;
-            SetFireAvailable(true);
+            _iceCooldown = 0f;
+            SetAvailable(firePowerUpName, true);
+            SetAvailable(icePowerUpName, true);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n0";

@@ -885,6 +885,8 @@ MonoBehaviour:
   firePowerUpName: Fire
   firePowerUpCooldown: 8
   scorePerBurnedWord: 50
+  icePowerUpName: Ice
+  icePowerUpCooldown: 10
   hudPanelColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
   hudButtonColor: {r: 0.9, g: 0.86, b: 0.79, a: 1}
@@ -987,6 +989,9 @@ MonoBehaviour:
   burnDuration: 0.8
   burnFramesResourcePath: Burn
   burnTextFadeFraction: 0.25
+  freezeDuration: 2
+  freezeFramesResourcePath: Freeze
+  freezeSpreadFraction: 0.18
 --- !u!1 &2000001030
 GameObject:
   m_ObjectHideFlags: 0

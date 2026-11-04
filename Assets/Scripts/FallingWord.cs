@@ -30,6 +30,12 @@ namespace PawType
         /// <summary>Overlay that plays the burn frames. Hidden until the word is ignited.</summary>
         public Image Burn;
 
+        /// <summary>
+        /// Frost overlay, drawn under the label so a frozen word stays readable — frozen
+        /// words still have to be typed.
+        /// </summary>
+        public Image Frost;
+
         public void SetWord(string word, float padX, float height)
         {
             Word = word;
