@@ -46,10 +46,12 @@ namespace PawType
         [SerializeField] float wordFontSize = 44f;
         [Tooltip("White leaves the scroll artwork untinted.")]
         [SerializeField] Color wordColor = Color.white;
-        [Tooltip("Tints the cream scroll toward ice. Clearing one banks a freeze.")]
-        [SerializeField] Color blueWordColor = new Color(0.62f, 0.78f, 1f, 1f);
-        [Tooltip("Tints the cream scroll toward flame. Clearing one banks a flame.")]
-        [SerializeField] Color redWordColor = new Color(1f, 0.58f, 0.49f, 1f);
+        [Tooltip("Blue parchment. Clearing one banks a freeze. A separate sprite rather " +
+                 "than a tint: Image.color multiplies, and the cream scroll's blue channel " +
+                 "is its lowest, so no tint can make it read as blue.")]
+        [SerializeField] Sprite blueWordSprite;
+        [Tooltip("Red parchment. Clearing one banks a flame.")]
+        [SerializeField] Sprite redWordSprite;
         [Tooltip("Chance a spawning word is blue, then red. The rest are normal.")]
         [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.18f;
         [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.18f;
@@ -280,7 +282,9 @@ namespace PawType
             if (roll < blueWordChance) w.Variant = WordVariant.Blue;
             else if (roll < blueWordChance + redWordChance) w.Variant = WordVariant.Red;
             else w.Variant = WordVariant.Normal;
-            w.Background.color = ColorFor(w.Variant);
+            // All three share the same dimensions and 9-slice border, so swapping the
+            // sprite does not disturb the stretching.
+            w.Background.sprite = SpriteFor(w.Variant);
 
             float areaW = _area.rect.width;
             float halfW = w.Rect.sizeDelta.x * 0.5f;
@@ -315,11 +319,11 @@ namespace PawType
             return false;
         }
 
-        Color ColorFor(WordVariant v)
+        Sprite SpriteFor(WordVariant v)
         {
-            if (v == WordVariant.Blue) return blueWordColor;
-            if (v == WordVariant.Red) return redWordColor;
-            return wordColor;
+            if (v == WordVariant.Blue && blueWordSprite != null) return blueWordSprite;
+            if (v == WordVariant.Red && redWordSprite != null) return redWordSprite;
+            return wordSprite;
         }
 
         /// <summary>
@@ -424,6 +428,7 @@ namespace PawType
             w.Rect.localScale = Vector3.one;
             w.Background.enabled = true;
             w.Background.color = wordColor;
+            w.Background.sprite = wordSprite;
             w.Variant = WordVariant.Normal;
             w.Label.color = wordTextColor;
             if (w.Burn != null) { w.Burn.enabled = false; w.Burn.sprite = null; }
