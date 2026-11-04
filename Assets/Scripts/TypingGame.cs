@@ -242,6 +242,7 @@ namespace PawType
             rrt.pivot = new Vector2(0.5f, 0f);
             rrt.sizeDelta = new Vector2(320f, 110f);
             rrt.anchoredPosition = new Vector2(0f, 50f);
+            UiFactory.AddBorder(rrt);   // a panel button, not a keyboard key
             retry.onClick.AddListener(Restart);
         }
     }

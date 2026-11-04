@@ -250,7 +250,8 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
 
-            AddBorder(rt);
+            // No border by default — the keyboard keys are meant to read flat. Callers that
+            // want one (the Retry button) call AddBorder themselves.
             Label(rt, "Label", glyph, fontSize, fg);
             return btn;
         }
@@ -307,7 +308,6 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
 
-            AddBorder(rt);
             var irt = Rect(rt, "Icon");
             irt.anchorMin = new Vector2(iconInset, iconInset);
             irt.anchorMax = new Vector2(1f - iconInset, 1f - iconInset);
