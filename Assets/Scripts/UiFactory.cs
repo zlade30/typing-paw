@@ -304,6 +304,9 @@ namespace PawType
             colors.highlightedColor = Color.white;
             colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
             colors.selectedColor = Color.white;
+            // Visibly greyed while disabled, so a power-up on cooldown reads as unavailable
+            // rather than simply not responding.
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f);
             colors.fadeDuration = 0.06f;
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };

@@ -13,10 +13,19 @@ namespace PawType
     {
         public RectTransform Rect;
         public Image Background;
+        public Image Border;
         public TMP_Text Label;
 
         /// <summary>The lowercase word this pill must be typed as.</summary>
         public string Word { get; private set; }
+
+        /// <summary>
+        /// Set by the Fire power-up. A burning word stops falling, is no longer typeable,
+        /// and cannot trigger the floor — it just plays out and releases.
+        /// WordSpawner drives the animation; this is only the state.
+        /// </summary>
+        public bool Burning;
+        public float BurnTime;
 
         public void SetWord(string word, float padX, float height)
         {

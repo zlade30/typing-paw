@@ -69,7 +69,15 @@ namespace PawType
         [SerializeField] Sprite keySprite;
 
         readonly List<Key> _keys = new List<Key>();
+        readonly Dictionary<string, Button> _powerUpButtons = new Dictionary<string, Button>();
         bool _built;
+
+        /// <summary>Greys a power-up key out, e.g. while it is on cooldown.</summary>
+        public void SetPowerUpInteractable(string name, bool on)
+        {
+            Button b;
+            if (_powerUpButtons.TryGetValue(name, out b) && b != null) b.interactable = on;
+        }
 
         public void Build()
         {
@@ -80,6 +88,7 @@ namespace PawType
 
             for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
             _keys.Clear();
+            _powerUpButtons.Clear();
 
             // Row 0 and 1 — plain letters.
             for (int row = 0; row < 2 && row < letterRows.Length; row++)
@@ -148,6 +157,7 @@ namespace PawType
                 var h = PowerUpPressed;
                 if (h != null) h(captured);
             });
+            _powerUpButtons[name] = btn;
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = 3, Slot = slot });
         }
 

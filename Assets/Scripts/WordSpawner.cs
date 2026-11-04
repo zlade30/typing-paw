@@ -42,6 +42,15 @@ namespace PawType
         [SerializeField] Color wordTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
         [SerializeField] Sprite wordSprite;
 
+        [Header("Burn (Fire power-up)")]
+        [SerializeField] float burnDuration = 0.5f;
+        [SerializeField] Color burnFlashColor = new Color(1f, 0.69f, 0.26f, 1f);
+        [SerializeField] Color burnEmberColor = new Color(0.85f, 0.26f, 0.13f, 1f);
+        [Tooltip("How far the pill swells before collapsing.")]
+        [SerializeField] float burnPunchScale = 1.18f;
+        [Tooltip("Fraction of the burn spent swelling; the rest collapses and fades.")]
+        [SerializeField, Range(0.05f, 0.9f)] float burnPunchFraction = 0.28f;
+
         readonly Stack<FallingWord> _free = new Stack<FallingWord>();
         readonly List<FallingWord> _active = new List<FallingWord>();
         RectTransform _area;
@@ -70,11 +79,12 @@ namespace PawType
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(200f, wordHeight);
 
-            UiFactory.AddBorder(rt);
+            var border = UiFactory.AddBorder(rt);
 
             var fw = rt.gameObject.AddComponent<FallingWord>();
             fw.Rect = rt;
             fw.Background = img;
+            fw.Border = border;
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
             return fw;
         }
@@ -108,6 +118,35 @@ namespace PawType
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var w = _active[i];
+
+                if (w.Burning)
+                {
+                    // Burning words neither fall nor count as misses — they just play out.
+                    w.BurnTime += Time.deltaTime;
+                    float t = Mathf.Clamp01(w.BurnTime / Mathf.Max(0.01f, burnDuration));
+
+                    var c = Color.Lerp(burnFlashColor, burnEmberColor, t);
+                    // Hold full opacity through the flash, then fade over the collapse.
+                    float fade = 1f - Mathf.SmoothStep(0f, 1f,
+                        Mathf.Clamp01((t - burnPunchFraction) / (1f - burnPunchFraction)));
+                    c.a = fade;
+                    w.Background.color = c;
+
+                    if (w.Border != null)
+                    {
+                        var bc = UiFactory.PackOutline; bc.a = fade; w.Border.color = bc;
+                    }
+                    var lc = wordTextColor; lc.a = fade; w.Label.color = lc;
+
+                    float s = t < burnPunchFraction
+                        ? Mathf.Lerp(1f, burnPunchScale, t / burnPunchFraction)
+                        : Mathf.Lerp(burnPunchScale, 0.8f, (t - burnPunchFraction) / (1f - burnPunchFraction));
+                    w.Rect.localScale = new Vector3(s, s, 1f);
+
+                    if (t >= 1f) Release(w);
+                    continue;
+                }
+
                 var p = w.Rect.anchoredPosition;
                 p.y -= speed * Time.deltaTime;
                 w.Rect.anchoredPosition = p;
@@ -189,6 +228,7 @@ namespace PawType
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
+                if (w.Burning) continue;   // already dying; typing it must not score twice
                 if (!string.Equals(w.Word, buffer, StringComparison.Ordinal)) continue;
                 float y = w.Rect.anchoredPosition.y;   // more negative = lower on screen
                 if (y < bestY) { bestY = y; best = w; }
@@ -203,12 +243,39 @@ namespace PawType
         {
             if (string.IsNullOrEmpty(prefix)) return true;
             for (int i = 0; i < _active.Count; i++)
-                if (_active[i].Word.StartsWith(prefix, StringComparison.Ordinal)) return true;
+                if (!_active[i].Burning && _active[i].Word.StartsWith(prefix, StringComparison.Ordinal))
+                    return true;
             return false;
+        }
+
+        /// <summary>
+        /// Sets every falling word alight. Returns how many were ignited, so the caller can
+        /// score them. Words already burning are skipped.
+        /// </summary>
+        public int IgniteAll()
+        {
+            int n = 0;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                if (_active[i].Burning) continue;
+                _active[i].Burning = true;
+                _active[i].BurnTime = 0f;
+                n++;
+            }
+            return n;
         }
 
         void Release(FallingWord w)
         {
+            // Reset every visual the burn touched — this pill goes back in the pool and
+            // will be reused, so anything left set would leak into the next word.
+            w.Burning = false;
+            w.BurnTime = 0f;
+            w.Rect.localScale = Vector3.one;
+            w.Background.color = wordColor;
+            w.Label.color = wordTextColor;
+            if (w.Border != null) w.Border.color = UiFactory.PackOutline;
+
             w.gameObject.SetActive(false);
             _active.Remove(w);
             _free.Push(w);

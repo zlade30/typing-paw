@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -35,6 +36,13 @@ namespace PawType
                  "so one stray key does not strand the player in an unmatchable buffer.")]
         [SerializeField] bool autoClearOnDeadBuffer = true;
 
+        [Header("Fire power-up")]
+        [Tooltip("Name of the power-up key that burns the falling words.")]
+        [SerializeField] string firePowerUpName = "Fire";
+        [SerializeField] float firePowerUpCooldown = 8f;
+        [Tooltip("Score per word burned. Burned words add no mistake.")]
+        [SerializeField] int scorePerBurnedWord = 50;
+
         [Header("Look")]
         [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [SerializeField] Color hudTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
@@ -52,6 +60,7 @@ namespace PawType
 
         State _state = State.Idle;
         float _startCountdown;
+        float _fireCooldown;
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
         int _score;
@@ -63,6 +72,7 @@ namespace PawType
             {
                 keyboard.KeyPressed += HandleChar;
                 keyboard.BackspacePressed += HandleBackspace;
+                keyboard.PowerUpPressed += HandlePowerUp;
             }
             if (spawner != null) spawner.WordReachedFloor += OnWordReachedFloor;
         }
@@ -73,6 +83,7 @@ namespace PawType
             {
                 keyboard.KeyPressed -= HandleChar;
                 keyboard.BackspacePressed -= HandleBackspace;
+                keyboard.PowerUpPressed -= HandlePowerUp;
             }
             if (spawner != null) spawner.WordReachedFloor -= OnWordReachedFloor;
         }
@@ -100,9 +111,43 @@ namespace PawType
 
         void Update()
         {
-            if (_state != State.Playing || _startCountdown <= 0f) return;
-            _startCountdown -= Time.deltaTime;
-            if (_startCountdown <= 0f && spawner != null) spawner.Running = true;
+            if (_state != State.Playing) return;
+
+            if (_startCountdown > 0f)
+            {
+                _startCountdown -= Time.deltaTime;
+                if (_startCountdown <= 0f && spawner != null) spawner.Running = true;
+            }
+
+            if (_fireCooldown > 0f)
+            {
+                _fireCooldown -= Time.deltaTime;
+                if (_fireCooldown <= 0f) SetFireAvailable(true);
+            }
+        }
+
+        /// <summary>Single entry point for the power-up keys.</summary>
+        public void HandlePowerUp(string powerUp)
+        {
+            if (_state != State.Playing) return;
+            if (!string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal)) return;  // others unwired
+            if (_fireCooldown > 0f) return;
+
+            int burned = spawner != null ? spawner.IgniteAll() : 0;
+
+            // Cool down even on an empty board, or the key becomes a free "is anything
+            // there?" probe the player can spam.
+            _fireCooldown = firePowerUpCooldown;
+            SetFireAvailable(false);
+
+            if (burned <= 0) return;
+            _score += burned * scorePerBurnedWord;
+            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+        }
+
+        void SetFireAvailable(bool on)
+        {
+            if (keyboard != null) keyboard.SetPowerUpInteractable(firePowerUpName, on);
         }
 
         void StartRun()
@@ -165,6 +210,8 @@ namespace PawType
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.ResetAll();
             if (animal != null) animal.ResetFacing();
+            _fireCooldown = 0f;
+            SetFireAvailable(true);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n0";
