@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/HomeScreen.unity
     guid: b66fc16ceb2db44a182a7e7d5dec49d0
+  - enabled: 1
+    path: Assets/Scenes/GameScreen.unity
+    guid: 0dfadc874c8b840a49f089e85f0eb36a
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
