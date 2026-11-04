@@ -188,39 +188,30 @@ namespace PawType
         }
 
         /// <summary>
-        /// A pressable button showing a sprite instead of a label. The icon keeps its
-        /// authored colours — these come pre-coloured, so tinting would muddy them.
+        /// A button drawn entirely from artwork — the sprite already contains both the
+        /// button and its icon, so there is no generated background and no tint. Uses
+        /// SpriteSwap so the pressed frame is the artist's own, not a darkened copy.
         /// </summary>
-        public static Button IconButton(RectTransform parent, string name, Sprite icon,
-                                        Color bg, Sprite bgSprite = null, float iconInset = 0.2f)
+        public static Button ArtButton(RectTransform parent, string name, Sprite normal, Sprite pressed)
         {
             var rt = Rect(parent, name);
             var img = rt.gameObject.AddComponent<Image>();
-            Dress(img, bg, bgSprite);
+            img.sprite = normal;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
             img.raycastTarget = true;
+            img.color = Color.white;   // untinted: the art is already coloured
 
             var btn = rt.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            btn.transition = Selectable.Transition.ColorTint;
-            var colors = btn.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = Color.white;
-            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
-            colors.selectedColor = Color.white;
-            colors.fadeDuration = 0.06f;
-            btn.colors = colors;
+            btn.transition = Selectable.Transition.SpriteSwap;
+            var st = btn.spriteState;
+            st.highlightedSprite = normal;
+            st.selectedSprite = normal;
+            st.disabledSprite = normal;
+            st.pressedSprite = pressed != null ? pressed : normal;
+            btn.spriteState = st;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
-
-            var irt = Rect(rt, "Icon");
-            irt.anchorMin = new Vector2(iconInset, iconInset);
-            irt.anchorMax = new Vector2(1f - iconInset, 1f - iconInset);
-            irt.offsetMin = Vector2.zero;
-            irt.offsetMax = Vector2.zero;
-            var iimg = irt.gameObject.AddComponent<Image>();
-            iimg.sprite = icon;
-            iimg.type = Image.Type.Simple;
-            iimg.preserveAspect = true;
-            iimg.raycastTarget = false;
             return btn;
         }
 

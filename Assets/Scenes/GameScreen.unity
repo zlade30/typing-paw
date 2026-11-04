@@ -886,9 +886,11 @@ MonoBehaviour:
   hudTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
   hudButtonColor: {r: 0.9, g: 0.86, b: 0.79, a: 1}
   hudIcons:
-  - Icons/Sound
-  - Icons/NoteON1
-  - Icons/Settings
+  - Sound
+  - NoteON1
+  - Settings
+  hudIconPrefix: Icons/C_
+  hudIconPressedPrefix: Icons/CP_
   dimColor: {r: 0, g: 0, b: 0, a: 0.6}
   cardColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
 --- !u!114 &2000001016

@@ -39,9 +39,11 @@ namespace PawType
         [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [SerializeField] Color hudTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
-        [Tooltip("Resources paths, left to right. Swap for any icon in Resources/Icons.")]
-        [SerializeField]
-        string[] hudIcons = { "Icons/Sound", "Icons/NoteON1", "Icons/Settings" };
+        [Tooltip("Icon names, left to right. Any icon in Resources/Icons works.")]
+        [SerializeField] string[] hudIcons = { "Sound", "NoteON1", "Settings" };
+        [Tooltip("Button style. Swap both to Icons/G_ and Icons/GP_ for the grass buttons.")]
+        [SerializeField] string hudIconPrefix = "Icons/C_";
+        [SerializeField] string hudIconPressedPrefix = "Icons/CP_";
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
@@ -184,8 +186,9 @@ namespace PawType
             {
                 for (int i = 0; i < hudIcons.Length; i++)
                 {
-                    var b = UiFactory.IconButton(hudButtons, "HudButton_" + hudIcons[i],
-                                                 UiFactory.LoadIcon(hudIcons[i]), hudButtonColor);
+                    var b = UiFactory.ArtButton(hudButtons, "HudButton_" + hudIcons[i],
+                                                UiFactory.LoadIcon(hudIconPrefix + hudIcons[i]),
+                                                UiFactory.LoadIcon(hudIconPressedPrefix + hudIcons[i]));
                     var rt = (RectTransform)b.transform;
                     rt.anchorMin = new Vector2(0f, 0.5f);
                     rt.anchorMax = new Vector2(0f, 0.5f);
