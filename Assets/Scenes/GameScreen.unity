@@ -891,6 +891,8 @@ MonoBehaviour:
   - Settings
   hudIconPrefix: Icons/C_
   hudIconPressedPrefix: Icons/CP_
+  hudButtonSize: 80
+  hudButtonGap: 10
   dimColor: {r: 0, g: 0, b: 0, a: 0.6}
   cardColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
 --- !u!114 &2000001016

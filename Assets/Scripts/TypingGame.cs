@@ -44,6 +44,9 @@ namespace PawType
         [Tooltip("Button style. Swap both to Icons/G_ and Icons/GP_ for the grass buttons.")]
         [SerializeField] string hudIconPrefix = "Icons/C_";
         [SerializeField] string hudIconPressedPrefix = "Icons/CP_";
+        [SerializeField] float hudButtonSize = 80f;
+        [Tooltip("Space between the HUD buttons. Lower packs them tighter.")]
+        [SerializeField] float hudButtonGap = 10f;
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
@@ -190,11 +193,14 @@ namespace PawType
                                                 UiFactory.LoadIcon(hudIconPrefix + hudIcons[i]),
                                                 UiFactory.LoadIcon(hudIconPressedPrefix + hudIcons[i]));
                     var rt = (RectTransform)b.transform;
-                    rt.anchorMin = new Vector2(0f, 0.5f);
-                    rt.anchorMax = new Vector2(0f, 0.5f);
-                    rt.pivot = new Vector2(0f, 0.5f);
-                    rt.sizeDelta = new Vector2(80f, 80f);
-                    rt.anchoredPosition = new Vector2(i * 110f, 0f);
+                    // Anchored from the right so the row stays flush to the margin
+                    // whatever the size and gap are set to.
+                    rt.anchorMin = new Vector2(1f, 0.5f);
+                    rt.anchorMax = new Vector2(1f, 0.5f);
+                    rt.pivot = new Vector2(1f, 0.5f);
+                    rt.sizeDelta = new Vector2(hudButtonSize, hudButtonSize);
+                    int fromRight = hudIcons.Length - 1 - i;
+                    rt.anchoredPosition = new Vector2(-fromRight * (hudButtonSize + hudButtonGap), 0f);
                 }
             }
         }
