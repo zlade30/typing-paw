@@ -1,0 +1,70 @@
+# ---------------------------------------------------------------
+# Unity generated folders — never commit these, they are rebuilt
+# locally from Assets/ + ProjectSettings/ + Packages/
+# ---------------------------------------------------------------
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Asset meta files must always be committed alongside their asset,
+# so re-include them even if a parent rule above would catch them.
+!/[Aa]ssets/**/*.meta
+
+# Addressables / Burst / asset-store caches
+.[Cc]onsulo/
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# ---------------------------------------------------------------
+# Generated IDE / solution files
+# ---------------------------------------------------------------
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.cache
+
+# ---------------------------------------------------------------
+# Plastic SCM leftovers (this project is on git)
+# ---------------------------------------------------------------
+.plastic/
+
+# ---------------------------------------------------------------
+# Build artefacts
+# ---------------------------------------------------------------
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+*.ipa
+*.app
+*.unitypackage
+
+# ---------------------------------------------------------------
+# OS cruft
+# ---------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
