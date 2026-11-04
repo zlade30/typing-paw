@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PawType
+{
+    /// <summary>
+    /// The custom on-screen keyboard.
+    ///
+    /// RULE: nothing in this feature may use InputField, TMP_InputField or
+    /// TouchScreenKeyboard. Those are the only two things that open the device's own soft
+    /// keyboard, and the requirement is that it never appears. There is no switch to flip
+    /// — avoiding those types IS the mechanism.
+    ///
+    /// Keys are positioned by arithmetic rather than layout groups. The mock needs
+    /// non-uniform widths (shift, backspace, 123, space, enter) and a centred middle row;
+    /// a HorizontalLayoutGroup can express that, but then every measurement needs a
+    /// ForceRebuildLayoutImmediate first and flexible-width rounding drifts. Arithmetic is
+    /// deterministic and measurable in the same frame.
+    /// </summary>
+    public class OnScreenKeyboard : MonoBehaviour
+    {
+        enum Kind { Letter, Shift, Backspace, Numeric, Globe, Space, Enter }
+
+        struct Key
+        {
+            public RectTransform Rt;
+            public Kind Kind;
+            public int Row;
+            public int Slot;   // index within the row's letter block
+        }
+
+        public event Action<char> KeyPressed;
+        public event Action BackspacePressed;
+
+        [Header("Letters")]
+        [SerializeField] string[] letterRows = { "qwertyuiop", "asdfghjkl", "zxcvbnm" };
+
+        [Header("Non-letter glyphs")]
+        [Tooltip("TMP's default font atlas is ASCII-only, so arrow/backspace symbols would " +
+                 "render as missing-glyph boxes. Paste real glyphs once a font that has them is in.")]
+        [SerializeField] string shiftGlyph = "shift";
+        [SerializeField] string backspaceGlyph = "del";
+        [SerializeField] string numericGlyph = "123";
+        [SerializeField] string globeGlyph = "@";
+        [SerializeField] string spaceGlyph = "space";
+        [SerializeField] string enterGlyph = "return";
+
+        [Header("Metrics (reference units)")]
+        [SerializeField] float sidePadding = 8f;
+        [SerializeField] float topPadding = 16f;
+        [SerializeField] float bottomPadding = 32f;
+        [SerializeField] float keyGap = 13f;
+        [SerializeField] float rowGap = 24f;
+        [SerializeField] float modifierWidthMul = 1.58f;
+        [SerializeField] float specialWidthMul = 1.39f;
+        [SerializeField] float enterWidthMul = 2.08f;
+        [SerializeField] float keyFontSize = 38f;
+
+        [Header("Colours")]
+        [SerializeField] Color panelColor = new Color(0.84f, 0.82f, 0.78f, 1f);
+        [SerializeField] Color letterKeyColor = Color.white;
+        [SerializeField] Color specialKeyColor = new Color(0.72f, 0.70f, 0.67f, 1f);
+        [SerializeField] Color keyTextColor = new Color(0.27f, 0.20f, 0.16f, 1f);
+        [SerializeField] Sprite keySprite;
+
+        readonly List<Key> _keys = new List<Key>();
+        bool _built;
+
+        public void Build()
+        {
+            var rt = (RectTransform)transform;
+
+            var panel = GetComponent<Image>();
+            if (panel != null) UiFactory.Dress(panel, panelColor);
+
+            for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
+            _keys.Clear();
+
+            // Row 0 and 1 — plain letters.
+            for (int row = 0; row < 2 && row < letterRows.Length; row++)
+            {
+                string line = letterRows[row];
+                for (int i = 0; i < line.Length; i++) AddLetter(rt, line[i], row, i);
+            }
+
+            // Row 2 — shift, letters, backspace.
+            AddSpecial(rt, Kind.Shift, shiftGlyph, 2, -1);
+            if (letterRows.Length > 2)
+            {
+                string line = letterRows[2];
+                for (int i = 0; i < line.Length; i++) AddLetter(rt, line[i], 2, i);
+            }
+            AddSpecial(rt, Kind.Backspace, backspaceGlyph, 2, -1);
+
+            // Row 3 — all inert except as noted.
+            AddSpecial(rt, Kind.Numeric, numericGlyph, 3, -1);
+            AddSpecial(rt, Kind.Globe, globeGlyph, 3, -1);
+            AddSpecial(rt, Kind.Space, spaceGlyph, 3, -1);
+            AddSpecial(rt, Kind.Enter, enterGlyph, 3, -1);
+
+            _built = true;
+            Layout();
+        }
+
+        void AddLetter(RectTransform parent, char c, int row, int slot)
+        {
+            char lower = char.ToLowerInvariant(c);
+            var btn = UiFactory.KeyButton(parent, "Key_" + lower, lower.ToString().ToUpperInvariant(),
+                                          keyFontSize, letterKeyColor, keyTextColor, keySprite);
+            char captured = lower;   // capture before the closure
+            btn.onClick.AddListener(delegate
+            {
+                var h = KeyPressed;
+                if (h != null) h(captured);
+            });
+            _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = Kind.Letter, Row = row, Slot = slot });
+        }
+
+        void AddSpecial(RectTransform parent, Kind kind, string glyph, int row, int slot)
+        {
+            var btn = UiFactory.KeyButton(parent, "Key_" + kind, glyph,
+                                          keyFontSize * 0.62f, specialKeyColor, keyTextColor, keySprite);
+            if (kind == Kind.Backspace)
+            {
+                btn.onClick.AddListener(delegate
+                {
+                    var h = BackspacePressed;
+                    if (h != null) h();
+                });
+            }
+            // Shift / 123 / globe / space / enter are deliberately inert: they animate on
+            // press and do nothing, exactly as specified.
+            _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = row, Slot = slot });
+        }
+
+        /// <summary>
+        /// Positions every key from the panel's live rect, so dragging the panel in the
+        /// Inspector — or a resolution/orientation change — re-lays the keyboard.
+        /// </summary>
+        public void Layout()
+        {
+            if (!_built || _keys.Count == 0) return;
+
+            var rt = (RectTransform)transform;
+            float w = rt.rect.width;
+            float h = rt.rect.height;
+            if (w <= 1f || h <= 1f) return;   // canvas not sized yet; OnRectTransformDimensionsChange will retry
+
+            float kw = (w - 2f * sidePadding - 9f * keyGap) / 10f;
+            float kh = (h - topPadding - bottomPadding - 3f * rowGap) / 4f;
+            float modW = kw * modifierWidthMul;
+            float numW = kw * specialWidthMul;
+            float entW = kw * enterWidthMul;
+
+            int row1Count = letterRows.Length > 1 ? letterRows[1].Length : 0;
+            int row2Count = letterRows.Length > 2 ? letterRows[2].Length : 0;
+            float row1X0 = (w - (row1Count * kw + Mathf.Max(0, row1Count - 1) * keyGap)) * 0.5f;
+            float row2X0 = (w - (row2Count * kw + Mathf.Max(0, row2Count - 1) * keyGap)) * 0.5f;
+
+            // Row 3 runs: 123 | globe | space (fills) | enter
+            float numX = sidePadding;
+            float globeX = numX + numW + keyGap;
+            float entX = w - sidePadding - entW;
+            float spaceX = globeX + kw + keyGap;
+            float spaceW = Mathf.Max(kw, entX - keyGap - spaceX);
+
+            for (int i = 0; i < _keys.Count; i++)
+            {
+                Key k = _keys[i];
+                float y = topPadding + k.Row * (kh + rowGap);
+                float x;
+                float kwThis = kw;
+
+                switch (k.Kind)
+                {
+                    case Kind.Letter:
+                        if (k.Row == 0) x = sidePadding + k.Slot * (kw + keyGap);
+                        else if (k.Row == 1) x = row1X0 + k.Slot * (kw + keyGap);
+                        else x = row2X0 + k.Slot * (kw + keyGap);
+                        break;
+                    case Kind.Shift:
+                        x = sidePadding; kwThis = modW; break;
+                    case Kind.Backspace:
+                        kwThis = modW; x = w - sidePadding - modW; break;
+                    case Kind.Numeric:
+                        x = numX; kwThis = numW; break;
+                    case Kind.Globe:
+                        x = globeX; break;
+                    case Kind.Space:
+                        x = spaceX; kwThis = spaceW; break;
+                    default: // Enter
+                        x = entX; kwThis = entW; break;
+                }
+
+                // Anchored to the panel's top-left so every number above reads as
+                // "distance from the top-left corner", the way the mock is read.
+                k.Rt.anchorMin = new Vector2(0f, 1f);
+                k.Rt.anchorMax = new Vector2(0f, 1f);
+                k.Rt.pivot = new Vector2(0f, 1f);
+                k.Rt.sizeDelta = new Vector2(kwThis, kh);
+                k.Rt.anchoredPosition = new Vector2(x, -y);
+            }
+        }
+
+        protected void OnRectTransformDimensionsChange()
+        {
+            if (_built) Layout();
+        }
+
+#if UNITY_EDITOR
+        void OnValidate()
+        {
+            if (Application.isPlaying && _built) Layout();
+        }
+#endif
+    }
+}

@@ -1,0 +1,230 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+namespace PawType
+{
+    /// <summary>
+    /// Orchestrator and state machine. Both input sources — the on-screen keyboard and the
+    /// optional hardware relay — funnel through HandleChar/HandleBackspace, so the
+    /// game-over gate is enforced in exactly one place.
+    /// </summary>
+    public class TypingGame : MonoBehaviour
+    {
+        enum State { Idle, Playing, GameOver }
+
+        [Header("Subsystems")]
+        [SerializeField] OnScreenKeyboard keyboard;
+        [SerializeField] TypedBuffer buffer;
+        [SerializeField] WordSpawner spawner;
+        [SerializeField] MistakeMeter meter;
+
+        [Header("Panels")]
+        [SerializeField] RectTransform levelPanel;
+        [SerializeField] RectTransform scorePanel;
+        [SerializeField] RectTransform hudButtons;
+        [SerializeField] RectTransform gameOverPanel;
+
+        [Header("Rules")]
+        [Tooltip("Meter added each time a word reaches the keyboard. 0.2 = five drops ends the run.")]
+        [SerializeField] float mistakePerWord = 0.2f;
+        [SerializeField] float startDelay = 1f;
+        [Tooltip("Clear the typed buffer automatically once no falling word starts with it, " +
+                 "so one stray key does not strand the player in an unmatchable buffer.")]
+        [SerializeField] bool autoClearOnDeadBuffer = true;
+
+        [Header("Look")]
+        [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
+        [SerializeField] Color hudTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
+        [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
+        [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
+        [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
+
+        State _state = State.Idle;
+        float _startCountdown;
+        TMP_Text _levelLabel;
+        TMP_Text _scoreLabel;
+        int _score;
+        int _level = 1;
+
+        void OnEnable()
+        {
+            if (keyboard != null)
+            {
+                keyboard.KeyPressed += HandleChar;
+                keyboard.BackspacePressed += HandleBackspace;
+            }
+            if (spawner != null) spawner.WordReachedFloor += OnWordReachedFloor;
+        }
+
+        void OnDisable()
+        {
+            if (keyboard != null)
+            {
+                keyboard.KeyPressed -= HandleChar;
+                keyboard.BackspacePressed -= HandleBackspace;
+            }
+            if (spawner != null) spawner.WordReachedFloor -= OnWordReachedFloor;
+        }
+
+        void Start()
+        {
+            UiFactory.WarnIfTmpMissing();
+
+            // The keyboard sizes its keys from its own rect, so the canvas must have been
+            // laid out at least once before Build(). OnRectTransformDimensionsChange will
+            // re-lay it if this is still stale.
+            Canvas.ForceUpdateCanvases();
+
+            // Explicit ordered init rather than relying on Awake order across components.
+            if (keyboard != null) keyboard.Build();
+            if (buffer != null) buffer.Build();
+            if (spawner != null) spawner.Build();
+            if (meter != null) meter.Build();
+            BuildHud();
+            BuildGameOver();
+
+            if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
+            StartRun();
+        }
+
+        void Update()
+        {
+            if (_state != State.Playing || _startCountdown <= 0f) return;
+            _startCountdown -= Time.deltaTime;
+            if (_startCountdown <= 0f && spawner != null) spawner.Running = true;
+        }
+
+        void StartRun()
+        {
+            _state = State.Playing;
+            _startCountdown = startDelay;
+            if (spawner != null) spawner.Running = startDelay <= 0f;
+        }
+
+        /// <summary>Single entry point for every character, from any input source.</summary>
+        public void HandleChar(char c)
+        {
+            if (_state != State.Playing || buffer == null) return;
+            if (c < 'a' || c > 'z') return;
+
+            buffer.Append(c);
+
+            if (spawner != null && spawner.TryClear(buffer.Value))
+            {
+                OnWordCleared();
+                buffer.Clear();
+            }
+            else if (autoClearOnDeadBuffer && spawner != null && !spawner.AnyActiveWordStartsWith(buffer.Value))
+            {
+                buffer.Clear();
+            }
+        }
+
+        public void HandleBackspace()
+        {
+            if (_state != State.Playing || buffer == null) return;
+            buffer.Backspace();
+        }
+
+        void OnWordCleared()
+        {
+            _score += 100;
+            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+        }
+
+        void OnWordReachedFloor(FallingWord w)
+        {
+            if (_state != State.Playing || meter == null) return;
+            meter.Add(mistakePerWord);
+            if (meter.IsFull) GameOver();
+        }
+
+        void GameOver()
+        {
+            _state = State.GameOver;
+            if (spawner != null) spawner.Running = false;
+            if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
+        }
+
+        public void Restart()
+        {
+            if (meter != null) meter.ResetMeter();
+            if (buffer != null) buffer.Clear();
+            if (spawner != null) spawner.ResetAll();
+            if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
+            _score = 0;
+            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n0";
+            StartRun();
+        }
+
+        void BuildHud()
+        {
+            if (levelPanel != null)
+            {
+                var img = levelPanel.GetComponent<Image>();
+                if (img != null) UiFactory.Dress(img, hudPanelColor);
+                _levelLabel = UiFactory.Label(levelPanel, "Label", "LEVEL\n" + _level, 26f, hudTextColor);
+            }
+            if (scorePanel != null)
+            {
+                var img = scorePanel.GetComponent<Image>();
+                if (img != null) UiFactory.Dress(img, hudPanelColor);
+                _scoreLabel = UiFactory.Label(scorePanel, "Label", "SCORE\n" + _score.ToString("N0"), 26f, hudTextColor);
+            }
+            if (hudButtons != null)
+            {
+                string[] glyphs = { "vol", "mus", "set" };
+                for (int i = 0; i < glyphs.Length; i++)
+                {
+                    var b = UiFactory.KeyButton(hudButtons, "HudButton" + i, glyphs[i], 22f,
+                                                hudButtonColor, hudTextColor);
+                    var rt = (RectTransform)b.transform;
+                    rt.anchorMin = new Vector2(0f, 0.5f);
+                    rt.anchorMax = new Vector2(0f, 0.5f);
+                    rt.pivot = new Vector2(0f, 0.5f);
+                    rt.sizeDelta = new Vector2(80f, 80f);
+                    rt.anchoredPosition = new Vector2(i * 110f, 0f);
+                }
+            }
+        }
+
+        void BuildGameOver()
+        {
+            if (gameOverPanel == null) return;
+
+            var dim = gameOverPanel.GetComponent<Image>();
+            if (dim != null)
+            {
+                UiFactory.Dress(dim, dimColor);
+                dim.raycastTarget = true;   // swallows clicks on the keyboard underneath
+            }
+
+            var card = UiFactory.Panel(gameOverPanel, "Card", cardColor);
+            var crt = (RectTransform)card.transform;
+            crt.anchorMin = new Vector2(0.5f, 0.5f);
+            crt.anchorMax = new Vector2(0.5f, 0.5f);
+            crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(600f, 380f);
+            crt.anchoredPosition = Vector2.zero;
+
+            var titleRt = UiFactory.Rect(crt, "Title");
+            titleRt.anchorMin = new Vector2(0f, 1f);
+            titleRt.anchorMax = new Vector2(1f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.sizeDelta = new Vector2(0f, 140f);
+            titleRt.anchoredPosition = new Vector2(0f, -40f);
+            UiFactory.Label(titleRt, "Label", "GAME OVER", 64f, hudTextColor);
+
+            var retry = UiFactory.KeyButton(crt, "Retry", "RETRY", 40f,
+                                            new Color(0.90f, 0.35f, 0.29f, 1f), Color.white);
+            var rrt = (RectTransform)retry.transform;
+            rrt.anchorMin = new Vector2(0.5f, 0f);
+            rrt.anchorMax = new Vector2(0.5f, 0f);
+            rrt.pivot = new Vector2(0.5f, 0f);
+            rrt.sizeDelta = new Vector2(320f, 110f);
+            rrt.anchoredPosition = new Vector2(0f, 50f);
+            retry.onClick.AddListener(Restart);
+        }
+    }
+}
