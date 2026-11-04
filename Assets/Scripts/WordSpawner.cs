@@ -36,10 +36,15 @@ namespace PawType
 
         [Header("Look")]
         [SerializeField] float wordHeight = 96f;
-        [SerializeField] float wordPadX = 36f;
+        [Tooltip("Padding each side of the text. Must clear the scroll's rolled ends " +
+                 "(~33 units at the current import) or long words run under them.")]
+        [SerializeField] float wordPadX = 52f;
         [SerializeField] float wordFontSize = 44f;
-        [SerializeField] Color wordColor = new Color(0.98f, 0.94f, 0.86f, 1f);
-        [SerializeField] Color wordTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
+        [Tooltip("White leaves the scroll artwork untinted.")]
+        [SerializeField] Color wordColor = Color.white;
+        [SerializeField] Color wordTextColor = new Color(0.44f, 0.30f, 0.16f, 1f);
+        [Tooltip("The scroll. Sliced, so the rolled ends stay put and only the parchment " +
+                 "stretches as a word gets longer.")]
         [SerializeField] Sprite wordSprite;
 
         [Header("Burn (Fire power-up)")]
@@ -79,12 +84,12 @@ namespace PawType
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(200f, wordHeight);
 
-            var border = UiFactory.AddBorder(rt);
-
+            // No generated outline here: the scroll artwork brings its own edge, and a plum
+            // ring over it would read as a box around a scroll. Border stays null, which the
+            // burn animation already tolerates.
             var fw = rt.gameObject.AddComponent<FallingWord>();
             fw.Rect = rt;
             fw.Background = img;
-            fw.Border = border;
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
             return fw;
         }
