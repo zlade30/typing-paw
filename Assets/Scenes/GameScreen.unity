@@ -1565,6 +1565,14 @@ MonoBehaviour:
   shiftGlyph: shift
   backspaceGlyph: del
   spaceGlyph: space
+  powerUpsLeft:
+  - Fire
+  - Ice
+  powerUpsRight:
+  - Wind
+  - Turtle
+  powerUpResourcePrefix: PowerUps/
+  powerUpKeyColor: {r: 1, g: 1, b: 1, a: 1}
   sidePadding: 8
   topPadding: 16
   bottomPadding: 32

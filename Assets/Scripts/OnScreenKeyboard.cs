@@ -21,18 +21,20 @@ namespace PawType
     /// </summary>
     public class OnScreenKeyboard : MonoBehaviour
     {
-        enum Kind { Letter, Shift, Backspace, Space }
+        enum Kind { Letter, Shift, Backspace, Space, PowerUpLeft, PowerUpRight }
 
         struct Key
         {
             public RectTransform Rt;
             public Kind Kind;
             public int Row;
-            public int Slot;   // index within the row's letter block
+            public int Slot;   // index within the row's letter or power-up block
         }
 
         public event Action<char> KeyPressed;
         public event Action BackspacePressed;
+        /// <summary>Raised with the power-up's name. Nothing listens yet.</summary>
+        public event Action<string> PowerUpPressed;
 
         [Header("Letters")]
         [SerializeField] string[] letterRows = { "qwertyuiop", "asdfghjkl", "zxcvbnm" };
@@ -43,6 +45,12 @@ namespace PawType
         [SerializeField] string shiftGlyph = "shift";
         [SerializeField] string backspaceGlyph = "del";
         [SerializeField] string spaceGlyph = "space";
+
+        [Header("Power-ups (flank the space bar)")]
+        [SerializeField] string[] powerUpsLeft = { "Fire", "Ice" };
+        [SerializeField] string[] powerUpsRight = { "Wind", "Turtle" };
+        [SerializeField] string powerUpResourcePrefix = "PowerUps/";
+        [SerializeField] Color powerUpKeyColor = Color.white;
 
         [Header("Metrics (reference units)")]
         [SerializeField] float sidePadding = 8f;
@@ -89,9 +97,11 @@ namespace PawType
             }
             AddSpecial(rt, Kind.Backspace, backspaceGlyph, 2, -1);
 
-            // Row 3 — space only. 123, globe and return were removed: single words are
-            // typed and submit happens automatically on match, so they had nothing to do.
+            // Row 3 — power-ups flanking the space bar. 123, globe and return were removed:
+            // single words are typed and submit happens automatically on match.
+            for (int i = 0; i < powerUpsLeft.Length; i++) AddPowerUp(rt, powerUpsLeft[i], Kind.PowerUpLeft, i);
             AddSpecial(rt, Kind.Space, spaceGlyph, 3, -1);
+            for (int i = 0; i < powerUpsRight.Length; i++) AddPowerUp(rt, powerUpsRight[i], Kind.PowerUpRight, i);
 
             _built = true;
             Layout();
@@ -127,6 +137,20 @@ namespace PawType
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = row, Slot = slot });
         }
 
+        void AddPowerUp(RectTransform parent, string name, Kind kind, int slot)
+        {
+            var btn = UiFactory.IconButton(parent, "PowerUp_" + name,
+                                           UiFactory.LoadIcon(powerUpResourcePrefix + name),
+                                           powerUpKeyColor, keySprite);
+            string captured = name;
+            btn.onClick.AddListener(delegate
+            {
+                var h = PowerUpPressed;
+                if (h != null) h(captured);
+            });
+            _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = 3, Slot = slot });
+        }
+
         /// <summary>
         /// Positions every key from the panel's live rect, so dragging the panel in the
         /// Inspector — or a resolution/orientation change — re-lays the keyboard.
@@ -149,9 +173,13 @@ namespace PawType
             float row1X0 = (w - (row1Count * kw + Mathf.Max(0, row1Count - 1) * keyGap)) * 0.5f;
             float row2X0 = (w - (row2Count * kw + Mathf.Max(0, row2Count - 1) * keyGap)) * 0.5f;
 
-            // Row 3 is the space bar alone, spanning the full width.
-            float spaceX = sidePadding;
-            float spaceW = Mathf.Max(kw, w - 2f * sidePadding);
+            // Row 3: [power-ups] [space fills the gap] [power-ups], flush to both margins.
+            int nL = powerUpsLeft.Length, nR = powerUpsRight.Length;
+            float leftBlock = nL > 0 ? nL * kw + nL * keyGap : 0f;              // includes trailing gap
+            float rightBlock = nR > 0 ? nR * kw + nR * keyGap : 0f;             // includes leading gap
+            float spaceX = sidePadding + leftBlock;
+            float spaceW = Mathf.Max(kw, w - 2f * sidePadding - leftBlock - rightBlock);
+            float rightFirstX = w - sidePadding - nR * kw - Mathf.Max(0, nR - 1) * keyGap;
 
             for (int i = 0; i < _keys.Count; i++)
             {
@@ -171,6 +199,10 @@ namespace PawType
                         x = sidePadding; kwThis = modW; break;
                     case Kind.Backspace:
                         kwThis = modW; x = w - sidePadding - modW; break;
+                    case Kind.PowerUpLeft:
+                        x = sidePadding + k.Slot * (kw + keyGap); break;
+                    case Kind.PowerUpRight:
+                        x = rightFirstX + k.Slot * (kw + keyGap); break;
                     default: // Space
                         x = spaceX; kwThis = spaceW; break;
                 }

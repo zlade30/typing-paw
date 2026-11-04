@@ -215,6 +215,43 @@ namespace PawType
             return btn;
         }
 
+        /// <summary>
+        /// A key-style button with an illustration inset on it, for art that is a picture
+        /// rather than finished button art. The icon keeps its own colours.
+        /// </summary>
+        public static Button IconButton(RectTransform parent, string name, Sprite icon,
+                                        Color bg, Sprite bgSprite = null, float iconInset = 0.12f)
+        {
+            var rt = Rect(parent, name);
+            var img = rt.gameObject.AddComponent<Image>();
+            Dress(img, bg, bgSprite);
+            img.raycastTarget = true;
+
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.ColorTint;
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+            colors.selectedColor = Color.white;
+            colors.fadeDuration = 0.06f;
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+
+            var irt = Rect(rt, "Icon");
+            irt.anchorMin = new Vector2(iconInset, iconInset);
+            irt.anchorMax = new Vector2(1f - iconInset, 1f - iconInset);
+            irt.offsetMin = Vector2.zero;
+            irt.offsetMax = Vector2.zero;
+            var iimg = irt.gameObject.AddComponent<Image>();
+            iimg.sprite = icon;
+            iimg.type = Image.Type.Simple;
+            iimg.preserveAspect = true;
+            iimg.raycastTarget = false;
+            return btn;
+        }
+
         /// <summary>Loads a sprite from Resources, warning rather than failing silently.</summary>
         public static Sprite LoadIcon(string resourcePath)
         {
