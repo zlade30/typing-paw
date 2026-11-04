@@ -48,13 +48,14 @@ namespace PawType
         [SerializeField] Sprite wordSprite;
 
         [Header("Burn (Fire power-up)")]
-        [SerializeField] float burnDuration = 0.5f;
-        [SerializeField] Color burnFlashColor = new Color(1f, 0.69f, 0.26f, 1f);
-        [SerializeField] Color burnEmberColor = new Color(0.85f, 0.26f, 0.13f, 1f);
-        [Tooltip("How far the pill swells before collapsing.")]
-        [SerializeField] float burnPunchScale = 1.18f;
-        [Tooltip("Fraction of the burn spent swelling; the rest collapses and fades.")]
-        [SerializeField, Range(0.05f, 0.9f)] float burnPunchFraction = 0.28f;
+        [Tooltip("Seconds to play the burn frames. 24 frames, so 0.8 runs at 30fps.")]
+        [SerializeField] float burnDuration = 0.8f;
+        [Tooltip("Sprites under Resources, loaded and sorted by name.")]
+        [SerializeField] string burnFramesResourcePath = "Burn";
+        [Tooltip("Fraction of the burn over which the word fades out as the paper catches.")]
+        [SerializeField, Range(0.05f, 0.9f)] float burnTextFadeFraction = 0.25f;
+
+        Sprite[] _burnFrames;
 
         readonly Stack<FallingWord> _free = new Stack<FallingWord>();
         readonly List<FallingWord> _active = new List<FallingWord>();
@@ -67,6 +68,15 @@ namespace PawType
         public void Build()
         {
             _area = (RectTransform)transform;
+
+            // LoadAll's order is not guaranteed, so sort by name — the frames must play in
+            // sequence or the burn flickers back and forth.
+            _burnFrames = Resources.LoadAll<Sprite>(burnFramesResourcePath);
+            if (_burnFrames == null || _burnFrames.Length == 0)
+                Debug.LogWarning("[PawType] No burn frames at Resources/" + burnFramesResourcePath, this);
+            else
+                System.Array.Sort(_burnFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
+
             for (int i = 0; i < poolSize; i++)
             {
                 var w = CreatePill(i);
@@ -91,6 +101,15 @@ namespace PawType
             fw.Rect = rt;
             fw.Background = img;
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
+
+            // Burn overlay last, so it draws over both the scroll and the word. Stretched to
+            // the pill, which is why a long word's burn is wider than a short one's.
+            var brt = UiFactory.Rect(rt, "Burn");
+            var bimg = brt.gameObject.AddComponent<Image>();
+            bimg.type = Image.Type.Simple;
+            bimg.raycastTarget = false;
+            bimg.enabled = false;
+            fw.Burn = bimg;
             return fw;
         }
 
@@ -130,23 +149,17 @@ namespace PawType
                     w.BurnTime += Time.deltaTime;
                     float t = Mathf.Clamp01(w.BurnTime / Mathf.Max(0.01f, burnDuration));
 
-                    var c = Color.Lerp(burnFlashColor, burnEmberColor, t);
-                    // Hold full opacity through the flash, then fade over the collapse.
-                    float fade = 1f - Mathf.SmoothStep(0f, 1f,
-                        Mathf.Clamp01((t - burnPunchFraction) / (1f - burnPunchFraction)));
-                    c.a = fade;
-                    w.Background.color = c;
-
-                    if (w.Border != null)
+                    if (_burnFrames != null && _burnFrames.Length > 0 && w.Burn != null)
                     {
-                        var bc = UiFactory.PackOutline; bc.a = fade; w.Border.color = bc;
+                        int f = Mathf.Min(_burnFrames.Length - 1,
+                                          Mathf.FloorToInt(t * _burnFrames.Length));
+                        w.Burn.sprite = _burnFrames[f];
                     }
-                    var lc = wordTextColor; lc.a = fade; w.Label.color = lc;
 
-                    float s = t < burnPunchFraction
-                        ? Mathf.Lerp(1f, burnPunchScale, t / burnPunchFraction)
-                        : Mathf.Lerp(burnPunchScale, 0.8f, (t - burnPunchFraction) / (1f - burnPunchFraction));
-                    w.Rect.localScale = new Vector3(s, s, 1f);
+                    // The word reads for a moment, then goes with the paper.
+                    var lc = wordTextColor;
+                    lc.a = 1f - Mathf.Clamp01(t / burnTextFadeFraction);
+                    w.Label.color = lc;
 
                     if (t >= 1f) Release(w);
                     continue;
@@ -262,9 +275,14 @@ namespace PawType
             int n = 0;
             for (int i = 0; i < _active.Count; i++)
             {
-                if (_active[i].Burning) continue;
-                _active[i].Burning = true;
-                _active[i].BurnTime = 0f;
+                var w = _active[i];
+                if (w.Burning) continue;
+                w.Burning = true;
+                w.BurnTime = 0f;
+                // The burn frames contain their own scroll, so the 9-sliced one underneath
+                // has to go or two scrolls overlap.
+                w.Background.enabled = false;
+                if (w.Burn != null) w.Burn.enabled = true;
                 n++;
             }
             return n;
@@ -277,8 +295,10 @@ namespace PawType
             w.Burning = false;
             w.BurnTime = 0f;
             w.Rect.localScale = Vector3.one;
+            w.Background.enabled = true;
             w.Background.color = wordColor;
             w.Label.color = wordTextColor;
+            if (w.Burn != null) { w.Burn.enabled = false; w.Burn.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;
 
             w.gameObject.SetActive(false);

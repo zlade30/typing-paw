@@ -27,6 +27,9 @@ namespace PawType
         public bool Burning;
         public float BurnTime;
 
+        /// <summary>Overlay that plays the burn frames. Hidden until the word is ignited.</summary>
+        public Image Burn;
+
         public void SetWord(string word, float padX, float height)
         {
             Word = word;
