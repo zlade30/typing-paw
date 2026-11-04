@@ -18,8 +18,12 @@ namespace PawType
     {
         public const int UiLayer = 5;
 
-        /// <summary>Loaded from Resources, so both scenes pick it up with nothing to wire.</summary>
-        public const string DisplayFontResourcePath = "Fonts/Baloo2";
+        /// <summary>
+        /// Loaded from Resources, so both scenes pick it up with nothing to wire.
+        /// Set this before the first label is built to use a different weight —
+        /// "Fonts/Baloo2-SemiBold" is also in the project.
+        /// </summary>
+        public static string DisplayFontResourcePath = "Fonts/Baloo2-Bold";
 
         static Sprite _rounded;
         static TMP_FontAsset _fontAsset;
