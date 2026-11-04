@@ -883,10 +883,10 @@ MonoBehaviour:
   startDelay: 1
   autoClearOnDeadBuffer: 1
   firePowerUpName: Fire
-  firePowerUpCooldown: 8
+  startingFireCharges: 0
   scorePerBurnedWord: 50
   icePowerUpName: Ice
-  icePowerUpCooldown: 10
+  startingIceCharges: 0
   hudPanelColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
   hudButtonColor: {r: 0.9, g: 0.86, b: 0.79, a: 1}
@@ -984,6 +984,10 @@ MonoBehaviour:
   wordPadX: 52
   wordFontSize: 44
   wordColor: {r: 1, g: 1, b: 1, a: 1}
+  blueWordColor: {r: 0.62, g: 0.78, b: 1, a: 1}
+  redWordColor: {r: 1, g: 0.58, b: 0.49, a: 1}
+  blueWordChance: 0.18
+  redWordChance: 0.18
   wordTextColor: {r: 0.44, g: 0.3, b: 0.16, a: 1}
   wordSprite: {fileID: 21300000, guid: 8dc1dbe5f7834684b2af540fc9ce34ef, type: 3}
   burnDuration: 0.8
@@ -1584,6 +1588,7 @@ MonoBehaviour:
   - Turtle
   powerUpResourcePrefix: PowerUps/
   powerUpKeyColor: {r: 1, g: 1, b: 1, a: 1}
+  chargeTextColor: {r: 0.27, g: 0.2, b: 0.16, a: 1}
   sidePadding: 8
   topPadding: 16
   bottomPadding: 32

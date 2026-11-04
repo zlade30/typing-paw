@@ -39,13 +39,14 @@ namespace PawType
         [Header("Fire power-up")]
         [Tooltip("Name of the power-up key that burns the falling words.")]
         [SerializeField] string firePowerUpName = "Fire";
-        [SerializeField] float firePowerUpCooldown = 8f;
+        [Tooltip("Charges banked at the start of a run.")]
+        [SerializeField] int startingFireCharges = 0;
         [Tooltip("Score per word burned. Burned words add no mistake.")]
         [SerializeField] int scorePerBurnedWord = 50;
 
         [Header("Ice power-up")]
         [SerializeField] string icePowerUpName = "Ice";
-        [SerializeField] float icePowerUpCooldown = 10f;
+        [SerializeField] int startingIceCharges = 0;
 
         [Header("Look")]
         [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
@@ -64,8 +65,8 @@ namespace PawType
 
         State _state = State.Idle;
         float _startCountdown;
-        float _fireCooldown;
-        float _iceCooldown;
+        int _fireCharges;
+        int _iceCharges;
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
         int _score;
@@ -110,6 +111,9 @@ namespace PawType
             BuildHud();
             BuildGameOver();
 
+            SetFireCharges(startingFireCharges);
+            SetIceCharges(startingIceCharges);
+
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             StartRun();
         }
@@ -124,17 +128,6 @@ namespace PawType
                 if (_startCountdown <= 0f && spawner != null) spawner.Running = true;
             }
 
-            if (_fireCooldown > 0f)
-            {
-                _fireCooldown -= Time.deltaTime;
-                if (_fireCooldown <= 0f) SetAvailable(firePowerUpName, true);
-            }
-
-            if (_iceCooldown > 0f)
-            {
-                _iceCooldown -= Time.deltaTime;
-                if (_iceCooldown <= 0f) SetAvailable(icePowerUpName, true);
-            }
         }
 
         /// <summary>Single entry point for the power-up keys.</summary>
@@ -144,13 +137,12 @@ namespace PawType
 
             if (string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal))
             {
-                if (_fireCooldown > 0f) return;
+                if (_fireCharges <= 0) return;
                 int burned = spawner.IgniteAll();
 
-                // Cool down even on an empty board, or the key becomes a free "is anything
-                // there?" probe the player can spam.
-                _fireCooldown = firePowerUpCooldown;
-                SetAvailable(firePowerUpName, false);
+                // Spend the charge even on an empty board, so the key cannot be used as a
+                // free "is anything falling?" probe.
+                SetFireCharges(_fireCharges - 1);
 
                 if (burned <= 0) return;
                 _score += burned * scorePerBurnedWord;
@@ -160,19 +152,14 @@ namespace PawType
 
             if (string.Equals(powerUp, icePowerUpName, StringComparison.Ordinal))
             {
-                if (_iceCooldown > 0f) return;
-                spawner.FreezeAll();
-                _iceCooldown = icePowerUpCooldown;
-                SetAvailable(icePowerUpName, false);
+                if (_iceCharges <= 0) return;
+                if (!spawner.FreezeAll()) return;   // already frozen; keep the charge
+                SetIceCharges(_iceCharges - 1);
                 return;
             }
             // Wind and Turtle are still unwired.
         }
 
-        void SetAvailable(string powerUp, bool on)
-        {
-            if (keyboard != null) keyboard.SetPowerUpInteractable(powerUp, on);
-        }
 
         void StartRun()
         {
@@ -190,9 +177,10 @@ namespace PawType
             if (animal != null) animal.Flip();
             buffer.Append(c);
 
-            if (spawner != null && spawner.TryClear(buffer.Value))
+            WordVariant cleared;
+            if (spawner != null && spawner.TryClear(buffer.Value, out cleared))
             {
-                OnWordCleared();
+                OnWordCleared(cleared);
                 buffer.Clear();
             }
             else if (autoClearOnDeadBuffer && spawner != null && !spawner.AnyActiveWordStartsWith(buffer.Value))
@@ -208,10 +196,26 @@ namespace PawType
             buffer.Backspace();
         }
 
-        void OnWordCleared()
+        void OnWordCleared(WordVariant variant)
         {
             _score += 100;
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+
+            // A coloured parchment banks a use of the matching power-up.
+            if (variant == WordVariant.Blue) SetIceCharges(_iceCharges + 1);
+            else if (variant == WordVariant.Red) SetFireCharges(_fireCharges + 1);
+        }
+
+        void SetFireCharges(int n)
+        {
+            _fireCharges = Mathf.Max(0, n);
+            if (keyboard != null) keyboard.SetPowerUpCharges(firePowerUpName, _fireCharges);
+        }
+
+        void SetIceCharges(int n)
+        {
+            _iceCharges = Mathf.Max(0, n);
+            if (keyboard != null) keyboard.SetPowerUpCharges(icePowerUpName, _iceCharges);
         }
 
         void OnWordReachedFloor(FallingWord w)
@@ -234,10 +238,8 @@ namespace PawType
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.ResetAll();
             if (animal != null) animal.ResetFacing();
-            _fireCooldown = 0f;
-            _iceCooldown = 0f;
-            SetAvailable(firePowerUpName, true);
-            SetAvailable(icePowerUpName, true);
+            SetFireCharges(startingFireCharges);
+            SetIceCharges(startingIceCharges);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n0";

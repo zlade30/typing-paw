@@ -46,6 +46,13 @@ namespace PawType
         [SerializeField] float wordFontSize = 44f;
         [Tooltip("White leaves the scroll artwork untinted.")]
         [SerializeField] Color wordColor = Color.white;
+        [Tooltip("Tints the cream scroll toward ice. Clearing one banks a freeze.")]
+        [SerializeField] Color blueWordColor = new Color(0.62f, 0.78f, 1f, 1f);
+        [Tooltip("Tints the cream scroll toward flame. Clearing one banks a flame.")]
+        [SerializeField] Color redWordColor = new Color(1f, 0.58f, 0.49f, 1f);
+        [Tooltip("Chance a spawning word is blue, then red. The rest are normal.")]
+        [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.18f;
+        [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.18f;
         [SerializeField] Color wordTextColor = new Color(0.44f, 0.30f, 0.16f, 1f);
         [Tooltip("The scroll. Sliced, so the rolled ends stay put and only the parchment " +
                  "stretches as a word gets longer.")]
@@ -269,6 +276,12 @@ namespace PawType
             var w = _free.Pop();
             w.SetWord(word, wordPadX, wordHeight);
 
+            float roll = UnityEngine.Random.value;
+            if (roll < blueWordChance) w.Variant = WordVariant.Blue;
+            else if (roll < blueWordChance + redWordChance) w.Variant = WordVariant.Red;
+            else w.Variant = WordVariant.Normal;
+            w.Background.color = ColorFor(w.Variant);
+
             float areaW = _area.rect.width;
             float halfW = w.Rect.sizeDelta.x * 0.5f;
             float min = spawnSidePadding + halfW;
@@ -302,9 +315,20 @@ namespace PawType
             return false;
         }
 
-        /// <summary>Clears the lowest matching word, if any. Returns whether it cleared one.</summary>
-        public bool TryClear(string buffer)
+        Color ColorFor(WordVariant v)
         {
+            if (v == WordVariant.Blue) return blueWordColor;
+            if (v == WordVariant.Red) return redWordColor;
+            return wordColor;
+        }
+
+        /// <summary>
+        /// Clears the lowest matching word, if any. Reports which parchment it was so the
+        /// caller can bank the matching charge.
+        /// </summary>
+        public bool TryClear(string buffer, out WordVariant variant)
+        {
+            variant = WordVariant.Normal;
             if (string.IsNullOrEmpty(buffer)) return false;
 
             FallingWord best = null;
@@ -319,6 +343,7 @@ namespace PawType
             }
 
             if (best == null) return false;
+            variant = best.Variant;
             Release(best);
             return true;
         }
@@ -399,6 +424,7 @@ namespace PawType
             w.Rect.localScale = Vector3.one;
             w.Background.enabled = true;
             w.Background.color = wordColor;
+            w.Variant = WordVariant.Normal;
             w.Label.color = wordTextColor;
             if (w.Burn != null) { w.Burn.enabled = false; w.Burn.sprite = null; }
             if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }

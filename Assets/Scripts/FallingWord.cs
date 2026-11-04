@@ -5,6 +5,12 @@ using TMPro;
 namespace PawType
 {
     /// <summary>
+    /// Which parchment a word rides in on. Clearing a coloured one banks a charge of the
+    /// matching power-up; a normal one just scores.
+    /// </summary>
+    public enum WordVariant { Normal, Blue, Red }
+
+    /// <summary>
     /// One pooled word pill. Deliberately has no Update of its own — WordSpawner drives
     /// every active word in a single loop, which keeps the per-frame cost to one component
     /// rather than N.
@@ -18,6 +24,9 @@ namespace PawType
 
         /// <summary>The lowercase word this pill must be typed as.</summary>
         public string Word { get; private set; }
+
+        /// <summary>Blue banks a freeze, red banks a flame, normal banks nothing.</summary>
+        public WordVariant Variant;
 
         /// <summary>
         /// Set by the Fire power-up. A burning word stops falling, is no longer typeable,

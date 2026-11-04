@@ -51,6 +51,7 @@ namespace PawType
         [SerializeField] string[] powerUpsRight = { "Wind", "Turtle" };
         [SerializeField] string powerUpResourcePrefix = "PowerUps/";
         [SerializeField] Color powerUpKeyColor = Color.white;
+        [SerializeField] Color chargeTextColor = new Color(0.27f, 0.20f, 0.16f, 1f);
 
         [Header("Metrics (reference units)")]
         [SerializeField] float sidePadding = 8f;
@@ -70,13 +71,29 @@ namespace PawType
 
         readonly List<Key> _keys = new List<Key>();
         readonly Dictionary<string, Button> _powerUpButtons = new Dictionary<string, Button>();
+        readonly Dictionary<string, TMPro.TMP_Text> _powerUpCharges = new Dictionary<string, TMPro.TMP_Text>();
         bool _built;
 
-        /// <summary>Greys a power-up key out, e.g. while it is on cooldown.</summary>
+        /// <summary>Greys a power-up key out, e.g. when it has no charges.</summary>
         public void SetPowerUpInteractable(string name, bool on)
         {
             Button b;
             if (_powerUpButtons.TryGetValue(name, out b) && b != null) b.interactable = on;
+        }
+
+        /// <summary>
+        /// Shows how many uses are banked and greys the key out at zero, so the player can
+        /// see what a coloured word earned them.
+        /// </summary>
+        public void SetPowerUpCharges(string name, int charges)
+        {
+            TMPro.TMP_Text t;
+            if (_powerUpCharges.TryGetValue(name, out t) && t != null)
+            {
+                t.text = charges > 0 ? charges.ToString() : "";
+                t.gameObject.SetActive(charges > 0);
+            }
+            SetPowerUpInteractable(name, charges > 0);
         }
 
         public void Build()
@@ -89,6 +106,7 @@ namespace PawType
             for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
             _keys.Clear();
             _powerUpButtons.Clear();
+            _powerUpCharges.Clear();
 
             // Row 0 and 1 — plain letters.
             for (int row = 0; row < 2 && row < letterRows.Length; row++)
@@ -157,8 +175,19 @@ namespace PawType
                 var h = PowerUpPressed;
                 if (h != null) h(captured);
             });
+            // Charge badge in the corner. Starts hidden; TypingGame drives it.
+            var brt = (RectTransform)btn.transform;
+            var badge = UiFactory.Rect(brt, "Charges");
+            badge.anchorMin = new Vector2(0.42f, 0f);
+            badge.anchorMax = new Vector2(1f, 0.42f);
+            badge.offsetMin = Vector2.zero;
+            badge.offsetMax = Vector2.zero;
+            var ct = UiFactory.Label(badge, "Label", "", keyFontSize * 0.72f, chargeTextColor);
+            ct.gameObject.SetActive(false);
+            _powerUpCharges[name] = ct;
+
             _powerUpButtons[name] = btn;
-            _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = 3, Slot = slot });
+            _keys.Add(new Key { Rt = brt, Kind = kind, Row = 3, Slot = slot });
         }
 
         /// <summary>
