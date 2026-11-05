@@ -1760,9 +1760,12 @@ MonoBehaviour:
   gustTravel: 0.95
   gustStagger: 0.33
   gustWaveAmplitude: 46
-  gustWaveCycles: 1.6
+  gustWaveCycles: 1.2
   gustBandPadding: 70
   gustEntryOffset: 130
+  gustBank: 1
+  gustWaveSecondary: 0.22
+  gustBankSmoothing: 9
   maxPapers: 24
   paperSize: 112
   paperFlight: 1.15

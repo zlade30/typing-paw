@@ -26,12 +26,19 @@ namespace PawType
         [SerializeField] float gustStagger = 0.33f;
         [Tooltip("How far a gust rides up and down on its way across.")]
         [SerializeField] float gustWaveAmplitude = 46f;
-        [SerializeField] float gustWaveCycles = 1.6f;
+        [SerializeField] float gustWaveCycles = 1.2f;
         [Tooltip("Margin above and below the pile that gusts may spawn in. They are placed " +
                  "across the pile's own band, not the whole screen.")]
         [SerializeField] float gustBandPadding = 70f;
         [Tooltip("How far right of the pile a gust starts, so it sweeps onto it.")]
         [SerializeField] float gustEntryOffset = 130f;
+        [Tooltip("How hard a gust banks into its path. 0 keeps it flat, 1 points it exactly " +
+                 "along its velocity like a missile.")]
+        [SerializeField, Range(0f, 1.5f)] float gustBank = 1f;
+        [Tooltip("How quickly it settles into a new heading. Lower banks more lazily.")]
+        [SerializeField] float gustBankSmoothing = 9f;
+        [Tooltip("Second, faster ripple layered on the path so it is not a clean sine.")]
+        [SerializeField] float gustWaveSecondary = 0.22f;
 
         [Header("Paper")]
         [SerializeField] int maxPapers = 24;
@@ -59,6 +66,7 @@ namespace PawType
             public Vector2 Start;
             public float Delay, Life, Lift, Spin, Wave, Drift;
             public float Progress;   // 0-1 along the flight, integrated so it never goes backwards
+            public float Angle;      // smoothed bank, so it eases into turns
             public bool Active;
         }
 
@@ -135,6 +143,8 @@ namespace PawType
                 g.Wave = gustWaveAmplitude * Mathf.Lerp(0.6f, 1.4f, Hash(i, 3));
                 g.Drift = 0f;
                 g.Active = true;
+                g.Angle = 0f;
+                g.Rt.localRotation = Quaternion.identity;
                 g.Rt.anchoredPosition = g.Start;
                 g.Rt.gameObject.SetActive(true);
                 SetAlpha(g.Img, 0f);
@@ -185,9 +195,28 @@ namespace PawType
                 if (t >= 1f) { g.Active = false; g.Rt.gameObject.SetActive(false); continue; }
                 any = true;
 
-                float x = Mathf.Lerp(g.Start.x, -halfW - gustWidth * 0.6f, t);
-                float y = g.Start.y + Mathf.Sin(t * Mathf.PI * 2f * gustWaveCycles) * g.Wave;
+                float endX = -halfW - gustWidth * 0.6f;
+                float span = g.Start.x - endX;
+                float x = g.Start.x - span * t;
+
+                // Two frequencies so the path is not a clean sine.
+                float w1 = t * Mathf.PI * 2f * gustWaveCycles;
+                float w2 = w1 * 2.7f + g.Drift;
+                float y = g.Start.y + (Mathf.Sin(w1) + Mathf.Sin(w2) * gustWaveSecondary) * g.Wave;
                 g.Rt.anchoredPosition = new Vector2(x, y);
+
+                // Point it along its own velocity, so it flies its path instead of sliding
+                // along flat. The sprite's nose is its left end, hence the negated vector:
+                // travelling straight left then means no rotation at all.
+                float vx = -span / g.Life;
+                float vy = (Mathf.Cos(w1) * Mathf.PI * 2f * gustWaveCycles
+                            + Mathf.Cos(w2) * Mathf.PI * 2f * gustWaveCycles * 2.7f * gustWaveSecondary)
+                           * g.Wave / g.Life;
+                float target = Mathf.Atan2(-vy * gustBank, -vx) * Mathf.Rad2Deg;
+                // Eased, not snapped. The raw heading swings fast enough to judder; a gust
+                // should lean into a turn and come out of it.
+                g.Angle = Mathf.LerpAngle(g.Angle, target, 1f - Mathf.Exp(-gustBankSmoothing * Time.deltaTime));
+                g.Rt.localRotation = Quaternion.Euler(0f, 0f, g.Angle);
                 // Fade in and out so gusts arrive and leave rather than popping.
                 SetAlpha(g.Img, Mathf.Sin(t * Mathf.PI));
             }
