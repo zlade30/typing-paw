@@ -33,6 +33,7 @@ namespace PawType
 
         static Sprite _rounded;
         static Sprite _outline;
+        static Sprite _orb;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -172,6 +173,41 @@ namespace PawType
             img.color = PackOutline;
             img.raycastTarget = false;
             return img;
+        }
+
+        /// <summary>
+        /// A soft glowing disc — solid core fading to nothing at the rim. White, so a
+        /// tint gives it whatever colour the power-up needs.
+        /// </summary>
+        public static Sprite Orb(int size = 64)
+        {
+            if (_orb != null) return _orb;
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_Orb"
+            };
+            var px = new Color32[size * size];
+            float r = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - r, dy = y + 0.5f - r;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) / r;     // 0 centre, 1 rim
+                    float a = Mathf.Clamp01((1f - d) * 2.4f);        // solid core, soft edge
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+
+            _orb = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                 100f, 0, SpriteMeshType.FullRect);
+            _orb.name = "PawType_Orb";
+            return _orb;
         }
 
         /// <summary>Bare RectTransform child, stretched to its parent by default.</summary>

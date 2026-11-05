@@ -80,7 +80,11 @@ namespace PawType
                 keyboard.BackspacePressed += HandleBackspace;
                 keyboard.PowerUpPressed += HandlePowerUp;
             }
-            if (spawner != null) spawner.WordReachedFloor += OnWordReachedFloor;
+            if (spawner != null)
+            {
+                spawner.WordReachedFloor += OnWordReachedFloor;
+                spawner.OrbArrived += OnOrbArrived;
+            }
         }
 
         void OnDisable()
@@ -91,7 +95,11 @@ namespace PawType
                 keyboard.BackspacePressed -= HandleBackspace;
                 keyboard.PowerUpPressed -= HandlePowerUp;
             }
-            if (spawner != null) spawner.WordReachedFloor -= OnWordReachedFloor;
+            if (spawner != null)
+            {
+                spawner.WordReachedFloor -= OnWordReachedFloor;
+                spawner.OrbArrived -= OnOrbArrived;
+            }
         }
 
         void Start()
@@ -108,6 +116,11 @@ namespace PawType
             if (buffer != null) buffer.Build();
             if (spawner != null) spawner.Build();
             if (meter != null) meter.Build();
+            // Keys exist only after keyboard.Build(), so the orb targets are resolved here.
+            if (spawner != null && keyboard != null)
+                spawner.SetCollectTargets(keyboard.GetPowerUpRect(firePowerUpName),
+                                          keyboard.GetPowerUpRect(icePowerUpName));
+
             BuildHud();
             BuildGameOver();
 
@@ -201,7 +214,13 @@ namespace PawType
             _score += 100;
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
 
-            // A coloured parchment banks a use of the matching power-up.
+            // The charge is NOT banked here. A coloured word turns into an orb and flies
+            // to its key; WordSpawner raises OrbArrived when it lands, and the number ticks
+            // up then, so the count matches what the player sees.
+        }
+
+        void OnOrbArrived(WordVariant variant)
+        {
             if (variant == WordVariant.Blue) SetIceCharges(_iceCharges + 1);
             else if (variant == WordVariant.Red) SetFireCharges(_fireCharges + 1);
         }

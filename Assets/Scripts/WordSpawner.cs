@@ -13,6 +13,12 @@ namespace PawType
     {
         public event Action<FallingWord> WordReachedFloor;
 
+        /// <summary>
+        /// Raised when a collected orb reaches its key. The charge is banked here rather
+        /// than on the keystroke, so the number ticks up as the orb lands.
+        /// </summary>
+        public event Action<WordVariant> OrbArrived;
+
         [Header("Scene refs")]
         [Tooltip("The floor. A word that reaches this panel's top edge counts as a mistake.")]
         [SerializeField] RectTransform keyboardPanel;
@@ -74,9 +80,28 @@ namespace PawType
         [SerializeField] float freezeDuration = 4.12f;
         [SerializeField] string freezeFramesResourcePath = "Freeze";
 
+        [Header("Collect (coloured words)")]
+        [Tooltip("Glow, collapse to an orb and fly to the key. The charge lands at the end.")]
+        [SerializeField] float collectDuration = 0.7f;
+        [Tooltip("Fraction spent glowing in place before it becomes an orb and sets off.")]
+        [SerializeField, Range(0.05f, 0.6f)] float collectGlowFraction = 0.28f;
+        [SerializeField] float orbSize = 64f;
+        [Tooltip("How far the orb bows sideways on its way, in reference units.")]
+        [SerializeField] float orbArc = 90f;
+        [SerializeField] Color blueOrbColor = new Color(0.45f, 0.72f, 1f, 1f);
+        [SerializeField] Color redOrbColor = new Color(1f, 0.46f, 0.33f, 1f);
+
         Sprite[] _burnFrames;
         Sprite[] _freezeFrames;
         float _freezeTimer;
+        RectTransform _fireTarget, _iceTarget;
+
+        /// <summary>Where collected orbs fly to. Set by TypingGame once the keyboard exists.</summary>
+        public void SetCollectTargets(RectTransform fire, RectTransform ice)
+        {
+            _fireTarget = fire;
+            _iceTarget = ice;
+        }
 
         /// <summary>True while the Ice power-up is holding the words in place.</summary>
         public bool Frozen { get { return _freezeTimer > 0f; } }
@@ -202,6 +227,13 @@ namespace PawType
             {
                 var w = _active[i];
 
+                if (w.Collecting)
+                {
+                    // Already cleared and on its way out: no falling, no floor, no freeze.
+                    StepCollect(w);
+                    continue;
+                }
+
                 if (w.Burning)
                 {
                     // Burning words neither fall nor count as misses — they just play out.
@@ -319,6 +351,61 @@ namespace PawType
             return false;
         }
 
+        bool StartCollect(FallingWord w)
+        {
+            var target = w.Variant == WordVariant.Red ? _fireTarget : _iceTarget;
+            if (target == null) return false;
+            w.Collecting = true;
+            w.CollectTime = 0f;
+            w.CollectFrom = w.Rect.position;
+            w.CollectTo = target.position;
+            w.CollectSize = w.Rect.sizeDelta;
+            return true;
+        }
+
+        /// <summary>Glow in place, then morph to an orb and lob across to the key.</summary>
+        void StepCollect(FallingWord w)
+        {
+            w.CollectTime += Time.deltaTime;
+            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.01f, collectDuration));
+            float g = Mathf.Max(0.01f, collectGlowFraction);
+
+            if (t < g)
+            {
+                float k = t / g;
+                float s = 1f + 0.16f * Mathf.Sin(k * Mathf.PI);
+                w.Rect.localScale = new Vector3(s, s, 1f);
+                var lc = wordTextColor; lc.a = 1f - k; w.Label.color = lc;
+                return;
+            }
+
+            float u = (t - g) / (1f - g);
+
+            w.Rect.localScale = Vector3.one;
+            w.Label.color = new Color(wordTextColor.r, wordTextColor.g, wordTextColor.b, 0f);
+            w.Background.sprite = UiFactory.Orb();
+            w.Background.color = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
+
+            // Collapse to the orb quickly, then spend the rest of the time travelling.
+            float from = Mathf.Min(w.CollectSize.x, w.CollectSize.y);
+            float sz = Mathf.Lerp(from, orbSize, Mathf.Clamp01(u * 3f));
+            w.Rect.sizeDelta = new Vector2(sz, sz);
+
+            // Lob it: ease along the straight line, bowed upward. The arc is authored in
+            // reference units, so scale it by the canvas to stay the same on any device.
+            Vector3 p = Vector3.Lerp(w.CollectFrom, w.CollectTo, Mathf.SmoothStep(0f, 1f, u));
+            p.y += Mathf.Sin(u * Mathf.PI) * orbArc * _area.lossyScale.y;
+            w.Rect.position = p;
+
+            if (t >= 1f)
+            {
+                var variant = w.Variant;
+                Release(w);
+                var h = OrbArrived;
+                if (h != null) h(variant);
+            }
+        }
+
         Sprite SpriteFor(WordVariant v)
         {
             if (v == WordVariant.Blue && blueWordSprite != null) return blueWordSprite;
@@ -340,7 +427,7 @@ namespace PawType
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
-                if (w.Burning) continue;   // already dying; typing it must not score twice
+                if (w.Burning || w.Collecting) continue;   // already cleared or dying
                 if (!string.Equals(w.Word, buffer, StringComparison.Ordinal)) continue;
                 float y = w.Rect.anchoredPosition.y;   // more negative = lower on screen
                 if (y < bestY) { bestY = y; best = w; }
@@ -348,7 +435,11 @@ namespace PawType
 
             if (best == null) return false;
             variant = best.Variant;
-            Release(best);
+
+            // A coloured word does not vanish — it glows, becomes an orb and flies to its
+            // key, banking the charge when it lands. If there is no key to fly to, fall
+            // back to clearing it outright rather than stranding it mid-animation.
+            if (variant == WordVariant.Normal || !StartCollect(best)) Release(best);
             return true;
         }
 
@@ -356,8 +447,10 @@ namespace PawType
         {
             if (string.IsNullOrEmpty(prefix)) return true;
             for (int i = 0; i < _active.Count; i++)
-                if (!_active[i].Burning && _active[i].Word.StartsWith(prefix, StringComparison.Ordinal))
-                    return true;
+            {
+                if (_active[i].Burning || _active[i].Collecting) continue;
+                if (_active[i].Word.StartsWith(prefix, StringComparison.Ordinal)) return true;
+            }
             return false;
         }
 
@@ -371,7 +464,7 @@ namespace PawType
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
-                if (w.Burning) continue;
+                if (w.Burning || w.Collecting) continue;
                 w.Burning = true;
                 w.BurnTime = 0f;
                 // The burn frames contain their own scroll, so the 9-sliced one underneath
@@ -425,6 +518,8 @@ namespace PawType
             // will be reused, so anything left set would leak into the next word.
             w.Burning = false;
             w.BurnTime = 0f;
+            w.Collecting = false;
+            w.CollectTime = 0f;
             w.Rect.localScale = Vector3.one;
             w.Background.enabled = true;
             w.Background.color = wordColor;

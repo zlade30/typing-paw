@@ -74,6 +74,14 @@ namespace PawType
         readonly Dictionary<string, TMPro.TMP_Text> _powerUpCharges = new Dictionary<string, TMPro.TMP_Text>();
         bool _built;
 
+        /// <summary>Where a power-up key sits, so collected orbs know what to fly to.</summary>
+        public RectTransform GetPowerUpRect(string name)
+        {
+            Button b;
+            if (_powerUpButtons.TryGetValue(name, out b) && b != null) return (RectTransform)b.transform;
+            return null;
+        }
+
         /// <summary>Greys a power-up key out, e.g. when it has no charges.</summary>
         public void SetPowerUpInteractable(string name, bool on)
         {

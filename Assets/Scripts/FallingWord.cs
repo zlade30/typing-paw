@@ -36,6 +36,17 @@ namespace PawType
         public bool Burning;
         public float BurnTime;
 
+        /// <summary>
+        /// Set when a coloured word is typed correctly: it glows, collapses into an orb and
+        /// flies to its power-up key, which is where the charge is actually banked.
+        /// WordSpawner drives it; this is only the state.
+        /// </summary>
+        public bool Collecting;
+        public float CollectTime;
+        public Vector3 CollectFrom;
+        public Vector3 CollectTo;
+        public Vector2 CollectSize;
+
         /// <summary>Overlay that plays the burn frames. Hidden until the word is ignited.</summary>
         public Image Burn;
 
