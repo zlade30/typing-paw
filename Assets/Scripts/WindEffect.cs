@@ -14,12 +14,23 @@ namespace PawType
     public class WindEffect : MonoBehaviour
     {
         [Header("Art")]
+        [Tooltip("Optional. Left empty, gusts are drawn as generated streaks, which gives " +
+                 "many thin trails of varying length instead of one repeated picture.")]
         [SerializeField] Sprite windSprite;
         [SerializeField] Sprite paperSprite;
 
         [Header("Gusts")]
-        [SerializeField] int gustCount = 5;
+        [SerializeField] int gustCount = 16;
         [SerializeField] float gustWidth = 240f;
+        [Tooltip("Streak length range, when no wind sprite is assigned.")]
+        [SerializeField] float streakLengthMin = 110f;
+        [SerializeField] float streakLengthMax = 300f;
+        [SerializeField] float streakThicknessMin = 4f;
+        [SerializeField] float streakThicknessMax = 13f;
+        [SerializeField] Color streakColorA = new Color(1f, 1f, 1f, 1f);
+        [SerializeField] Color streakColorB = new Color(0.64f, 0.84f, 1f, 1f);
+        [Tooltip("Peak opacity of a streak.")]
+        [SerializeField, Range(0.1f, 1f)] float streakAlpha = 0.85f;
         [Tooltip("Seconds for one gust to cross the screen.")]
         [SerializeField] float gustTravel = 0.95f;
         [Tooltip("Spread of gust start times, so they arrive as a flurry not a wall.")]
@@ -67,6 +78,7 @@ namespace PawType
             public float Delay, Life, Lift, Spin, Wave, Drift;
             public float Progress;   // 0-1 along the flight, integrated so it never goes backwards
             public float Angle;      // smoothed bank, so it eases into turns
+            public float Alpha;      // peak opacity for this one
             public bool Active;
         }
 
@@ -80,7 +92,9 @@ namespace PawType
         public void Build()
         {
             _rt = (RectTransform)transform;
-            for (int i = 0; i < gustCount; i++) _gusts.Add(Make("Gust" + i, windSprite, gustWidth));
+            // No sprite assigned means the generated streak, which is the default look.
+            Sprite gustArt = windSprite != null ? windSprite : UiFactory.Streak();
+            for (int i = 0; i < gustCount; i++) _gusts.Add(Make("Gust" + i, gustArt, gustWidth));
             for (int i = 0; i < maxPapers; i++) _papers.Add(Make("Paper" + i, paperSprite, paperSize));
         }
 
@@ -88,7 +102,7 @@ namespace PawType
         {
             var img = UiFactory.Panel(_rt, name, Color.white, sprite);
             img.type = Image.Type.Simple;
-            img.preserveAspect = true;
+            img.preserveAspect = false;   // thickness is set per instance
             img.raycastTarget = false;
             var rt = (RectTransform)img.transform;
             rt.anchorMin = new Vector2(0.5f, 0.5f);
@@ -137,7 +151,21 @@ namespace PawType
                 float t = _gusts.Count > 1 ? i / (float)(_gusts.Count - 1) : 0.5f;
                 // Jitter the spacing so they are not evenly ruled across the band.
                 float band = Mathf.Lerp(bandLo, bandHi, Mathf.Clamp01(t + (Hash(i, 9) - 0.5f) * 0.18f));
-                g.Start = new Vector2(pileX + gustEntryOffset, band);
+                // Each streak gets its own length, thickness, colour and opacity, so the
+                // gust reads as many trails at different depths rather than copies.
+                if (windSprite == null)
+                {
+                    float len = Mathf.Lerp(streakLengthMin, streakLengthMax, Hash(i, 11));
+                    float thick = Mathf.Lerp(streakThicknessMin, streakThicknessMax, Hash(i, 12));
+                    g.Rt.sizeDelta = new Vector2(len, thick);
+                    var col = Color.Lerp(streakColorA, streakColorB, Hash(i, 13));
+                    col.a = 0f;
+                    g.Img.color = col;
+                    g.Alpha = streakAlpha * Mathf.Lerp(0.55f, 1f, Hash(i, 14));
+                }
+                else g.Alpha = 1f;
+
+                g.Start = new Vector2(pileX + gustEntryOffset + Hash(i, 15) * gustEntryOffset, band);
                 g.Delay = Hash(i, 1) * gustStagger;
                 g.Life = gustTravel * Mathf.Lerp(0.85f, 1.2f, Hash(i, 2));
                 g.Wave = gustWaveAmplitude * Mathf.Lerp(0.6f, 1.4f, Hash(i, 3));
@@ -218,7 +246,7 @@ namespace PawType
                 g.Angle = Mathf.LerpAngle(g.Angle, target, 1f - Mathf.Exp(-gustBankSmoothing * Time.deltaTime));
                 g.Rt.localRotation = Quaternion.Euler(0f, 0f, g.Angle);
                 // Fade in and out so gusts arrive and leave rather than popping.
-                SetAlpha(g.Img, Mathf.Sin(t * Mathf.PI));
+                SetAlpha(g.Img, Mathf.Sin(t * Mathf.PI) * g.Alpha);
             }
 
             for (int i = 0; i < _papers.Count; i++)

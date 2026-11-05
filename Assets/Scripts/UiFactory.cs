@@ -34,6 +34,7 @@ namespace PawType
         static Sprite _rounded;
         static Sprite _outline;
         static Sprite _orb;
+        static Sprite _streak;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -208,6 +209,51 @@ namespace PawType
                                  100f, 0, SpriteMeshType.FullRect);
             _orb.name = "PawType_Orb";
             return _orb;
+        }
+
+        /// <summary>
+        /// A wind streak: a soft horizontal smear with a blunt head on the left and a long
+        /// tail trailing right, faded at both ends and across its thickness. White, so a
+        /// tint sets the colour. Drawn wide and thin, then stretched per instance.
+        /// </summary>
+        public static Sprite Streak(int w = 256, int h = 32)
+        {
+            if (_streak != null) return _streak;
+
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_Streak"
+            };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                // Across the thickness: solid down the spine, soft at the edges.
+                float v = (y + 0.5f) / h;
+                float cross = 1f - Mathf.Abs(v * 2f - 1f);
+                cross = Mathf.Clamp01(cross);
+                cross = cross * cross * (3f - 2f * cross);
+
+                for (int x = 0; x < w; x++)
+                {
+                    // Along the length: rises fast at the head, trails away slowly, so it
+                    // reads as motion rather than as a bar.
+                    float u = (x + 0.5f) / w;
+                    float head = Mathf.Clamp01(u / 0.10f);
+                    float tail = 1f - Mathf.Clamp01((u - 0.18f) / 0.82f);
+                    tail = tail * tail;
+                    float a = Mathf.Clamp01(head * tail) * cross;
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+
+            _streak = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f),
+                                    100f, 0, SpriteMeshType.FullRect);
+            _streak.name = "PawType_Streak";
+            return _streak;
         }
 
         /// <summary>Bare RectTransform child, stretched to its parent by default.</summary>

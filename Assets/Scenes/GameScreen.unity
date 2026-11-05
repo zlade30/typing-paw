@@ -1753,9 +1753,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61f74a48493141a182e21a3250bc59f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PawType.WindEffect
-  windSprite: {fileID: 21300000, guid: 45051cd0232e424782513804732b1856, type: 3}
+  windSprite: {fileID: 0}
   paperSprite: {fileID: 21300000, guid: ce6312cd5c7d4f6c8685138b965d60fc, type: 3}
-  gustCount: 5
+  gustCount: 16
+  streakLengthMin: 110
+  streakLengthMax: 300
+  streakThicknessMin: 4
+  streakThicknessMax: 13
+  streakColorA: {r: 1, g: 1, b: 1, a: 1}
+  streakColorB: {r: 0.64, g: 0.84, b: 1, a: 1}
+  streakAlpha: 0.85
   gustWidth: 240
   gustTravel: 0.95
   gustStagger: 0.33
