@@ -19,7 +19,7 @@ namespace PawType
 
         [Header("Gusts")]
         [SerializeField] int gustCount = 5;
-        [SerializeField] float gustWidth = 620f;
+        [SerializeField] float gustWidth = 240f;
         [Tooltip("Seconds for one gust to cross the screen.")]
         [SerializeField] float gustTravel = 0.95f;
         [Tooltip("Spread of gust start times, so they arrive as a flurry not a wall.")]
@@ -31,7 +31,7 @@ namespace PawType
                  "across the pile's own band, not the whole screen.")]
         [SerializeField] float gustBandPadding = 70f;
         [Tooltip("How far right of the pile a gust starts, so it sweeps onto it.")]
-        [SerializeField] float gustEntryOffset = 180f;
+        [SerializeField] float gustEntryOffset = 130f;
 
         [Header("Paper")]
         [SerializeField] int maxPapers = 24;

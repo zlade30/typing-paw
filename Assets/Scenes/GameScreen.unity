@@ -1756,13 +1756,13 @@ MonoBehaviour:
   windSprite: {fileID: 21300000, guid: 45051cd0232e424782513804732b1856, type: 3}
   paperSprite: {fileID: 21300000, guid: ce6312cd5c7d4f6c8685138b965d60fc, type: 3}
   gustCount: 5
-  gustWidth: 620
+  gustWidth: 240
   gustTravel: 0.95
   gustStagger: 0.33
   gustWaveAmplitude: 46
   gustWaveCycles: 1.6
   gustBandPadding: 70
-  gustEntryOffset: 180
+  gustEntryOffset: 130
   maxPapers: 24
   paperSize: 112
   paperFlight: 1.15
