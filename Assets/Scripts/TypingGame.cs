@@ -44,6 +44,12 @@ namespace PawType
         [Tooltip("Score per word burned. Burned words add no mistake.")]
         [SerializeField] int scorePerBurnedWord = 50;
 
+        [Header("Wind power-up")]
+        [SerializeField] string windPowerUpName = "Wind";
+        [SerializeField] WindEffect wind;
+        [Tooltip("Wind has no coloured parchment to earn it, so it is gated by a cooldown.")]
+        [SerializeField] float windPowerUpCooldown = 14f;
+
         [Header("Ice power-up")]
         [SerializeField] string icePowerUpName = "Ice";
         [SerializeField] int startingIceCharges = 0;
@@ -67,6 +73,7 @@ namespace PawType
         float _startCountdown;
         int _fireCharges;
         int _iceCharges;
+        float _windCooldown;
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
         int _score;
@@ -116,6 +123,7 @@ namespace PawType
             if (buffer != null) buffer.Build();
             if (spawner != null) spawner.Build();
             if (meter != null) meter.Build();
+            if (wind != null) wind.Build();
             // Keys exist only after keyboard.Build(), so the orb targets are resolved here.
             if (spawner != null && keyboard != null)
                 spawner.SetCollectTargets(keyboard.GetPowerUpRect(firePowerUpName),
@@ -134,6 +142,13 @@ namespace PawType
         void Update()
         {
             if (_state != State.Playing) return;
+
+            if (_windCooldown > 0f)
+            {
+                _windCooldown -= Time.deltaTime;
+                if (_windCooldown <= 0f && keyboard != null)
+                    keyboard.SetPowerUpInteractable(windPowerUpName, true);
+            }
 
             if (_startCountdown > 0f)
             {
@@ -170,7 +185,19 @@ namespace PawType
                 SetIceCharges(_iceCharges - 1);
                 return;
             }
-            // Wind and Turtle are still unwired.
+            if (string.Equals(powerUp, windPowerUpName, StringComparison.Ordinal))
+            {
+                if (_windCooldown > 0f || meter == null) return;
+                if (meter.Value <= 0f) return;        // nothing to blow away; keep the cooldown
+
+                var sheets = meter.SweepAway();
+                if (wind != null) wind.Play(sheets);
+
+                _windCooldown = windPowerUpCooldown;
+                if (keyboard != null) keyboard.SetPowerUpInteractable(windPowerUpName, false);
+                return;
+            }
+            // Turtle is still unwired.
         }
 
 
@@ -254,6 +281,9 @@ namespace PawType
         public void Restart()
         {
             if (meter != null) meter.ResetMeter();
+            if (wind != null) wind.StopAll();
+            _windCooldown = 0f;
+            if (keyboard != null) keyboard.SetPowerUpInteractable(windPowerUpName, true);
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.ResetAll();
             if (animal != null) animal.ResetFacing();

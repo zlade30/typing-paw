@@ -781,6 +781,7 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2000001201}
   - {fileID: 2000001021}
   - {fileID: 2000001031}
   - {fileID: 2000001051}
@@ -874,6 +875,7 @@ MonoBehaviour:
   buffer: {fileID: 2000001072}
   spawner: {fileID: 2000001022}
   meter: {fileID: 2000001036}
+  wind: {fileID: 2000001202}
   animal: {fileID: 2000001100}
   levelPanel: {fileID: 2000001053}
   scorePanel: {fileID: 2000001057}
@@ -885,6 +887,8 @@ MonoBehaviour:
   firePowerUpName: Fire
   startingFireCharges: 0
   scorePerBurnedWord: 50
+  windPowerUpName: Wind
+  windPowerUpCooldown: 14
   icePowerUpName: Ice
   startingIceCharges: 0
   hudPanelColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
@@ -1701,6 +1705,70 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.AnimalFlipper
   target: {fileID: 0}
   useScaleFallback: 1
+--- !u!1 &2000001200
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2000001201}
+  - component: {fileID: 2000001202}
+  m_Layer: 5
+  m_Name: WindLayer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2000001201
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000001200}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2000001011}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2000001202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000001200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61f74a48493141a182e21a3250bc59f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PawType.WindEffect
+  windSprite: {fileID: 21300000, guid: 45051cd0232e424782513804732b1856, type: 3}
+  paperSprite: {fileID: 21300000, guid: ce6312cd5c7d4f6c8685138b965d60fc, type: 3}
+  gustCount: 5
+  gustWidth: 620
+  gustTravel: 0.95
+  gustStagger: 0.33
+  gustWaveAmplitude: 46
+  gustWaveCycles: 1.6
+  maxPapers: 24
+  paperSize: 112
+  paperFlight: 1.15
+  paperStagger: 0.5
+  paperOvershoot: 360
+  paperLift: 230
+  paperSpinMin: 150
+  paperSpinMax: 520
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
