@@ -1761,6 +1761,8 @@ MonoBehaviour:
   gustStagger: 0.33
   gustWaveAmplitude: 46
   gustWaveCycles: 1.6
+  gustBandPadding: 70
+  gustEntryOffset: 180
   maxPapers: 24
   paperSize: 112
   paperFlight: 1.15
@@ -1769,6 +1771,9 @@ MonoBehaviour:
   paperLift: 230
   paperSpinMin: 150
   paperSpinMax: 520
+  paperSurge: 0.13
+  paperFlutter: 26
+  paperFlutterRate: 11
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

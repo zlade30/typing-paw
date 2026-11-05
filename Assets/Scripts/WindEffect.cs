@@ -27,6 +27,11 @@ namespace PawType
         [Tooltip("How far a gust rides up and down on its way across.")]
         [SerializeField] float gustWaveAmplitude = 46f;
         [SerializeField] float gustWaveCycles = 1.6f;
+        [Tooltip("Margin above and below the pile that gusts may spawn in. They are placed " +
+                 "across the pile's own band, not the whole screen.")]
+        [SerializeField] float gustBandPadding = 70f;
+        [Tooltip("How far right of the pile a gust starts, so it sweeps onto it.")]
+        [SerializeField] float gustEntryOffset = 180f;
 
         [Header("Paper")]
         [SerializeField] int maxPapers = 24;
@@ -41,6 +46,11 @@ namespace PawType
         [SerializeField] float paperLift = 230f;
         [SerializeField] float paperSpinMin = 150f;
         [SerializeField] float paperSpinMax = 520f;
+        [Tooltip("Strength of the gust pulse layered over the sheet's travel.")]
+        [SerializeField, Range(0f, 0.35f)] float paperSurge = 0.13f;
+        [Tooltip("How far a sheet flutters up and down as it goes.")]
+        [SerializeField] float paperFlutter = 26f;
+        [SerializeField] float paperFlutterRate = 11f;
 
         class Flyer
         {
@@ -48,6 +58,7 @@ namespace PawType
             public Image Img;
             public Vector2 Start;
             public float Delay, Life, Lift, Spin, Wave, Drift;
+            public float Progress;   // 0-1 along the flight, integrated so it never goes backwards
             public bool Active;
         }
 
@@ -91,13 +102,34 @@ namespace PawType
             if (_rt == null) return;
 
             float halfW = _rt.rect.width * 0.5f;
-            float halfH = _rt.rect.height * 0.5f;
+
+            // Work out the band the pile actually occupies, so the gusts appear on it
+            // rather than sweeping the whole screen at arbitrary heights.
+            int sheets = sheetWorldPositions != null ? sheetWorldPositions.Count : 0;
+            float bandLo = 0f, bandHi = 0f, pileX = halfW * 0.5f;
+            if (sheets > 0)
+            {
+                bandLo = float.MaxValue; bandHi = float.MinValue;
+                float sumX = 0f;
+                for (int i = 0; i < sheets; i++)
+                {
+                    Vector3 l = _rt.InverseTransformPoint(sheetWorldPositions[i]);
+                    if (l.y < bandLo) bandLo = l.y;
+                    if (l.y > bandHi) bandHi = l.y;
+                    sumX += l.x;
+                }
+                pileX = sumX / sheets;
+                bandLo -= gustBandPadding;
+                bandHi += gustBandPadding;
+            }
 
             for (int i = 0; i < _gusts.Count; i++)
             {
                 var g = _gusts[i];
                 float t = _gusts.Count > 1 ? i / (float)(_gusts.Count - 1) : 0.5f;
-                g.Start = new Vector2(halfW + gustWidth * 0.6f, Mathf.Lerp(-halfH * 0.55f, halfH * 0.75f, t));
+                // Jitter the spacing so they are not evenly ruled across the band.
+                float band = Mathf.Lerp(bandLo, bandHi, Mathf.Clamp01(t + (Hash(i, 9) - 0.5f) * 0.18f));
+                g.Start = new Vector2(pileX + gustEntryOffset, band);
                 g.Delay = Hash(i, 1) * gustStagger;
                 g.Life = gustTravel * Mathf.Lerp(0.85f, 1.2f, Hash(i, 2));
                 g.Wave = gustWaveAmplitude * Mathf.Lerp(0.6f, 1.4f, Hash(i, 3));
@@ -124,6 +156,8 @@ namespace PawType
                 p.Lift = paperLift * Mathf.Lerp(0.5f, 1.4f, Hash(i, 5));
                 p.Spin = Mathf.Lerp(paperSpinMin, paperSpinMax, Hash(i, 6)) * (Hash(i, 7) < 0.5f ? -1f : 1f);
                 p.Drift = Mathf.Lerp(0.85f, 1.3f, Hash(i, 8));
+                p.Wave = Hash(i, 10) * Mathf.PI * 2f;   // phase, so sheets do not move in unison
+                p.Progress = 0f;
                 p.Active = true;
                 p.Rt.anchoredPosition = p.Start;
                 p.Rt.localRotation = Quaternion.identity;
@@ -167,13 +201,24 @@ namespace PawType
                 if (t >= 1f) { p.Active = false; p.Rt.gameObject.SetActive(false); continue; }
                 any = true;
 
-                // Leftward with an easing gust behind it, lifted on an arc and tumbling —
-                // paper catches air rather than falling in a straight line.
-                float ease = t * t * (3f - 2f * t);
-                float x = p.Start.x - (halfW * 2f + paperOvershoot) * ease * p.Drift;
-                float y = p.Start.y + Mathf.Sin(t * Mathf.PI) * p.Lift + Mathf.Sin(t * 9f) * 14f;
-                p.Rt.anchoredPosition = new Vector2(x, y);
-                p.Rt.localRotation = Quaternion.Euler(0f, 0f, p.Spin * t);
+                // Speed is integrated rather than the position being sampled from a curve.
+                // Adding a surge straight onto an eased position makes the sheet drift back
+                // toward the pile whenever the pulse turns negative; modulating a speed that
+                // is always positive gives the same gusting without ever reversing.
+                float v = 1.6f * (1f - t * 0.75f);                              // hard snatch, long tail
+                float gustPulse = 1f + paperSurge * Mathf.Sin(t * Mathf.PI * 2f + p.Wave);
+                p.Progress = Mathf.Min(1f, p.Progress + v * gustPulse * (Time.deltaTime / p.Life));
+                float x = p.Start.x - (halfW * 2f + paperOvershoot) * p.Progress * p.Drift;
+
+                // Lift peaks early and settles as the sheet loses the gust, with a flutter
+                // that fades out — paper falling out of the air rather than tracing an arc.
+                float lift = Mathf.Sin(t * Mathf.PI * 0.82f) * p.Lift;
+                float flutter = Mathf.Sin(t * paperFlutterRate + p.Wave) * paperFlutter * (1f - t * 0.45f);
+                p.Rt.anchoredPosition = new Vector2(x, p.Start.y + lift + flutter);
+
+                // Tumble with a wobble on top, so it turns unevenly like a caught sheet.
+                p.Rt.localRotation = Quaternion.Euler(0f, 0f,
+                    p.Spin * t + Mathf.Sin(t * 7f + p.Wave) * 16f);
                 SetAlpha(p.Img, t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f);
             }
 
