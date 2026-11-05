@@ -889,6 +889,8 @@ MonoBehaviour:
   scorePerBurnedWord: 50
   windPowerUpName: Wind
   windPowerUpCooldown: 14
+  turtlePowerUpName: Turtle
+  turtlePowerUpCooldown: 16
   icePowerUpName: Ice
   startingIceCharges: 0
   hudPanelColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
@@ -999,6 +1001,12 @@ MonoBehaviour:
   burnTextFadeFraction: 0.25
   freezeDuration: 4.12
   freezeFramesResourcePath: Freeze
+  slowDuration: 6
+  slowFactor: 0.4
+  slowPulseColor: {r: 0.44, g: 0.86, b: 0.36, a: 1}
+  slowPulseRate: 1.6
+  slowPulseMin: 0.14
+  slowPulseMax: 0.55
   collectDuration: 0.7
   collectGlowFraction: 0.28
   orbSize: 64

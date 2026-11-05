@@ -50,6 +50,11 @@ namespace PawType
         [Tooltip("Wind has no coloured parchment to earn it, so it is gated by a cooldown.")]
         [SerializeField] float windPowerUpCooldown = 14f;
 
+        [Header("Turtle power-up")]
+        [SerializeField] string turtlePowerUpName = "Turtle";
+        [Tooltip("Like Wind, nothing earns Turtle, so it is gated by a cooldown.")]
+        [SerializeField] float turtlePowerUpCooldown = 16f;
+
         [Header("Ice power-up")]
         [SerializeField] string icePowerUpName = "Ice";
         [SerializeField] int startingIceCharges = 0;
@@ -74,6 +79,7 @@ namespace PawType
         int _fireCharges;
         int _iceCharges;
         float _windCooldown;
+        float _turtleCooldown;
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
         int _score;
@@ -143,6 +149,13 @@ namespace PawType
         {
             if (_state != State.Playing) return;
 
+            if (_turtleCooldown > 0f)
+            {
+                _turtleCooldown -= Time.deltaTime;
+                if (_turtleCooldown <= 0f && keyboard != null)
+                    keyboard.SetPowerUpInteractable(turtlePowerUpName, true);
+            }
+
             if (_windCooldown > 0f)
             {
                 _windCooldown -= Time.deltaTime;
@@ -197,7 +210,14 @@ namespace PawType
                 if (keyboard != null) keyboard.SetPowerUpInteractable(windPowerUpName, false);
                 return;
             }
-            // Turtle is still unwired.
+            if (string.Equals(powerUp, turtlePowerUpName, StringComparison.Ordinal))
+            {
+                if (_turtleCooldown > 0f) return;
+                if (!spawner.SlowAll()) return;      // already slowed; keep the cooldown
+                _turtleCooldown = turtlePowerUpCooldown;
+                if (keyboard != null) keyboard.SetPowerUpInteractable(turtlePowerUpName, false);
+                return;
+            }
         }
 
 
@@ -283,7 +303,12 @@ namespace PawType
             if (meter != null) meter.ResetMeter();
             if (wind != null) wind.StopAll();
             _windCooldown = 0f;
-            if (keyboard != null) keyboard.SetPowerUpInteractable(windPowerUpName, true);
+            _turtleCooldown = 0f;
+            if (keyboard != null)
+            {
+                keyboard.SetPowerUpInteractable(windPowerUpName, true);
+                keyboard.SetPowerUpInteractable(turtlePowerUpName, true);
+            }
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.ResetAll();
             if (animal != null) animal.ResetFacing();

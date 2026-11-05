@@ -56,6 +56,12 @@ namespace PawType
         /// </summary>
         public Image Frost;
 
+        /// <summary>
+        /// Green pulse shown while the Turtle power-up is slowing the fall. Also under the
+        /// label, for the same reason.
+        /// </summary>
+        public Image Slow;
+
         public void SetWord(string word, float padX, float height)
         {
             Word = word;

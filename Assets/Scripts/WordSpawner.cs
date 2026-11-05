@@ -91,9 +91,32 @@ namespace PawType
         [SerializeField] Color blueOrbColor = new Color(0.45f, 0.72f, 1f, 1f);
         [SerializeField] Color redOrbColor = new Color(1f, 0.46f, 0.33f, 1f);
 
+        [Header("Slow (Turtle power-up)")]
+        [Tooltip("How long the fall stays slowed.")]
+        [SerializeField] float slowDuration = 6f;
+        [Tooltip("Fall speed while slowed, as a fraction of normal.")]
+        [SerializeField, Range(0.1f, 0.9f)] float slowFactor = 0.4f;
+        [SerializeField] Color slowPulseColor = new Color(0.44f, 0.86f, 0.36f, 1f);
+        [Tooltip("Pulses per second of the green glow.")]
+        [SerializeField] float slowPulseRate = 1.6f;
+        [SerializeField, Range(0f, 1f)] float slowPulseMin = 0.14f;
+        [SerializeField, Range(0f, 1f)] float slowPulseMax = 0.55f;
+
         Sprite[] _burnFrames;
         Sprite[] _freezeFrames;
         float _freezeTimer;
+        float _slowTimer;
+
+        /// <summary>True while the Turtle power-up is holding the fall back.</summary>
+        public bool Slowed { get { return _slowTimer > 0f; } }
+
+        /// <summary>Slows every falling word. False if a slow is already running.</summary>
+        public bool SlowAll()
+        {
+            if (_slowTimer > 0f) return false;
+            _slowTimer = slowDuration;
+            return true;
+        }
         RectTransform _fireTarget, _iceTarget;
 
         /// <summary>Where collected orbs fly to. Set by TypingGame once the keyboard exists.</summary>
@@ -164,6 +187,15 @@ namespace PawType
             fimg.enabled = false;
             fw.Frost = fimg;
 
+            // Green pulse, also before the label so the word stays readable through it.
+            var srt = UiFactory.Rect(rt, "Slow");
+            var simg = srt.gameObject.AddComponent<Image>();
+            simg.type = Image.Type.Sliced;
+            simg.pixelsPerUnitMultiplier = 1f;
+            simg.raycastTarget = false;
+            simg.enabled = false;
+            fw.Slow = simg;
+
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
 
             // Burn overlay last, so it draws over both the scroll and the word. Stretched to
@@ -184,6 +216,7 @@ namespace PawType
             _active.Clear();
             _timer = 0f;
             _freezeTimer = 0f;
+            _slowTimer = 0f;
             _next = 0;
         }
 
@@ -202,7 +235,14 @@ namespace PawType
             // freeze expires still counts as frozen, so the loop below re-enables the frost
             // ClearFrost just removed — and from the next frame nothing touches it again,
             // leaving every word iced over permanently.
+            if (_slowTimer > 0f)
+            {
+                _slowTimer -= Time.deltaTime;
+                if (_slowTimer <= 0f) { _slowTimer = 0f; ClearSlow(); }
+            }
+
             bool frozen = _freezeTimer > 0f;
+            bool slowed = _slowTimer > 0f;
 
             if (!frozen)
             {
@@ -219,7 +259,16 @@ namespace PawType
             if (_active.Count == 0) return;
 
             int frostFrame = frozen ? FreezeFrameIndex() : -1;
+
+            // One pulse value for the whole board, so the words breathe together rather
+            // than each flickering on its own phase.
+            float pulse = slowed
+                ? Mathf.Lerp(slowPulseMin, slowPulseMax,
+                             0.5f + 0.5f * Mathf.Sin(Time.time * slowPulseRate * Mathf.PI * 2f))
+                : 0f;
+
             float speed = _area.rect.height / Mathf.Max(0.01f, fallDurationSeconds);
+            if (slowed) speed *= slowFactor;
             float floorY = FloorWorldY();
 
             // Backwards so a release mid-loop is safe.
@@ -270,6 +319,15 @@ namespace PawType
                         w.Background.enabled = false;
                     }
                     continue;
+                }
+
+                if (slowed && w.Slow != null)
+                {
+                    // Match the word's own parchment, so the glow sits exactly on its
+                    // silhouette whichever variant it is.
+                    w.Slow.enabled = true;
+                    w.Slow.sprite = w.Background.sprite;
+                    var sc = slowPulseColor; sc.a = pulse; w.Slow.color = sc;
                 }
 
                 var p = w.Rect.anchoredPosition;
@@ -500,12 +558,22 @@ namespace PawType
             return Mathf.Clamp(Mathf.FloorToInt(t * _freezeFrames.Length), 0, last);
         }
 
+        void ClearSlow()
+        {
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var sl = _active[i].Slow;
+                if (sl != null) { sl.enabled = false; sl.sprite = null; }
+            }
+        }
+
         void ClearFrost()
         {
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
                 if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
+            if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
                 // Restore the scroll, unless the word is burning — the burn hid it on
                 // purpose and owns it until it releases.
                 if (!w.Burning && w.Background != null) w.Background.enabled = true;
