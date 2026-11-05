@@ -964,16 +964,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.WordSpawner
   keyboardPanel: {fileID: 2000001081}
   words:
-  - keyboard
-  - parchment
-  - capybara
-  - marshmallow
-  - typewriter
-  - adventure
-  - blueberry
-  - lighthouse
-  - strawberry
-  - extraordinary
+  - daze
+  - odor
+  - give
+  - murk
+  - jade
+  - clam
+  - dewy
+  - frost
+  - ember
+  - quilt
   fallDurationSeconds: 6
   spawnInterval: 2
   maxSimultaneousWords: 4

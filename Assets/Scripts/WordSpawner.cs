@@ -29,8 +29,8 @@ namespace PawType
         [SerializeField]
         string[] words =
         {
-            "keyboard", "parchment", "capybara", "marshmallow", "typewriter",
-            "adventure", "blueberry", "lighthouse", "strawberry", "extraordinary"
+            "daze", "odor", "give", "murk", "jade",
+            "clam", "dewy", "frost", "ember", "quilt"
         };
 
         [Header("Difficulty")]
