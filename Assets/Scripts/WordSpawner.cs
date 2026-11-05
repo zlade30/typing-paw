@@ -573,7 +573,6 @@ namespace PawType
             {
                 var w = _active[i];
                 if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
-            if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
                 // Restore the scroll, unless the word is burning — the burn hid it on
                 // purpose and owns it until it releases.
                 if (!w.Burning && w.Background != null) w.Background.enabled = true;
@@ -596,6 +595,7 @@ namespace PawType
             w.Label.color = wordTextColor;
             if (w.Burn != null) { w.Burn.enabled = false; w.Burn.sprite = null; }
             if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
+            if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;
 
             w.gameObject.SetActive(false);
