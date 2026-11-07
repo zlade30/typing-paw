@@ -264,11 +264,13 @@ namespace PawType
         /// trailing sweep, which is how the curl-into-streak motion is built.
         /// </summary>
         /// <summary>
-        /// A near-closed ring with a fat, soft stroke: one coil of the tornado. It is a
-        /// separate sprite from <see cref="Bow"/> because the bow's hairline stroke all
-        /// but vanishes once a band is squashed edge-on.
+        /// An open C of a ring with a fat, soft stroke: one coil of the tornado. Open on
+        /// purpose — a near-closed ring looks identical however fast it spins, so the gap
+        /// travelling round is what the eye actually reads as rotation. Separate from
+        /// <see cref="Bow"/>, whose hairline stroke all but vanishes once a band is
+        /// squashed edge-on.
         /// </summary>
-        public static Sprite Ring(int size = 256, float sweepDegrees = 335f, float thickness = 9f)
+        public static Sprite Ring(int size = 256, float sweepDegrees = 200f, float thickness = 9f)
         {
             if (_ring != null) return _ring;
             _ring = Arc(size, sweepDegrees, thickness, "PawType_Ring");

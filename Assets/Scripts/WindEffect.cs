@@ -36,24 +36,24 @@ namespace PawType
 
         [Header("Tornado")]
         [Tooltip("Length of the funnel from mouth to tip.")]
-        [SerializeField] float tornadoLength = 560f;
+        [SerializeField] float tornadoLength = 950f;
         [Tooltip("Band height at the leading mouth, and at the trailing tip.")]
         [SerializeField] float tornadoMouth = 340f;
-        [SerializeField] float tornadoTip = 30f;
+        [SerializeField] float tornadoTip = 26f;
         [Tooltip("Band width as a fraction of its height. Low values read as edge-on rings.")]
         [SerializeField, Range(0.15f, 1f)] float tornadoSquash = 0.32f;
         [Tooltip("Degrees per second each band turns. This is the spin.")]
-        [SerializeField] float tornadoSpin = 520f;
+        [SerializeField] float tornadoSpin = 600f;
         [Tooltip("Degrees of twist from mouth to tip, so the spin reads as a spiral " +
                  "running down the funnel rather than rings turning in step.")]
         [SerializeField] float tornadoTwist = 320f;
         [Tooltip("Seconds for the funnel to cross.")]
-        [SerializeField] float tornadoTravel = 1.15f;
+        [SerializeField] float tornadoTravel = 1.3f;
         [Tooltip("How far the funnel rides up and down as it goes.")]
         [SerializeField] float tornadoWave = 34f;
         [Tooltip("Shape of the taper. 1 is a straight cone; above 1 holds the width and " +
                  "then pinches near the tip, which is what reads as a funnel.")]
-        [SerializeField, Range(0.5f, 3f)] float tornadoTaper = 0.85f;
+        [SerializeField, Range(0.5f, 3f)] float tornadoTaper = 0.6f;
         [SerializeField] int gustCount = 16;
         [SerializeField] float gustWidth = 240f;
         [Tooltip("Streak length range, when no wind sprite is assigned.")]
@@ -232,7 +232,7 @@ namespace PawType
                     var tc = Color.Lerp(streakColorA, streakColorB, u);
                     tc.a = 0f; g.Img.color = tc;
                     // The tip is fainter, so the funnel fades out rather than stopping dead.
-                    g.Alpha = streakAlpha * Mathf.Lerp(1f, 0.3f, u);
+                    g.Alpha = streakAlpha * Mathf.Lerp(1f, 0.12f, u);
                     g.Wave = u;                       // position along the funnel
                     g.Delay = 0f;
                     g.Life = tornadoTravel;

@@ -1770,16 +1770,16 @@ MonoBehaviour:
   bowSizeMax: 230
   bowSpinMin: -70
   bowSpinMax: 70
-  tornadoLength: 560
+  tornadoLength: 950
   tornadoMouth: 340
-  tornadoTip: 30
+  tornadoTip: 26
   tornadoSquash: 0.32
-  tornadoSpin: 520
+  tornadoSpin: 600
   tornadoTwist: 320
-  tornadoTravel: 1.15
+  tornadoTravel: 1.3
   tornadoWave: 34
-  tornadoTaper: 0.85
-  gustCount: 15
+  tornadoTaper: 0.6
+  gustCount: 22
   streakLengthMin: 110
   streakLengthMax: 300
   streakThicknessMin: 4
