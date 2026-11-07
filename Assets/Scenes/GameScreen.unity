@@ -1763,14 +1763,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.WindEffect
   windSprite: {fileID: 0}
   paperSprite: {fileID: 21300000, guid: ce6312cd5c7d4f6c8685138b965d60fc, type: 3}
-  gustStyle: 1
+  gustStyle: 2
   bowStretch: 3.1
   bowFlatten: 0.52
   bowSizeMin: 120
   bowSizeMax: 230
   bowSpinMin: -70
   bowSpinMax: 70
-  gustCount: 9
+  tornadoLength: 560
+  tornadoMouth: 340
+  tornadoTip: 30
+  tornadoSquash: 0.32
+  tornadoSpin: 520
+  tornadoTwist: 320
+  tornadoTravel: 1.15
+  tornadoWave: 34
+  tornadoTaper: 0.85
+  gustCount: 15
   streakLengthMin: 110
   streakLengthMax: 300
   streakThicknessMin: 4

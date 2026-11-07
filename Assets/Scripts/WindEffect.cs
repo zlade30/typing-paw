@@ -19,7 +19,7 @@ namespace PawType
         [SerializeField] Sprite windSprite;
         [SerializeField] Sprite paperSprite;
 
-        public enum GustStyle { Streak, Bow }
+        public enum GustStyle { Streak, Bow, Tornado }
 
         [Header("Gusts")]
         [Tooltip("Bow draws curled arcs that unspool into sweeps; Streak draws straight " +
@@ -33,6 +33,27 @@ namespace PawType
         [SerializeField] float bowSizeMax = 230f;
         [SerializeField] float bowSpinMin = -70f;
         [SerializeField] float bowSpinMax = 70f;
+
+        [Header("Tornado")]
+        [Tooltip("Length of the funnel from mouth to tip.")]
+        [SerializeField] float tornadoLength = 560f;
+        [Tooltip("Band height at the leading mouth, and at the trailing tip.")]
+        [SerializeField] float tornadoMouth = 340f;
+        [SerializeField] float tornadoTip = 30f;
+        [Tooltip("Band width as a fraction of its height. Low values read as edge-on rings.")]
+        [SerializeField, Range(0.15f, 1f)] float tornadoSquash = 0.32f;
+        [Tooltip("Degrees per second each band turns. This is the spin.")]
+        [SerializeField] float tornadoSpin = 520f;
+        [Tooltip("Degrees of twist from mouth to tip, so the spin reads as a spiral " +
+                 "running down the funnel rather than rings turning in step.")]
+        [SerializeField] float tornadoTwist = 320f;
+        [Tooltip("Seconds for the funnel to cross.")]
+        [SerializeField] float tornadoTravel = 1.15f;
+        [Tooltip("How far the funnel rides up and down as it goes.")]
+        [SerializeField] float tornadoWave = 34f;
+        [Tooltip("Shape of the taper. 1 is a straight cone; above 1 holds the width and " +
+                 "then pinches near the tip, which is what reads as a funnel.")]
+        [SerializeField, Range(0.5f, 3f)] float tornadoTaper = 0.85f;
         [SerializeField] int gustCount = 16;
         [SerializeField] float gustWidth = 240f;
         [Tooltip("Streak length range, when no wind sprite is assigned.")]
@@ -86,6 +107,7 @@ namespace PawType
         class Flyer
         {
             public RectTransform Rt;
+            public RectTransform Ring;   // what actually turns; see MakeBand
             public Image Img;
             public Vector2 Start;
             public float Delay, Life, Lift, Spin, Wave, Drift;
@@ -106,9 +128,16 @@ namespace PawType
         {
             _rt = (RectTransform)transform;
             // No sprite assigned means the generated streak, which is the default look.
+            // Tornado bands are arcs too — a partial ring spinning is what sells the
+            // rotation, where a closed ring would look static however fast it turned.
             Sprite gustArt = windSprite != null ? windSprite
-                : (gustStyle == GustStyle.Bow ? UiFactory.Bow() : UiFactory.Streak());
-            for (int i = 0; i < gustCount; i++) _gusts.Add(Make("Gust" + i, gustArt, gustWidth));
+                : gustStyle == GustStyle.Streak ? UiFactory.Streak()
+                : gustStyle == GustStyle.Tornado ? UiFactory.Ring()
+                : UiFactory.Bow();
+            for (int i = 0; i < gustCount; i++)
+                _gusts.Add(gustStyle == GustStyle.Tornado
+                    ? MakeBand("Band" + i, gustArt)
+                    : Make("Gust" + i, gustArt, gustWidth));
             for (int i = 0; i < maxPapers; i++) _papers.Add(Make("Paper" + i, paperSprite, paperSize));
         }
 
@@ -126,7 +155,31 @@ namespace PawType
                 ? width * (sprite.rect.height / sprite.rect.width) : width;
             rt.sizeDelta = new Vector2(width, h);
             rt.gameObject.SetActive(false);
-            return new Flyer { Rt = rt, Img = img };
+            return new Flyer { Rt = rt, Ring = rt, Img = img };
+        }
+
+        /// <summary>
+        /// One ring of the funnel, built as two nodes on purpose: the outer one carries the
+        /// squash that turns a circle into an edge-on ellipse, the inner one spins.
+        /// Unity composes a transform as T*R*S, so doing both on one node would rotate the
+        /// already-squashed arc — it would tumble end over end instead of turning about the
+        /// funnel's axis. Parent-squash over child-spin applies them in the order needed.
+        /// </summary>
+        Flyer MakeBand(string name, Sprite sprite)
+        {
+            var holder = UiFactory.Rect(_rt, name);
+            holder.anchorMin = new Vector2(0.5f, 0.5f);
+            holder.anchorMax = new Vector2(0.5f, 0.5f);
+            holder.pivot = new Vector2(0.5f, 0.5f);
+            holder.sizeDelta = new Vector2(tornadoMouth, tornadoMouth);
+
+            var img = UiFactory.Panel(holder, name + "Ring", Color.white, sprite);
+            img.type = Image.Type.Simple;
+            img.preserveAspect = false;
+            img.raycastTarget = false;
+            var inner = (RectTransform)img.transform;   // stretched to the holder by Rect()
+            holder.gameObject.SetActive(false);
+            return new Flyer { Rt = holder, Ring = inner, Img = img };
         }
 
         /// <summary>
@@ -159,6 +212,8 @@ namespace PawType
                 bandHi += gustBandPadding;
             }
 
+            float band0 = (bandLo + bandHi) * 0.5f;
+
             for (int i = 0; i < _gusts.Count; i++)
             {
                 var g = _gusts[i];
@@ -167,6 +222,33 @@ namespace PawType
                 float band = Mathf.Lerp(bandLo, bandHi, Mathf.Clamp01(t + (Hash(i, 9) - 0.5f) * 0.18f));
                 // Each streak gets its own length, thickness, colour and opacity, so the
                 // gust reads as many trails at different depths rather than copies.
+                if (gustStyle == GustStyle.Tornado)
+                {
+                    // Bands belong to one funnel: no stagger, shared lifetime. Geometry is
+                    // laid out each frame in Update so the whole thing moves as a unit.
+                    float u = _gusts.Count > 1 ? i / (float)(_gusts.Count - 1) : 0f;
+                    float hgt = Mathf.Lerp(tornadoMouth, tornadoTip, Mathf.Pow(u, tornadoTaper));
+                    g.Rt.sizeDelta = new Vector2(hgt, hgt);
+                    var tc = Color.Lerp(streakColorA, streakColorB, u);
+                    tc.a = 0f; g.Img.color = tc;
+                    // The tip is fainter, so the funnel fades out rather than stopping dead.
+                    g.Alpha = streakAlpha * Mathf.Lerp(1f, 0.3f, u);
+                    g.Wave = u;                       // position along the funnel
+                    g.Delay = 0f;
+                    g.Life = tornadoTravel;
+                    g.Drift = 1f;
+                    g.Start = new Vector2(pileX + gustEntryOffset, band0);
+                    g.Progress = 0f;
+                    g.Angle = 0f;
+                    g.Rt.localScale = new Vector3(tornadoSquash, 1f, 1f);
+                    g.Rt.localRotation = Quaternion.identity;
+                    g.Ring.localRotation = Quaternion.identity;
+                    g.Rt.anchoredPosition = g.Start;
+                    g.Rt.gameObject.SetActive(true);
+                    g.Active = true;
+                    continue;
+                }
+
                 if (windSprite == null && gustStyle == GustStyle.Bow)
                 {
                     float sz = Mathf.Lerp(bowSizeMin, bowSizeMax, Hash(i, 11));
@@ -248,6 +330,23 @@ namespace PawType
                 if (t < 0f) { any = true; continue; }
                 if (t >= 1f) { g.Active = false; g.Rt.gameObject.SetActive(false); continue; }
                 any = true;
+
+                if (gustStyle == GustStyle.Tornado)
+                {
+                    float u = g.Wave;                                  // 0 at mouth, 1 at tip
+                    float headX = Mathf.Lerp(g.Start.x, -halfW - tornadoLength, t);
+                    // Bands trail behind the mouth, so the funnel keeps its shape as it flies.
+                    float bx = headX + u * tornadoLength;
+                    float by = g.Start.y + Mathf.Sin(t * Mathf.PI * 2f * gustWaveCycles) * tornadoWave
+                                         + Mathf.Sin(u * Mathf.PI * 1.3f) * tornadoWave * 0.6f;
+                    g.Rt.anchoredPosition = new Vector2(bx, by);
+                    // Spin plus a twist along the length: the offset per band is what turns
+                    // rings rotating in step into a spiral running down the funnel.
+                    g.Ring.localRotation = Quaternion.Euler(
+                        0f, 0f, _time * tornadoSpin + u * tornadoTwist);
+                    SetAlpha(g.Img, Mathf.Sin(t * Mathf.PI) * g.Alpha);
+                    continue;
+                }
 
                 float endX = -halfW - gustWidth * 0.6f;
                 float span = g.Start.x - endX;

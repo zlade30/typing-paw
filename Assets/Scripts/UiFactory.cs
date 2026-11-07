@@ -36,6 +36,7 @@ namespace PawType
         static Sprite _orb;
         static Sprite _streak;
         static Sprite _bow;
+        static Sprite _ring;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -262,15 +263,34 @@ namespace PawType
         /// single brush stroke curled round. Stretch it horizontally and it unspools into a
         /// trailing sweep, which is how the curl-into-streak motion is built.
         /// </summary>
+        /// <summary>
+        /// A near-closed ring with a fat, soft stroke: one coil of the tornado. It is a
+        /// separate sprite from <see cref="Bow"/> because the bow's hairline stroke all
+        /// but vanishes once a band is squashed edge-on.
+        /// </summary>
+        public static Sprite Ring(int size = 256, float sweepDegrees = 335f, float thickness = 9f)
+        {
+            if (_ring != null) return _ring;
+            _ring = Arc(size, sweepDegrees, thickness, "PawType_Ring");
+            return _ring;
+        }
+
         public static Sprite Bow(int size = 256, float sweepDegrees = 300f, float thickness = 3.4f)
         {
             if (_bow != null) return _bow;
+            _bow = Arc(size, sweepDegrees, thickness, "PawType_Bow");
+            return _bow;
+        }
 
+        /// <summary>Shared arc rasteriser: a partial ring, soft across the stroke and
+        /// tapering to nothing at both ends so it reads as a brush stroke.</summary>
+        static Sprite Arc(int size, float sweepDegrees, float thickness, string name)
+        {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
-                name = "PawType_Bow"
+                name = name
             };
             var px = new Color32[size * size];
             float c = size * 0.5f;
@@ -304,10 +324,10 @@ namespace PawType
             tex.SetPixels32(px);
             tex.Apply(false, false);
 
-            _bow = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
-                                 100f, 0, SpriteMeshType.FullRect);
-            _bow.name = "PawType_Bow";
-            return _bow;
+            var sp = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                   100f, 0, SpriteMeshType.FullRect);
+            sp.name = name;
+            return sp;
         }
 
         /// <summary>Bare RectTransform child, stretched to its parent by default.</summary>
