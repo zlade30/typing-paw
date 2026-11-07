@@ -19,7 +19,20 @@ namespace PawType
         [SerializeField] Sprite windSprite;
         [SerializeField] Sprite paperSprite;
 
+        public enum GustStyle { Streak, Bow }
+
         [Header("Gusts")]
+        [Tooltip("Bow draws curled arcs that unspool into sweeps; Streak draws straight " +
+                 "tapered trails.")]
+        [SerializeField] GustStyle gustStyle = GustStyle.Bow;
+        [Tooltip("How far a bow stretches horizontally as it unspools.")]
+        [SerializeField] float bowStretch = 3.1f;
+        [Tooltip("How flat a bow gets vertically by the end.")]
+        [SerializeField, Range(0.2f, 1f)] float bowFlatten = 0.52f;
+        [SerializeField] float bowSizeMin = 120f;
+        [SerializeField] float bowSizeMax = 230f;
+        [SerializeField] float bowSpinMin = -70f;
+        [SerializeField] float bowSpinMax = 70f;
         [SerializeField] int gustCount = 16;
         [SerializeField] float gustWidth = 240f;
         [Tooltip("Streak length range, when no wind sprite is assigned.")]
@@ -93,7 +106,8 @@ namespace PawType
         {
             _rt = (RectTransform)transform;
             // No sprite assigned means the generated streak, which is the default look.
-            Sprite gustArt = windSprite != null ? windSprite : UiFactory.Streak();
+            Sprite gustArt = windSprite != null ? windSprite
+                : (gustStyle == GustStyle.Bow ? UiFactory.Bow() : UiFactory.Streak());
             for (int i = 0; i < gustCount; i++) _gusts.Add(Make("Gust" + i, gustArt, gustWidth));
             for (int i = 0; i < maxPapers; i++) _papers.Add(Make("Paper" + i, paperSprite, paperSize));
         }
@@ -153,7 +167,18 @@ namespace PawType
                 float band = Mathf.Lerp(bandLo, bandHi, Mathf.Clamp01(t + (Hash(i, 9) - 0.5f) * 0.18f));
                 // Each streak gets its own length, thickness, colour and opacity, so the
                 // gust reads as many trails at different depths rather than copies.
-                if (windSprite == null)
+                if (windSprite == null && gustStyle == GustStyle.Bow)
+                {
+                    float sz = Mathf.Lerp(bowSizeMin, bowSizeMax, Hash(i, 11));
+                    g.Rt.sizeDelta = new Vector2(sz, sz);
+                    var bc = Color.Lerp(streakColorA, streakColorB, Hash(i, 13));
+                    bc.a = 0f; g.Img.color = bc;
+                    g.Alpha = streakAlpha * Mathf.Lerp(0.6f, 1f, Hash(i, 14));
+                    g.Spin = Mathf.Lerp(bowSpinMin, bowSpinMax, Hash(i, 16));
+                    g.Wave = Hash(i, 17) * 360f;          // start angle of the curl
+                    g.Drift = Mathf.Lerp(0.8f, 1.25f, Hash(i, 18));
+                }
+                else if (windSprite == null)
                 {
                     float len = Mathf.Lerp(streakLengthMin, streakLengthMax, Hash(i, 11));
                     float thick = Mathf.Lerp(streakThicknessMin, streakThicknessMax, Hash(i, 12));
@@ -172,6 +197,7 @@ namespace PawType
                 g.Drift = 0f;
                 g.Active = true;
                 g.Angle = 0f;
+                g.Rt.localScale = Vector3.one;
                 g.Rt.localRotation = Quaternion.identity;
                 g.Rt.anchoredPosition = g.Start;
                 g.Rt.gameObject.SetActive(true);
@@ -240,11 +266,27 @@ namespace PawType
                 float vy = (Mathf.Cos(w1) * Mathf.PI * 2f * gustWaveCycles
                             + Mathf.Cos(w2) * Mathf.PI * 2f * gustWaveCycles * 2.7f * gustWaveSecondary)
                            * g.Wave / g.Life;
-                float target = Mathf.Atan2(-vy * gustBank, -vx) * Mathf.Rad2Deg;
-                // Eased, not snapped. The raw heading swings fast enough to judder; a gust
-                // should lean into a turn and come out of it.
-                g.Angle = Mathf.LerpAngle(g.Angle, target, 1f - Mathf.Exp(-gustBankSmoothing * Time.deltaTime));
-                g.Rt.localRotation = Quaternion.Euler(0f, 0f, g.Angle);
+                if (gustStyle == GustStyle.Bow)
+                {
+                    // A bow starts as a tight curl and unspools into a trailing sweep as it
+                    // travels — stretching the arc horizontally while it flattens vertically
+                    // is what turns the loop into a streak.
+                    float u = Mathf.Clamp01(t);
+                    float sx = Mathf.Lerp(1f, g.Drift * bowStretch, u * u);
+                    float sy = Mathf.Lerp(1f, bowFlatten, u);
+                    g.Rt.localScale = new Vector3(sx, sy, 1f);
+                    // Turn slowly as it unwinds, rather than banking to the path.
+                    g.Rt.localRotation = Quaternion.Euler(0f, 0f, g.Wave + g.Spin * u);
+                }
+                else
+                {
+                    float target = Mathf.Atan2(-vy * gustBank, -vx) * Mathf.Rad2Deg;
+                    // Eased, not snapped. The raw heading swings fast enough to judder; a
+                    // gust should lean into a turn and come out of it.
+                    g.Angle = Mathf.LerpAngle(g.Angle, target,
+                                              1f - Mathf.Exp(-gustBankSmoothing * Time.deltaTime));
+                    g.Rt.localRotation = Quaternion.Euler(0f, 0f, g.Angle);
+                }
                 // Fade in and out so gusts arrive and leave rather than popping.
                 SetAlpha(g.Img, Mathf.Sin(t * Mathf.PI) * g.Alpha);
             }

@@ -35,6 +35,7 @@ namespace PawType
         static Sprite _outline;
         static Sprite _orb;
         static Sprite _streak;
+        static Sprite _bow;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -254,6 +255,59 @@ namespace PawType
                                     100f, 0, SpriteMeshType.FullRect);
             _streak.name = "PawType_Streak";
             return _streak;
+        }
+
+        /// <summary>
+        /// A wind bow: a thin arc of a circle that tapers to nothing at both ends, like a
+        /// single brush stroke curled round. Stretch it horizontally and it unspools into a
+        /// trailing sweep, which is how the curl-into-streak motion is built.
+        /// </summary>
+        public static Sprite Bow(int size = 256, float sweepDegrees = 300f, float thickness = 3.4f)
+        {
+            if (_bow != null) return _bow;
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_Bow"
+            };
+            var px = new Color32[size * size];
+            float c = size * 0.5f;
+            float radius = size * 0.40f;
+            float sweep = sweepDegrees * Mathf.Deg2Rad;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - c, dy = y + 0.5f - c;
+                    float d = Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - radius);
+                    if (d > thickness) { px[y * size + x] = new Color32(255, 255, 255, 0); continue; }
+
+                    // Across the stroke: solid centre, soft shoulders.
+                    float across = 1f - d / thickness;
+                    across = across * across * (3f - 2f * across);
+
+                    // Along the stroke: nothing at either end, so it reads as a brush
+                    // stroke rather than a ring with two cut ends.
+                    float ang = Mathf.Atan2(dy, dx);
+                    if (ang < 0f) ang += Mathf.PI * 2f;
+                    if (ang > sweep) { px[y * size + x] = new Color32(255, 255, 255, 0); continue; }
+                    float u = ang / sweep;
+                    float along = Mathf.Pow(Mathf.Sin(u * Mathf.PI), 0.55f);
+
+                    float a = Mathf.Clamp01(across * along);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+
+            _bow = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                 100f, 0, SpriteMeshType.FullRect);
+            _bow.name = "PawType_Bow";
+            return _bow;
         }
 
         /// <summary>Bare RectTransform child, stretched to its parent by default.</summary>
