@@ -37,11 +37,11 @@ namespace PawType
         [SerializeField] bool autoClearOnDeadBuffer = true;
 
         [Header("Fire power-up")]
-        [Tooltip("Name of the power-up key that burns the falling words.")]
+        [Tooltip("Name of the power-up key that burns the mistake pile away.")]
         [SerializeField] string firePowerUpName = "Fire";
         [Tooltip("Charges banked at the start of a run.")]
         [SerializeField] int startingFireCharges = 10;
-        [Tooltip("Score per word burned. Burned words add no mistake.")]
+        [Tooltip("Score per parchment removed by a power-up. Those add no mistake.")]
         [SerializeField] int scorePerBurnedWord = 50;
 
         [Header("Slash power-up")]
@@ -170,18 +170,14 @@ namespace PawType
             if (string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal))
             {
                 if (_fireCharges <= 0) return;
-                int burned = spawner.IgniteAll();
-                // Fire also takes the mistake pile: it burns off bottom-up and the meter
-                // lands back at zero when the last sheet goes.
-                if (meter != null) meter.BurnAway();
 
-                // Spend the charge even on an empty board, so the key cannot be used as a
-                // free "is anything falling?" probe.
+                // Fire is the mistake pile's power-up and nothing else. It no longer
+                // touches the falling parchments — Slash cuts those — so an empty pile
+                // means there is genuinely nothing to do and the charge is kept. The
+                // player can see the pile, so this gives nothing away.
+                if (meter == null || !meter.BurnAway()) return;
+
                 SetFireCharges(_fireCharges - 1);
-
-                if (burned <= 0) return;
-                _score += burned * scorePerBurnedWord;
-                if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
                 return;
             }
 

@@ -86,13 +86,6 @@ namespace PawType
         [Tooltip("How fast a half tumbles as it falls away, in degrees per second.")]
         [SerializeField] float shardSpin = 110f;
 
-        [Header("Burn (Fire power-up)")]
-        [Tooltip("Seconds to play the burn frames. 24 frames, so 0.8 runs at 30fps.")]
-        [SerializeField] float burnDuration = 0.8f;
-        [Tooltip("Sprites under Resources, loaded and sorted by name.")]
-        [SerializeField] string burnFramesResourcePath = "Burn";
-        [Tooltip("Fraction of the burn over which the word fades out as the paper catches.")]
-        [SerializeField, Range(0.05f, 0.9f)] float burnTextFadeFraction = 0.25f;
 
         [Header("Freeze (Ice power-up)")]
         [Tooltip("How long the words stay frozen. The frost animation plays right through " +
@@ -122,7 +115,6 @@ namespace PawType
         [SerializeField, Range(0f, 1f)] float slowPulseMin = 0.14f;
         [SerializeField, Range(0f, 1f)] float slowPulseMax = 0.55f;
 
-        Sprite[] _burnFrames;
         Sprite[] _freezeFrames;
         float _freezeTimer;
         float _slowTimer;
@@ -182,14 +174,8 @@ namespace PawType
         {
             _area = (RectTransform)transform;
 
-            // LoadAll's order is not guaranteed, so sort by name — the frames must play in
-            // sequence or the burn flickers back and forth.
-            _burnFrames = Resources.LoadAll<Sprite>(burnFramesResourcePath);
-            if (_burnFrames == null || _burnFrames.Length == 0)
-                Debug.LogWarning("[PawType] No burn frames at Resources/" + burnFramesResourcePath, this);
-            else
-                System.Array.Sort(_burnFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
-
+            // LoadAll's order is not guaranteed, so sort by name — the frames must play
+            // in sequence or the freeze flickers back and forth.
             _freezeFrames = Resources.LoadAll<Sprite>(freezeFramesResourcePath);
             if (_freezeFrames == null || _freezeFrames.Length == 0)
                 Debug.LogWarning("[PawType] No freeze frames at Resources/" + freezeFramesResourcePath, this);
@@ -291,14 +277,6 @@ namespace PawType
 
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
 
-            // Burn overlay last, so it draws over both the scroll and the word. Stretched to
-            // the pill, which is why a long word's burn is wider than a short one's.
-            var brt = UiFactory.Rect(rt, "Burn");
-            var bimg = brt.gameObject.AddComponent<Image>();
-            bimg.type = Image.Type.Simple;
-            bimg.raycastTarget = false;
-            bimg.enabled = false;
-            fw.Burn = bimg;
             return fw;
         }
 
@@ -378,28 +356,6 @@ namespace PawType
                 {
                     // Already cleared and on its way out: no falling, no floor, no freeze.
                     StepCollect(w);
-                    continue;
-                }
-
-                if (w.Burning)
-                {
-                    // Burning words neither fall nor count as misses — they just play out.
-                    w.BurnTime += Time.deltaTime;
-                    float t = Mathf.Clamp01(w.BurnTime / Mathf.Max(0.01f, burnDuration));
-
-                    if (_burnFrames != null && _burnFrames.Length > 0 && w.Burn != null)
-                    {
-                        int f = Mathf.Min(_burnFrames.Length - 1,
-                                          Mathf.FloorToInt(t * _burnFrames.Length));
-                        w.Burn.sprite = _burnFrames[f];
-                    }
-
-                    // The word reads for a moment, then goes with the paper.
-                    var lc = wordTextColor;
-                    lc.a = 1f - Mathf.Clamp01(t / burnTextFadeFraction);
-                    w.Label.color = lc;
-
-                    if (t >= 1f) Release(w);
                     continue;
                 }
 
@@ -583,7 +539,7 @@ namespace PawType
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
-                if (w.Burning || w.Collecting) continue;   // already cleared or dying
+                if (w.Collecting) continue;                // already cleared and flying off
                 if (!string.Equals(w.Word, buffer, StringComparison.Ordinal)) continue;
                 float y = w.Rect.anchoredPosition.y;   // more negative = lower on screen
                 if (y < bestY) { bestY = y; best = w; }
@@ -604,7 +560,7 @@ namespace PawType
             if (string.IsNullOrEmpty(prefix)) return true;
             for (int i = 0; i < _active.Count; i++)
             {
-                if (_active[i].Burning || _active[i].Collecting) continue;
+                if (_active[i].Collecting) continue;
                 if (_active[i].Word.StartsWith(prefix, StringComparison.Ordinal)) return true;
             }
             return false;
@@ -750,24 +706,6 @@ namespace PawType
             _liveShards.Clear();
         }
 
-        public int IgniteAll()
-        {
-            int n = 0;
-            for (int i = 0; i < _active.Count; i++)
-            {
-                var w = _active[i];
-                if (w.Burning || w.Collecting) continue;
-                w.Burning = true;
-                w.BurnTime = 0f;
-                // The burn frames contain their own scroll, so the 9-sliced one underneath
-                // has to go or two scrolls overlap.
-                w.Background.enabled = false;
-                if (w.Burn != null) w.Burn.enabled = true;
-                n++;
-            }
-            return n;
-        }
-
         /// <summary>
         /// Holds every falling word in place for a spell. Returns false if a freeze is
         /// already running, so the caller does not spend a charge on a no-op.
@@ -807,18 +745,14 @@ namespace PawType
             {
                 var w = _active[i];
                 if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
-                // Restore the scroll, unless the word is burning — the burn hid it on
-                // purpose and owns it until it releases.
-                if (!w.Burning && w.Background != null) w.Background.enabled = true;
+                if (w.Background != null) w.Background.enabled = true;
             }
         }
 
         void Release(FallingWord w)
         {
-            // Reset every visual the burn touched — this pill goes back in the pool and
-            // will be reused, so anything left set would leak into the next word.
-            w.Burning = false;
-            w.BurnTime = 0f;
+            // This pill goes back in the pool and will be reused, so anything an effect
+            // left set would leak into the next word.
             w.Collecting = false;
             w.CollectTime = 0f;
             w.Rect.localScale = Vector3.one;
@@ -827,7 +761,6 @@ namespace PawType
             w.Background.sprite = wordSprite;
             w.Variant = WordVariant.Normal;
             w.Label.color = wordTextColor;
-            if (w.Burn != null) { w.Burn.enabled = false; w.Burn.sprite = null; }
             if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
             if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;

@@ -29,14 +29,6 @@ namespace PawType
         public WordVariant Variant;
 
         /// <summary>
-        /// Set by the Fire power-up. A burning word stops falling, is no longer typeable,
-        /// and cannot trigger the floor — it just plays out and releases.
-        /// WordSpawner drives the animation; this is only the state.
-        /// </summary>
-        public bool Burning;
-        public float BurnTime;
-
-        /// <summary>
         /// Set when a coloured word is typed correctly: it glows, collapses into an orb and
         /// flies to its power-up key, which is where the charge is actually banked.
         /// WordSpawner drives it; this is only the state.
@@ -46,9 +38,6 @@ namespace PawType
         public Vector3 CollectFrom;
         public Vector3 CollectTo;
         public Vector2 CollectSize;
-
-        /// <summary>Overlay that plays the burn frames. Hidden until the word is ignited.</summary>
-        public Image Burn;
 
         /// <summary>
         /// Frost overlay, drawn under the label so a frozen word stays readable — frozen
