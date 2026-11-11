@@ -26,6 +26,20 @@ namespace PawType
         [Tooltip("Tilt per sheet, in degrees.")]
         [SerializeField] float paperJitterAngle = 2.5f;
 
+        [Header("Burn")]
+        [Tooltip("Chars the stacked sheets with the BurntPaper shader. Off leaves plain paper.")]
+        [SerializeField] bool burntPaper = true;
+        [Tooltip("How far the burn has eaten into the bottom sheet — it has been on the " +
+                 "pile longest, so it is the most charred.")]
+        [SerializeField, Range(0f, 1f)] float burnBottom = 0.34f;
+        [Tooltip("How far it has eaten into the newest sheet on top.")]
+        [SerializeField, Range(0f, 1f)] float burnTop = 0.08f;
+        [Tooltip("Spread either side of that ramp, so the pile is not a clean gradient.")]
+        [SerializeField] float burnJitter = 0.06f;
+        [Tooltip("How many times the noise repeats across a sheet. Higher is a finer, " +
+                 "lacier burn edge.")]
+        [SerializeField] float burnNoiseScale = 2.2f;
+
         [Header("Look")]
         [SerializeField] string titleText = "LIMIT";
         [SerializeField] float titleFontSize = 30f;
@@ -37,9 +51,12 @@ namespace PawType
         [SerializeField] Color readoutTextColor = new Color(0.38f, 0.28f, 0.22f, 1f);
         [SerializeField] Sprite panelSprite;
 
+        const string BurnShaderName = "PawType/BurntPaper";
+
         float _value;
         TMP_Text _readout;
         RectTransform[] _papers;
+        Material[] _paperMaterials;
 
         public float Value { get { return _value; } }
         public bool IsFull { get { return _value >= 1f - 1e-4f; } }
@@ -110,6 +127,16 @@ namespace PawType
         void BuildPapers(RectTransform track)
         {
             _papers = new RectTransform[Mathf.Max(1, paperCount)];
+            _paperMaterials = new Material[_papers.Length];
+
+            // Resolved once. Shader.Find returns null in a player if the shader is not in
+            // Always Included Shaders, so a miss falls back to plain paper rather than
+            // rendering the pile in magenta.
+            Shader burnShader = burntPaper ? Shader.Find(BurnShaderName) : null;
+            Texture2D burnNoise = burnShader != null ? UiFactory.Noise() : null;
+            if (burntPaper && burnShader == null)
+                Debug.LogWarning("MistakeMeter: " + BurnShaderName + " not found; the pile " +
+                                 "will render unburnt. Add it to Always Included Shaders.");
 
             float trackW = track.rect.width;
             float trackH = track.rect.height;
@@ -139,9 +166,39 @@ namespace PawType
                 prt.anchoredPosition = new Vector2((n1 - Mathf.Floor(n1) - 0.5f) * 2f * paperJitterX, i * step);
                 prt.localRotation = Quaternion.Euler(0f, 0f, (n2 - Mathf.Floor(n2) - 0.5f) * 2f * paperJitterAngle);
 
+                if (burnShader != null)
+                {
+                    // One material per sheet: each needs its own burn amount, and a
+                    // MaterialPropertyBlock does not reach a CanvasRenderer.
+                    var mat = new Material(burnShader);
+                    mat.SetTexture("_NoiseTex", burnNoise);
+                    mat.SetFloat("_NoiseScale", burnNoiseScale);
+
+                    // The bottom of the pile has been smouldering longest, so the char
+                    // fades out towards the sheet that landed most recently.
+                    float u = _papers.Length > 1 ? i / (float)(_papers.Length - 1) : 0f;
+                    float amt = Mathf.Lerp(burnBottom, burnTop, u)
+                                + (UiFactory.Hash01(i, 23) - 0.5f) * 2f * burnJitter;
+                    mat.SetFloat("_Burn", Mathf.Clamp01(amt));
+                    // A different patch of noise each, so no two sheets char identically.
+                    mat.SetVector("_NoiseOffset",
+                        new Vector4(UiFactory.Hash01(i, 41), UiFactory.Hash01(i, 59), 0f, 0f));
+
+                    img.material = mat;
+                    _paperMaterials[i] = mat;
+                }
+
                 prt.gameObject.SetActive(false);
                 _papers[i] = prt;
             }
+        }
+
+        void OnDestroy()
+        {
+            // These are created with new Material, so nothing else will collect them.
+            if (_paperMaterials == null) return;
+            for (int i = 0; i < _paperMaterials.Length; i++)
+                if (_paperMaterials[i] != null) Destroy(_paperMaterials[i]);
         }
 
         void Apply()

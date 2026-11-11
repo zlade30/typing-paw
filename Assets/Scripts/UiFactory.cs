@@ -37,6 +37,7 @@ namespace PawType
         static Sprite _streak;
         static Sprite _bow;
         static Sprite _ring;
+        static Texture2D _noise;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -218,6 +219,70 @@ namespace PawType
         /// tail trailing right, faded at both ends and across its thickness. White, so a
         /// tint sets the colour. Drawn wide and thin, then stretched per instance.
         /// </summary>
+        /// <summary>
+        /// Tileable fBm value noise, used as the mask the burn shader eats along.
+        /// Every octave's lattice divides the texture exactly and wraps at the seam, so
+        /// the texture repeats without a visible join however far the shader scales it.
+        /// </summary>
+        public static Texture2D Noise(int size = 256, int octaves = 4, int baseCells = 4)
+        {
+            if (_noise != null) return _noise;
+
+            var acc = new float[size * size];
+            float amp = 1f, norm = 0f;
+            for (int oct = 0; oct < octaves; oct++)
+            {
+                int cells = baseCells << oct;
+                if (cells > size) break;
+                var lat = new float[cells * cells];
+                for (int i = 0; i < lat.Length; i++) lat[i] = Hash01(i, oct * 131 + 7);
+
+                for (int y = 0; y < size; y++)
+                {
+                    float fy = y * cells / (float)size;
+                    int y0 = (int)fy; float ty = fy - y0;
+                    ty = ty * ty * (3f - 2f * ty);
+                    int y1 = (y0 + 1) % cells;
+                    for (int x = 0; x < size; x++)
+                    {
+                        float fx = x * cells / (float)size;
+                        int x0 = (int)fx; float tx = fx - x0;
+                        tx = tx * tx * (3f - 2f * tx);
+                        int x1 = (x0 + 1) % cells;
+                        float a = Mathf.Lerp(lat[y0 * cells + x0], lat[y0 * cells + x1], tx);
+                        float b = Mathf.Lerp(lat[y1 * cells + x0], lat[y1 * cells + x1], tx);
+                        acc[y * size + x] += Mathf.Lerp(a, b, ty) * amp;
+                    }
+                }
+                norm += amp;
+                amp *= 0.5f;
+            }
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Repeat,
+                name = "PawType_Noise"
+            };
+            var px = new Color32[size * size];
+            for (int i = 0; i < px.Length; i++)
+            {
+                byte v = (byte)Mathf.RoundToInt(Mathf.Clamp01(acc[i] / norm) * 255f);
+                px[i] = new Color32(v, v, v, 255);
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            _noise = tex;
+            return _noise;
+        }
+
+        /// <summary>Deterministic 0-1 noise. Same input, same value, every run.</summary>
+        public static float Hash01(int i, int salt)
+        {
+            float v = Mathf.Sin(i * 12.9898f + salt * 78.233f) * 43758.5453f;
+            return v - Mathf.Floor(v);
+        }
+
         public static Sprite Streak(int w = 256, int h = 32)
         {
             if (_streak != null) return _streak;
