@@ -88,10 +88,11 @@ namespace PawType
 
 
         [Header("Freeze (Ice power-up)")]
-        [Tooltip("How long the words stay frozen. The frost animation plays right through " +
-                 "over this time; 4.12 is the clip's own length at 24fps.")]
+        [Tooltip("How long the words stay held.")]
         [SerializeField] float freezeDuration = 4.12f;
-        [SerializeField] string freezeFramesResourcePath = "Freeze";
+        [Tooltip("Seconds for the ice to spread over a parchment. It then holds until the " +
+                 "freeze ends and is dropped outright — no thaw.")]
+        [SerializeField] float freezeSpreadSeconds = 0.55f;
 
         [Header("Collect (coloured words)")]
         [Tooltip("Glow, collapse to an orb and fly to the key. The charge lands at the end.")]
@@ -115,7 +116,8 @@ namespace PawType
         [SerializeField, Range(0f, 1f)] float slowPulseMin = 0.14f;
         [SerializeField, Range(0f, 1f)] float slowPulseMax = 0.55f;
 
-        Sprite[] _freezeFrames;
+        const string FrostShaderName = "PawType/FrostedPaper";
+        Shader _frostShader;
         float _freezeTimer;
         float _slowTimer;
 
@@ -174,13 +176,13 @@ namespace PawType
         {
             _area = (RectTransform)transform;
 
-            // LoadAll's order is not guaranteed, so sort by name — the frames must play
-            // in sequence or the freeze flickers back and forth.
-            _freezeFrames = Resources.LoadAll<Sprite>(freezeFramesResourcePath);
-            if (_freezeFrames == null || _freezeFrames.Length == 0)
-                Debug.LogWarning("[PawType] No freeze frames at Resources/" + freezeFramesResourcePath, this);
-            else
-                System.Array.Sort(_freezeFrames, (a, b) => string.CompareOrdinal(a.name, b.name));
+            // Resolved once. A miss leaves Frost null on every pill and the Ice power-up
+            // still holds the words — it simply does not ice them — rather than rendering
+            // the whole board magenta.
+            _frostShader = Shader.Find(FrostShaderName);
+            if (_frostShader == null)
+                Debug.LogWarning("[PawType] " + FrostShaderName + " not found; words will " +
+                                 "freeze without the frost. Add it to Always Included Shaders.");
 
             for (int i = 0; i < poolSize; i++)
             {
@@ -257,14 +259,20 @@ namespace PawType
             var fw = rt.gameObject.AddComponent<FallingWord>();
             fw.Rect = rt;
             fw.Background = img;
-            // Frost goes in before the label, so a frozen word is still legible on top of
-            // the ice rather than buried under it.
-            var frt = UiFactory.Rect(rt, "Frost");
-            var fimg = frt.gameObject.AddComponent<Image>();
-            fimg.type = Image.Type.Simple;
-            fimg.raycastTarget = false;
-            fimg.enabled = false;
-            fw.Frost = fimg;
+
+            if (_frostShader != null)
+            {
+                // One material per pill: each needs its own _Freeze and its own patch of
+                // noise, and a MaterialPropertyBlock does not reach a CanvasRenderer.
+                var fm = new Material(_frostShader);
+                fm.SetTexture("_NoiseTex", UiFactory.Noise());
+                fm.SetFloat("_Freeze", 0f);
+                fm.SetVector("_NoiseOffset", new Vector4(
+                    UiFactory.Hash01(index, 13), UiFactory.Hash01(index, 37),
+                    UiFactory.Hash01(index, 53), UiFactory.Hash01(index, 67)));
+                img.material = fm;
+                fw.Frost = fm;
+            }
 
             // Green pulse, also before the label so the word stays readable through it.
             var srt = UiFactory.Rect(rt, "Slow");
@@ -334,7 +342,11 @@ namespace PawType
 
             if (_active.Count == 0) return;
 
-            int frostFrame = frozen ? FreezeFrameIndex() : -1;
+            // How far the ice has spread, shared by every word on the board.
+            float frost = frozen
+                ? Mathf.Clamp01((freezeDuration - _freezeTimer)
+                                / Mathf.Max(0.01f, freezeSpreadSeconds))
+                : 0f;
 
             // One pulse value for the whole board, so the words breathe together rather
             // than each flickering on its own phase.
@@ -362,16 +374,9 @@ namespace PawType
                 if (frozen)
                 {
                     // Held in place: no descent and no floor test, so a word sitting at the
-                    // edge cannot register as a miss while it is frozen.
-                    if (_freezeFrames != null && _freezeFrames.Length > 0 && w.Frost != null)
-                    {
-                        w.Frost.enabled = true;
-                        w.Frost.sprite = _freezeFrames[frostFrame];
-                        // The frost frames carry their own scroll, so the 9-sliced one has
-                        // to go while they play — otherwise two scrolls draw, and the
-                        // stretched silhouette does not line up with the sliced one.
-                        w.Background.enabled = false;
-                    }
+                    // edge cannot register as a miss while it is frozen. Set every frame
+                    // rather than once, so a word spawned mid-freeze ices over too.
+                    if (w.Frost != null) w.Frost.SetFloat("_Freeze", frost);
                     continue;
                 }
 
@@ -717,19 +722,6 @@ namespace PawType
             return true;
         }
 
-        /// <summary>
-        /// Plays the frost straight through, start to fully frozen, across the freeze. No
-        /// thaw — when it reaches the end the frost is simply dropped and the original
-        /// parchment is back.
-        /// </summary>
-        int FreezeFrameIndex()
-        {
-            int last = _freezeFrames != null ? _freezeFrames.Length - 1 : 0;
-            if (last <= 0) return 0;
-            float t = 1f - Mathf.Clamp01(_freezeTimer / Mathf.Max(0.01f, freezeDuration));
-            return Mathf.Clamp(Mathf.FloorToInt(t * _freezeFrames.Length), 0, last);
-        }
-
         void ClearSlow()
         {
             for (int i = 0; i < _active.Count; i++)
@@ -739,12 +731,21 @@ namespace PawType
             }
         }
 
+        void OnDestroy()
+        {
+            // Created with new Material, one per pill, so nothing else will collect them.
+            for (int i = 0; i < _active.Count; i++)
+                if (_active[i].Frost != null) Destroy(_active[i].Frost);
+            foreach (var w in _free)
+                if (w.Frost != null) Destroy(w.Frost);
+        }
+
         void ClearFrost()
         {
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
-                if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
+                if (w.Frost != null) w.Frost.SetFloat("_Freeze", 0f);
                 if (w.Background != null) w.Background.enabled = true;
             }
         }
@@ -761,7 +762,7 @@ namespace PawType
             w.Background.sprite = wordSprite;
             w.Variant = WordVariant.Normal;
             w.Label.color = wordTextColor;
-            if (w.Frost != null) { w.Frost.enabled = false; w.Frost.sprite = null; }
+            if (w.Frost != null) w.Frost.SetFloat("_Freeze", 0f);
             if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;
 

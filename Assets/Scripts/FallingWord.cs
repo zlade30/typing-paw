@@ -40,10 +40,14 @@ namespace PawType
         public Vector2 CollectSize;
 
         /// <summary>
-        /// Frost overlay, drawn under the label so a frozen word stays readable — frozen
-        /// words still have to be typed.
+        /// This pill's own FrostedPaper material, on the background image. Frost is a
+        /// material rather than an overlay so it ices the parchment itself, and because
+        /// it sits on the background it stays under the label — a frozen word still has
+        /// to be typed, so it has to stay readable.
+        ///
+        /// Null when the shader could not be found, which every caller has to tolerate.
         /// </summary>
-        public Image Frost;
+        public Material Frost;
 
         /// <summary>
         /// Green pulse shown while the Turtle power-up is slowing the fall. Also under the
