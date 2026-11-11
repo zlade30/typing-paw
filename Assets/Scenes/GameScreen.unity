@@ -1145,8 +1145,8 @@ MonoBehaviour:
   paperJitterX: 5
   paperJitterAngle: 2.5
   burntPaper: 1
-  burnBottom: 0.34
-  burnTop: 0.08
+  burnBottom: 0.42
+  burnTop: 0.16
   burnJitter: 0.06
   burnNoiseScale: 2.2
   burnAwayDuration: 0.55

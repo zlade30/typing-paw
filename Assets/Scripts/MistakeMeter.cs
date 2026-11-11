@@ -31,9 +31,9 @@ namespace PawType
         [SerializeField] bool burntPaper = true;
         [Tooltip("How far the burn has eaten into the bottom sheet — it has been on the " +
                  "pile longest, so it is the most charred.")]
-        [SerializeField, Range(0f, 1f)] float burnBottom = 0.34f;
+        [SerializeField, Range(0f, 1f)] float burnBottom = 0.42f;
         [Tooltip("How far it has eaten into the newest sheet on top.")]
-        [SerializeField, Range(0f, 1f)] float burnTop = 0.08f;
+        [SerializeField, Range(0f, 1f)] float burnTop = 0.16f;
         [Tooltip("Spread either side of that ramp, so the pile is not a clean gradient.")]
         [SerializeField] float burnJitter = 0.06f;
         [Tooltip("How many times the noise repeats across a sheet. Higher is a finer, " +

@@ -22,11 +22,17 @@ Shader "PawType/BurntPaper"
         _Burn ("Burn", Range(0,1)) = 0.3
         _EdgeBias ("Edge Bias", Range(0,1)) = 0.45
         _CharWidth ("Char Width", Range(0.001,0.5)) = 0.17
-        _EmberWidth ("Ember Width", Range(0.001,0.3)) = 0.045
+        _EmberWidth ("Ember Width", Range(0.001,0.3)) = 0.09
+        _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.34
         _CharColor ("Char Colour", Color) = (0.09,0.07,0.06,1)
-        _EmberColor ("Ember Colour", Color) = (1.0,0.46,0.12,1)
-        _EmberStrength ("Ember Strength", Range(0,4)) = 1.3
+        _ScorchColor ("Scorch Colour", Color) = (0.62,0.33,0.16,1)
+        _ScorchStrength ("Scorch Strength", Range(0,1)) = 0.85
+        _EmberColor ("Ember Colour", Color) = (1.0,0.24,0.04,1)
+        _HotColor ("Hot Colour", Color) = (1.0,0.68,0.22,1)
+        _EmberStrength ("Ember Strength", Range(0,4)) = 1.35
+        _EmberFalloff ("Ember Falloff", Range(0.3,4)) = 1.4
         _Flicker ("Flicker Speed", Float) = 9.0
+        _FlameScroll ("Flame Scroll", Float) = 0.55
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -108,10 +114,16 @@ Shader "PawType/BurntPaper"
             float  _EdgeBias;
             float  _CharWidth;
             float  _EmberWidth;
+            float  _ScorchWidth;
             fixed4 _CharColor;
+            fixed4 _ScorchColor;
+            float  _ScorchStrength;
             fixed4 _EmberColor;
+            fixed4 _HotColor;
             float  _EmberStrength;
+            float  _EmberFalloff;
             float  _Flicker;
+            float  _FlameScroll;
 
             v2f vert(appdata_t v)
             {
@@ -146,15 +158,38 @@ Shader "PawType/BurntPaper"
 
                 clip(d);
 
-                // Char rim, then the paper's own colour further in.
+                // Three nested bands, widest first, so each one paints over the last:
+                // scorch reaches furthest into intact paper, char sits inside it, and the
+                // flame is a narrow line right on the cut.
+
+                // Scorch: a warm brown bloom staining the paper well ahead of the char,
+                // which is what stops the burn looking like a sticker laid on clean paper.
+                float scorch = 1.0 - saturate(d / _ScorchWidth);
+                scorch *= scorch;
+                col.rgb *= lerp(float3(1.0, 1.0, 1.0), _ScorchColor.rgb,
+                                saturate(scorch * _ScorchStrength));
+
+                // Char: blackened paper just behind the flame.
                 float charT = saturate(d / _CharWidth);
                 col.rgb = lerp(_CharColor.rgb, col.rgb, smoothstep(0.0, 1.0, charT));
 
-                // Live ember on the cut line. The flicker is driven off the noise so
-                // neighbouring points pulse out of step instead of the whole rim blinking.
-                float ember = 1.0 - saturate(d / _EmberWidth);
-                ember *= 0.72 + 0.28 * sin(_Time.y * _Flicker + n * 37.0);
-                col.rgb += _EmberColor.rgb * saturate(ember) * _EmberStrength;
+                // A second, finer noise scrolling along the sheet makes the hot band
+                // breathe, so the flame licks in tongues instead of tracing the cut as an
+                // even outline.
+                float n2 = tex2D(_NoiseTex, IN.texcoord * _NoiseScale * 2.3
+                                            + _NoiseOffset.xy
+                                            + float2(0.0, -_Time.y * _FlameScroll)).r;
+                float emberW = _EmberWidth * (0.55 + 0.9 * n2);
+
+                // Flame: deep red at its outer reach, climbing to yellow-white on the cut.
+                float heat = 1.0 - saturate(d / max(0.001, emberW));
+                heat = pow(heat, _EmberFalloff);
+                // Flicker phased by the noise, so neighbouring points pulse out of step
+                // instead of the whole rim blinking together.
+                heat *= 0.72 + 0.28 * sin(_Time.y * _Flicker + n * 37.0);
+                heat = saturate(heat);
+                float3 flame = lerp(_EmberColor.rgb, _HotColor.rgb, saturate(heat * heat * 1.1));
+                col.rgb += flame * heat * _EmberStrength;
 
                 #ifdef UNITY_UI_CLIP_RECT
                 col.a *= UnityGet2DClipping(IN.worldPosition.xy, _ClipRect);
