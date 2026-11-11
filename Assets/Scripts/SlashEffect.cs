@@ -5,6 +5,18 @@ using UnityEngine.UI;
 namespace PawType
 {
     /// <summary>
+    /// Where one blade stroke has to land: the centre of the parchment it cuts, in world
+    /// space because the spawner and the slash layer are different rects, and the angle of
+    /// the cut so the drawn stroke lies along it exactly.
+    /// </summary>
+    public struct SlashCut
+    {
+        public Vector3 World;
+        public float Angle;
+        public float Length;
+    }
+
+    /// <summary>
     /// The Slash power-up's blade strokes. Lives on its own layer directly after PlayArea
     /// in the canvas, so the strokes cross in front of the falling parchments — behind
     /// them they would be hidden by the very things they are cutting.
@@ -19,7 +31,9 @@ namespace PawType
         [SerializeField] Sprite slashSprite;
 
         [Header("Strokes")]
-        [SerializeField] int slashCount = 3;
+        [Tooltip("Strokes swung when nothing was falling. With parchments on screen there " +
+                 "is one stroke per parchment instead, through it, along its cut.")]
+        [SerializeField] int idleSlashCount = 3;
         [SerializeField] float slashThickness = 15f;
         [SerializeField] Color slashColorA = Color.white;
         [SerializeField] Color slashColorB = new Color(0.82f, 0.93f, 1f, 1f);
@@ -42,8 +56,8 @@ namespace PawType
         {
             public RectTransform Rt;
             public Image Img;
-            public float Delay, Y, Tilt, Span;
-            public bool RightToLeft;
+            public Vector2 Center;
+            public float Delay, Angle, Span;
             public bool Active;
         }
 
@@ -56,67 +70,93 @@ namespace PawType
         public void Build()
         {
             _rt = (RectTransform)transform;
-            Sprite art = slashSprite != null ? slashSprite : UiFactory.Streak();
-
-            for (int i = 0; i < slashCount; i++)
-            {
-                var img = UiFactory.Panel(_rt, "Slash" + i, Color.white, art);
-                img.type = Image.Type.Simple;
-                img.preserveAspect = false;
-                img.raycastTarget = false;
-
-                var rt = (RectTransform)img.transform;
-                rt.anchorMin = new Vector2(0.5f, 0.5f);
-                rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(10f, slashThickness);
-                rt.gameObject.SetActive(false);
-
-                _blades.Add(new Blade { Rt = rt, Img = img });
-            }
+            for (int i = 0; i < idleSlashCount; i++) _blades.Add(MakeBlade(i));
         }
 
-        /// <summary>Swings the blades across. Safe to call again mid-swing; it restarts.</summary>
-        public void Play()
+        Blade MakeBlade(int index)
+        {
+            Sprite art = slashSprite != null ? slashSprite : UiFactory.Streak();
+            var img = UiFactory.Panel(_rt, "Slash" + index, Color.white, art);
+            img.type = Image.Type.Simple;
+            img.preserveAspect = false;
+            img.raycastTarget = false;
+
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            // Pivot at the trailing end, so growing the width draws the stroke out from
+            // where the swipe began instead of expanding about its middle.
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.sizeDelta = new Vector2(10f, slashThickness);
+            rt.gameObject.SetActive(false);
+            return new Blade { Rt = rt, Img = img };
+        }
+
+        /// <summary>
+        /// Swings a blade through each parchment that was cut, along the line it was cut
+        /// on. With nothing in the way it falls back to a few sweeps across the middle, so
+        /// the key still visibly fires. Safe to call again mid-swing; it restarts.
+        /// </summary>
+        public void Play(List<SlashCut> cuts)
         {
             if (_rt == null) return;
 
+            int n = (cuts != null && cuts.Count > 0) ? cuts.Count : idleSlashCount;
+            while (_blades.Count < n) _blades.Add(MakeBlade(_blades.Count));
+
             float halfW = _rt.rect.width * 0.5f;
             float halfH = _rt.rect.height * 0.5f;
-            float span = halfW * 2f + overshoot * 2f;
 
             for (int i = 0; i < _blades.Count; i++)
             {
                 var g = _blades[i];
-                float u = _blades.Count > 1 ? i / (float)(_blades.Count - 1) : 0.5f;
+                if (i >= n)
+                {
+                    g.Active = false;
+                    g.Rt.gameObject.SetActive(false);
+                    continue;
+                }
 
-                // Spread across the middle of the area rather than the whole of it: the
-                // words cluster there, and a stroke along the very top cuts nothing.
-                g.Y = Mathf.Lerp(-halfH * bandSpread, halfH * bandSpread, u)
-                      + (UiFactory.Hash01(i, 5) - 0.5f) * 40f;
-                g.Tilt = (UiFactory.Hash01(i, 11) - 0.5f) * 2f * tiltDegrees;
+                if (cuts != null && cuts.Count > 0)
+                {
+                    var cut = cuts[i];
+                    g.Center = _rt.InverseTransformPoint(cut.World);
+                    // Half the strokes run the other way down the same line, so a flurry
+                    // does not all sweep from one side.
+                    g.Angle = cut.Angle + ((i % 2 == 1) ? 180f : 0f);
+                    g.Span = cut.Length;
+                }
+                else
+                {
+                    float u = n > 1 ? i / (float)(n - 1) : 0.5f;
+                    g.Center = new Vector2((UiFactory.Hash01(i, 7) - 0.5f) * 80f,
+                                           Mathf.Lerp(-halfH * bandSpread, halfH * bandSpread, u));
+                    g.Angle = (UiFactory.Hash01(i, 11) - 0.5f) * 2f * tiltDegrees
+                              + ((i % 2 == 1) ? 180f : 0f);
+                    g.Span = halfW * 2f + overshoot * 2f;
+                }
+
                 g.Delay = i * stagger;
-                g.Span = span;
-                // Alternating directions read as a flurry of swipes; all one way reads as
-                // a single object sliding past.
-                g.RightToLeft = (i % 2) == 1;
 
                 var col = Color.Lerp(slashColorA, slashColorB, UiFactory.Hash01(i, 17));
                 col.a = 0f;
                 g.Img.color = col;
 
-                // Pivot at the trailing end, so growing the width draws the stroke out
-                // from where the swipe began instead of expanding about its middle.
-                g.Rt.pivot = new Vector2(g.RightToLeft ? 1f : 0f, 0.5f);
+                float a = g.Angle * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                g.Rt.localRotation = Quaternion.Euler(0f, 0f, g.Angle);
                 g.Rt.sizeDelta = new Vector2(0f, slashThickness);
-                g.Rt.localRotation = Quaternion.Euler(0f, 0f, g.Tilt);
-                g.Rt.anchoredPosition = new Vector2(g.RightToLeft ? halfW + overshoot
-                                                                  : -halfW - overshoot, g.Y);
+                // Started back along its own line, so that as it draws out it passes
+                // through the parchment rather than beginning at it.
+                g.Rt.anchoredPosition = g.Center - dir * (g.Span * 0.5f);
                 g.Rt.gameObject.SetActive(true);
                 g.Active = true;
             }
 
             _time = 0f;
         }
+
+        public void Play() { Play(null); }
 
         void Update()
         {

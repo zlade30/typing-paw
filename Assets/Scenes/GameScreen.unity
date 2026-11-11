@@ -1000,6 +1000,8 @@ MonoBehaviour:
   shardSeparation: 34
   shardSlide: 26
   shardDrop: 40
+  cutAngleSpread: 42
+  shardSpin: 110
   wordSprite: {fileID: 21300000, guid: 8dc1dbe5f7834684b2af540fc9ce34ef, type: 3}
   burnDuration: 0.8
   burnFramesResourcePath: Burn
@@ -1770,7 +1772,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PawType.SlashEffect
   slashSprite: {fileID: 0}
-  slashCount: 3
+  idleSlashCount: 3
   slashThickness: 15
   slashColorA: {r: 1, g: 1, b: 1, a: 1}
   slashColorB: {r: 0.82, g: 0.93, b: 1, a: 1}

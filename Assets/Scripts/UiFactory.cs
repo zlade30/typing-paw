@@ -39,6 +39,7 @@ namespace PawType
         static Sprite _ring;
         static Texture2D _noise;
         static Sprite _claw;
+        static Sprite _solid;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -563,6 +564,29 @@ namespace PawType
         /// Three tapered claw strokes, for the Slash power-up key. Generated because the
         /// icon pack has no slash, and a paw game wants claws rather than a blade.
         /// </summary>
+        /// <summary>
+        /// A plain opaque square. Used as the shape of a stencil Mask, where RoundedRect
+        /// would round the corners of the cut.
+        /// </summary>
+        public static Sprite SolidRect()
+        {
+            if (_solid != null) return _solid;
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_Solid"
+            };
+            var px = new Color32[16];
+            for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            _solid = Sprite.Create(tex, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f),
+                                   100f, 0, SpriteMeshType.FullRect);
+            _solid.name = "PawType_Solid";
+            return _solid;
+        }
+
         public static Sprite ClawSlash(int size = 128)
         {
             if (_claw != null) return _claw;

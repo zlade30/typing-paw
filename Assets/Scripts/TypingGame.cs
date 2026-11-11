@@ -86,6 +86,9 @@ namespace PawType
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
         int _score;
+        // Reused so a slash allocates nothing: it is pressed mid-run, repeatedly.
+        readonly System.Collections.Generic.List<SlashCut> _cuts =
+            new System.Collections.Generic.List<SlashCut>();
         int _level = 1;
 
         void OnEnable()
@@ -197,8 +200,9 @@ namespace PawType
                 // visibly does nothing still reads as the power-up firing, where silence
                 // reads as a broken button — and it spends the charge either way, so the
                 // key cannot be used as a free "is anything falling?" probe.
-                int cut = spawner.SlashAll();
-                if (slash != null) slash.Play();
+                _cuts.Clear();
+                int cut = spawner.SlashAll(_cuts);
+                if (slash != null) slash.Play(_cuts);
                 SetSlashCharges(_slashCharges - 1);
 
                 if (cut <= 0) return;

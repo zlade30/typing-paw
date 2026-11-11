@@ -80,6 +80,11 @@ namespace PawType
         [SerializeField] float shardSlide = 26f;
         [Tooltip("How far both halves sink while they fade.")]
         [SerializeField] float shardDrop = 40f;
+        [Tooltip("How far the cut tilts off horizontal, either way. Each word draws its " +
+                 "own angle from this, so no two are cut alike.")]
+        [SerializeField] float cutAngleSpread = 42f;
+        [Tooltip("How fast a half tumbles as it falls away, in degrees per second.")]
+        [SerializeField] float shardSpin = 110f;
 
         [Header("Burn (Fire power-up)")]
         [Tooltip("Seconds to play the burn frames. 24 frames, so 0.8 runs at 30fps.")]
@@ -154,13 +159,14 @@ namespace PawType
         /// </summary>
         class Shard
         {
-            public RectTransform Rt;        // the mask: this half's rectangle
-            public RectTransform Inner;     // the whole word, offset under it
+            public RectTransform Rt;        // pivot: carries position and tumble
+            public RectTransform Mask;      // the half-plane, rotated to the cut
+            public RectTransform Inner;     // the whole word, upright under the mask
             public CanvasGroup Group;
             public Image Img;
             public TMP_Text Label;
             public Vector2 From, Drift;
-            public float Time;
+            public float Time, Spin;
             public bool Active;
         }
 
@@ -200,6 +206,16 @@ namespace PawType
             for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
         }
 
+        /// <summary>
+        /// Three nested nodes, and each one earns its place.
+        ///
+        /// Pivot carries the half's position and its tumble. Mask is a stencil Mask
+        /// rotated to the cut, covering the half-plane on one side of it — a RectMask2D
+        /// cannot do this job, because it clips to a screen-aligned rectangle and so can
+        /// only ever cut horizontally or vertically, however the shard is turned. Content
+        /// holds the whole word, counter-rotated so it still reads upright under an angled
+        /// mask, and it is inside the mask so the text is cut as cleanly as the parchment.
+        /// </summary>
         Shard CreateShard(int index)
         {
             var rt = UiFactory.Rect(_area, "Shard" + index);
@@ -208,13 +224,22 @@ namespace PawType
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(200f, wordHeight * 0.5f);
-            rt.gameObject.AddComponent<RectMask2D>();
+            rt.sizeDelta = new Vector2(200f, wordHeight);
             var group = rt.gameObject.AddComponent<CanvasGroup>();
             group.interactable = false;
             group.blocksRaycasts = false;
 
-            var img = UiFactory.Panel(rt, "Art", wordColor, wordSprite);
+            var maskImg = UiFactory.Panel(rt, "Half", Color.white, UiFactory.SolidRect());
+            maskImg.type = Image.Type.Simple;
+            maskImg.raycastTarget = false;
+            var mask = (RectTransform)maskImg.transform;
+            mask.anchorMin = new Vector2(0.5f, 0.5f);
+            mask.anchorMax = new Vector2(0.5f, 0.5f);
+            mask.pivot = new Vector2(0.5f, 0.5f);
+            var m = mask.gameObject.AddComponent<Mask>();
+            m.showMaskGraphic = false;
+
+            var img = UiFactory.Panel(mask, "Art", wordColor, wordSprite);
             img.type = Image.Type.Sliced;
             img.raycastTarget = false;
             var inner = (RectTransform)img.transform;
@@ -227,7 +252,8 @@ namespace PawType
             label.raycastTarget = false;
 
             rt.gameObject.SetActive(false);
-            return new Shard { Rt = rt, Inner = inner, Group = group, Img = img, Label = label };
+            return new Shard { Rt = rt, Mask = mask, Inner = inner, Group = group,
+                               Img = img, Label = label };
         }
 
         FallingWord CreatePill(int index)
@@ -593,7 +619,7 @@ namespace PawType
         /// Returns how many were caught. A word already flying to a power-up key is left
         /// alone — it has been earned and is on its way to being banked.
         /// </summary>
-        public int SlashAll()
+        public int SlashAll(List<SlashCut> cuts)
         {
             int n = 0;
             // Backwards: Release takes the word out of _active as we go.
@@ -602,30 +628,67 @@ namespace PawType
                 var w = _active[i];
                 if (w.Collecting) continue;
                 if (_freeShards.Count < 2) break;     // out of halves; leave the rest falling
-                CutInTwo(w);
+
+                // Its own angle, from the word's position rather than a counter, so the
+                // same word cut twice looks the same and no two on screen match.
+                float h = UiFactory.Hash01(Mathf.RoundToInt(w.Rect.anchoredPosition.x
+                                                            + w.Rect.anchoredPosition.y), 29);
+                float angle = (h - 0.5f) * 2f * cutAngleSpread;
+
+                if (cuts != null)
+                {
+                    cuts.Add(new SlashCut
+                    {
+                        World = w.Rect.position,
+                        Angle = angle,
+                        // Long enough to run clear past the parchment at either end, so the
+                        // stroke never looks like it stopped inside the thing it cut.
+                        Length = w.Rect.sizeDelta.x * 1.9f + 160f
+                    });
+                }
+
+                CutInTwo(w, angle);
                 Release(w);
                 n++;
             }
             return n;
         }
 
-        void CutInTwo(FallingWord w)
+        void CutInTwo(FallingWord w, float angleDegrees)
         {
             Vector2 at = w.Rect.anchoredPosition;
             Vector2 size = w.Rect.sizeDelta;
-            float halfH = size.y * 0.5f;
+
+            float a = angleDegrees * Mathf.Deg2Rad;
+            // Along the cut, and across it.
+            Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            Vector2 nrm = new Vector2(-dir.y, dir.x);
+
+            // The mask has to cover everything on its side of the line whatever the angle,
+            // so it is squared off at the word's diagonal.
+            float reach = new Vector2(size.x, size.y).magnitude;
 
             for (int k = 0; k < 2; k++)
             {
-                bool top = k == 0;
+                float side = k == 0 ? 1f : -1f;
                 var s = _freeShards.Pop();
 
-                // The mask is this half; the art inside is the whole word pushed the
-                // other way, so together they show exactly the half that was there.
-                s.Rt.sizeDelta = new Vector2(size.x, halfH);
-                s.Rt.anchoredPosition = at + new Vector2(0f, top ? halfH * 0.5f : -halfH * 0.5f);
+                s.Rt.sizeDelta = size;
+                s.Rt.anchoredPosition = at;
+                s.Rt.localRotation = Quaternion.identity;
+
+                // Half-plane: a big square pushed off the line by half its own size, so
+                // one edge lies exactly along the cut.
+                Vector2 off = nrm * (side * reach * 0.5f);
+                s.Mask.sizeDelta = new Vector2(reach, reach);
+                s.Mask.localRotation = Quaternion.Euler(0f, 0f, angleDegrees);
+                s.Mask.anchoredPosition = off;
+
+                // Undo the mask's rotation and offset, so the word sits where it was and
+                // still reads upright under an angled cut.
                 s.Inner.sizeDelta = size;
-                s.Inner.anchoredPosition = new Vector2(0f, top ? -halfH * 0.5f : halfH * 0.5f);
+                s.Inner.localRotation = Quaternion.Euler(0f, 0f, -angleDegrees);
+                s.Inner.anchoredPosition = Quaternion.Euler(0f, 0f, -angleDegrees) * (-off);
 
                 // Carry the word's own look over, so a blue or red parchment stays itself.
                 s.Img.sprite = w.Background.sprite != null ? w.Background.sprite : wordSprite;
@@ -634,9 +697,11 @@ namespace PawType
                 s.Label.text = w.Label.text;
                 s.Label.color = w.Label.color;
 
-                // Apart across the cut, and in opposite directions along it.
-                s.Drift = new Vector2(top ? 0.7f : -0.7f, top ? 1f : -1f);
-                s.From = s.Rt.anchoredPosition;
+                // Apart across the cut, and in opposite directions along it — both now
+                // relative to the cut rather than to the screen.
+                s.Drift = nrm * side * shardSeparation + dir * side * shardSlide;
+                s.Spin = side * shardSpin * Mathf.Lerp(0.6f, 1.4f, UiFactory.Hash01(k, 31));
+                s.From = at;
                 s.Time = 0f;
                 s.Group.alpha = 1f;
                 s.Rt.gameObject.SetActive(true);
@@ -663,9 +728,11 @@ namespace PawType
 
                 // Flies out fast and slows, the way a cut piece leaves the blade.
                 float e = 1f - (1f - t) * (1f - t);
-                s.Rt.anchoredPosition = s.From
-                    + new Vector2(s.Drift.x * shardSlide, s.Drift.y * shardSeparation) * e
-                    - new Vector2(0f, shardDrop * t * t);
+                s.Rt.anchoredPosition = s.From + s.Drift * e
+                                        - new Vector2(0f, shardDrop * t * t);
+                // The tumble is on the pivot, so the mask turns with the piece and the cut
+                // edge stays where the blade put it.
+                s.Rt.localRotation = Quaternion.Euler(0f, 0f, s.Spin * s.Time);
                 // Holds, then goes quickly, so the cut is legible before it disappears.
                 s.Group.alpha = 1f - t * t;
             }
