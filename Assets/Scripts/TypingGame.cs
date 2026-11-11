@@ -44,15 +44,15 @@ namespace PawType
         [Tooltip("Score per word burned. Burned words add no mistake.")]
         [SerializeField] int scorePerBurnedWord = 50;
 
-        [Header("Wind power-up")]
-        [SerializeField] string windPowerUpName = "Wind";
-        [SerializeField] WindEffect wind;
-        [Tooltip("Wind has no coloured parchment to earn it, so it is gated by a cooldown.")]
-        [SerializeField] float windPowerUpCooldown = 14f;
+        [Header("Slash power-up")]
+        [SerializeField] string slashPowerUpName = "Slash";
+        [SerializeField] SlashEffect slash;
+        [Tooltip("Slash has no coloured parchment to earn it, so it is gated by a cooldown.")]
+        [SerializeField] float slashPowerUpCooldown = 14f;
 
         [Header("Turtle power-up")]
         [SerializeField] string turtlePowerUpName = "Turtle";
-        [Tooltip("Like Wind, nothing earns Turtle, so it is gated by a cooldown.")]
+        [Tooltip("Like Slash, nothing earns Turtle, so it is gated by a cooldown.")]
         [SerializeField] float turtlePowerUpCooldown = 16f;
 
         [Header("Ice power-up")]
@@ -78,7 +78,7 @@ namespace PawType
         float _startCountdown;
         int _fireCharges;
         int _iceCharges;
-        float _windCooldown;
+        float _slashCooldown;
         float _turtleCooldown;
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
@@ -129,7 +129,7 @@ namespace PawType
             if (buffer != null) buffer.Build();
             if (spawner != null) spawner.Build();
             if (meter != null) meter.Build();
-            if (wind != null) wind.Build();
+            if (slash != null) slash.Build();
             // Keys exist only after keyboard.Build(), so the orb targets are resolved here.
             if (spawner != null && keyboard != null)
                 spawner.SetCollectTargets(keyboard.GetPowerUpRect(firePowerUpName),
@@ -156,11 +156,11 @@ namespace PawType
                     keyboard.SetPowerUpInteractable(turtlePowerUpName, true);
             }
 
-            if (_windCooldown > 0f)
+            if (_slashCooldown > 0f)
             {
-                _windCooldown -= Time.deltaTime;
-                if (_windCooldown <= 0f && keyboard != null)
-                    keyboard.SetPowerUpInteractable(windPowerUpName, true);
+                _slashCooldown -= Time.deltaTime;
+                if (_slashCooldown <= 0f && keyboard != null)
+                    keyboard.SetPowerUpInteractable(slashPowerUpName, true);
             }
 
             if (_startCountdown > 0f)
@@ -201,16 +201,22 @@ namespace PawType
                 SetIceCharges(_iceCharges - 1);
                 return;
             }
-            if (string.Equals(powerUp, windPowerUpName, StringComparison.Ordinal))
+            if (string.Equals(powerUp, slashPowerUpName, StringComparison.Ordinal))
             {
-                if (_windCooldown > 0f || meter == null) return;
-                if (meter.Value <= 0f) return;        // nothing to blow away; keep the cooldown
+                if (_slashCooldown > 0f) return;
 
-                var sheets = meter.SweepAway();
-                if (wind != null) wind.Play(sheets);
+                // The blades swing whether or not anything was in the way. A slash that
+                // visibly does nothing still reads as the power-up firing, where silence
+                // reads as a broken button.
+                int cut = spawner.SlashAll();
+                if (slash != null) slash.Play();
 
-                _windCooldown = windPowerUpCooldown;
-                if (keyboard != null) keyboard.SetPowerUpInteractable(windPowerUpName, false);
+                _slashCooldown = slashPowerUpCooldown;
+                if (keyboard != null) keyboard.SetPowerUpInteractable(slashPowerUpName, false);
+
+                if (cut <= 0) return;
+                _score += cut * scorePerBurnedWord;
+                if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
                 return;
             }
             if (string.Equals(powerUp, turtlePowerUpName, StringComparison.Ordinal))
@@ -304,12 +310,12 @@ namespace PawType
         public void Restart()
         {
             if (meter != null) meter.ResetMeter();
-            if (wind != null) wind.StopAll();
-            _windCooldown = 0f;
+            if (slash != null) slash.StopAll();
+            _slashCooldown = 0f;
             _turtleCooldown = 0f;
             if (keyboard != null)
             {
-                keyboard.SetPowerUpInteractable(windPowerUpName, true);
+                keyboard.SetPowerUpInteractable(slashPowerUpName, true);
                 keyboard.SetPowerUpInteractable(turtlePowerUpName, true);
             }
             if (buffer != null) buffer.Clear();

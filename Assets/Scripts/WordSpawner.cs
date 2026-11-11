@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace PawType
 {
@@ -65,6 +66,20 @@ namespace PawType
         [Tooltip("The scroll. Sliced, so the rolled ends stay put and only the parchment " +
                  "stretches as a word gets longer.")]
         [SerializeField] Sprite wordSprite;
+
+        [Header("Slash")]
+        [Tooltip("Halves in flight at once. Two per word, so this caps how many words one " +
+                 "slash can cut.")]
+        [SerializeField] int shardPool = 16;
+        [Tooltip("Seconds for a cut half to drift apart and fade.")]
+        [SerializeField] float shardFade = 0.4f;
+        [Tooltip("How far the halves separate across the cut.")]
+        [SerializeField] float shardSeparation = 34f;
+        [Tooltip("How far they slide along the cut, which is what sells a blade rather " +
+                 "than something pulled apart.")]
+        [SerializeField] float shardSlide = 26f;
+        [Tooltip("How far both halves sink while they fade.")]
+        [SerializeField] float shardDrop = 40f;
 
         [Header("Burn (Fire power-up)")]
         [Tooltip("Seconds to play the burn frames. 24 frames, so 0.8 runs at 30fps.")]
@@ -131,6 +146,26 @@ namespace PawType
 
         readonly Stack<FallingWord> _free = new Stack<FallingWord>();
         readonly List<FallingWord> _active = new List<FallingWord>();
+
+        /// <summary>
+        /// One half of a slashed word. The mask is the half; the art and label inside it
+        /// are the whole word, shifted so the mask reveals just this half. Clipping rather
+        /// than redrawing is what cuts the text as cleanly as the parchment.
+        /// </summary>
+        class Shard
+        {
+            public RectTransform Rt;        // the mask: this half's rectangle
+            public RectTransform Inner;     // the whole word, offset under it
+            public CanvasGroup Group;
+            public Image Img;
+            public TMP_Text Label;
+            public Vector2 From, Drift;
+            public float Time;
+            public bool Active;
+        }
+
+        readonly Stack<Shard> _freeShards = new Stack<Shard>();
+        readonly List<Shard> _liveShards = new List<Shard>();
         RectTransform _area;
         float _timer;
         int _next;
@@ -161,6 +196,38 @@ namespace PawType
                 w.gameObject.SetActive(false);
                 _free.Push(w);
             }
+
+            for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
+        }
+
+        Shard CreateShard(int index)
+        {
+            var rt = UiFactory.Rect(_area, "Shard" + index);
+            // Same anchoring as a word pill, so a word's anchoredPosition can be handed
+            // straight over without converting anything.
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(200f, wordHeight * 0.5f);
+            rt.gameObject.AddComponent<RectMask2D>();
+            var group = rt.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            group.blocksRaycasts = false;
+
+            var img = UiFactory.Panel(rt, "Art", wordColor, wordSprite);
+            img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+            var inner = (RectTransform)img.transform;
+            inner.anchorMin = new Vector2(0.5f, 0.5f);
+            inner.anchorMax = new Vector2(0.5f, 0.5f);
+            inner.pivot = new Vector2(0.5f, 0.5f);
+            inner.sizeDelta = new Vector2(200f, wordHeight);
+
+            var label = UiFactory.Label(inner, "Label", "", wordFontSize, wordTextColor);
+            label.raycastTarget = false;
+
+            rt.gameObject.SetActive(false);
+            return new Shard { Rt = rt, Inner = inner, Group = group, Img = img, Label = label };
         }
 
         FallingWord CreatePill(int index)
@@ -214,6 +281,7 @@ namespace PawType
         {
             for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
             _active.Clear();
+            ClearShards();
             _timer = 0f;
             _freezeTimer = 0f;
             _slowTimer = 0f;
@@ -222,6 +290,10 @@ namespace PawType
 
         void Update()
         {
+            // Ahead of the Running check on purpose: a slash landing on the same frame the
+            // run ends should still finish falling apart rather than freezing mid-air.
+            if (_liveShards.Count > 0) StepShards(Time.deltaTime);
+
             if (!Running || _area == null) return;
 
             if (_freezeTimer > 0f)
@@ -516,6 +588,101 @@ namespace PawType
         /// Sets every falling word alight. Returns how many were ignited, so the caller can
         /// score them. Words already burning are skipped.
         /// </summary>
+        /// <summary>
+        /// The Slash power-up. Every falling word is cut in two and the halves fall away.
+        /// Returns how many were caught. A word already flying to a power-up key is left
+        /// alone — it has been earned and is on its way to being banked.
+        /// </summary>
+        public int SlashAll()
+        {
+            int n = 0;
+            // Backwards: Release takes the word out of _active as we go.
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var w = _active[i];
+                if (w.Collecting) continue;
+                if (_freeShards.Count < 2) break;     // out of halves; leave the rest falling
+                CutInTwo(w);
+                Release(w);
+                n++;
+            }
+            return n;
+        }
+
+        void CutInTwo(FallingWord w)
+        {
+            Vector2 at = w.Rect.anchoredPosition;
+            Vector2 size = w.Rect.sizeDelta;
+            float halfH = size.y * 0.5f;
+
+            for (int k = 0; k < 2; k++)
+            {
+                bool top = k == 0;
+                var s = _freeShards.Pop();
+
+                // The mask is this half; the art inside is the whole word pushed the
+                // other way, so together they show exactly the half that was there.
+                s.Rt.sizeDelta = new Vector2(size.x, halfH);
+                s.Rt.anchoredPosition = at + new Vector2(0f, top ? halfH * 0.5f : -halfH * 0.5f);
+                s.Inner.sizeDelta = size;
+                s.Inner.anchoredPosition = new Vector2(0f, top ? -halfH * 0.5f : halfH * 0.5f);
+
+                // Carry the word's own look over, so a blue or red parchment stays itself.
+                s.Img.sprite = w.Background.sprite != null ? w.Background.sprite : wordSprite;
+                s.Img.color = w.Background.color;
+                s.Img.enabled = true;
+                s.Label.text = w.Label.text;
+                s.Label.color = w.Label.color;
+
+                // Apart across the cut, and in opposite directions along it.
+                s.Drift = new Vector2(top ? 0.7f : -0.7f, top ? 1f : -1f);
+                s.From = s.Rt.anchoredPosition;
+                s.Time = 0f;
+                s.Group.alpha = 1f;
+                s.Rt.gameObject.SetActive(true);
+                s.Active = true;
+                _liveShards.Add(s);
+            }
+        }
+
+        void StepShards(float dt)
+        {
+            for (int i = _liveShards.Count - 1; i >= 0; i--)
+            {
+                var s = _liveShards[i];
+                s.Time += dt;
+                float t = s.Time / Mathf.Max(0.01f, shardFade);
+                if (t >= 1f)
+                {
+                    s.Active = false;
+                    s.Rt.gameObject.SetActive(false);
+                    _liveShards.RemoveAt(i);
+                    _freeShards.Push(s);
+                    continue;
+                }
+
+                // Flies out fast and slows, the way a cut piece leaves the blade.
+                float e = 1f - (1f - t) * (1f - t);
+                s.Rt.anchoredPosition = s.From
+                    + new Vector2(s.Drift.x * shardSlide, s.Drift.y * shardSeparation) * e
+                    - new Vector2(0f, shardDrop * t * t);
+                // Holds, then goes quickly, so the cut is legible before it disappears.
+                s.Group.alpha = 1f - t * t;
+            }
+        }
+
+        void ClearShards()
+        {
+            for (int i = _liveShards.Count - 1; i >= 0; i--)
+            {
+                var s = _liveShards[i];
+                s.Active = false;
+                s.Rt.gameObject.SetActive(false);
+                _freeShards.Push(s);
+            }
+            _liveShards.Clear();
+        }
+
         public int IgniteAll()
         {
             int n = 0;

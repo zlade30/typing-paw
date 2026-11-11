@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -216,25 +215,6 @@ namespace PawType
             CancelBurnAway();
             _value = 0f;
             Apply();
-        }
-
-        /// <summary>
-        /// Empties the pile and hands back where each visible sheet was, in world space, so
-        /// the wind can carry those exact sheets off rather than spawning new ones somewhere
-        /// approximate. Bottom-up order; the caller decides which end leaves first.
-        /// </summary>
-        public List<Vector3> SweepAway()
-        {
-            CancelBurnAway();
-            var positions = new List<Vector3>();
-            if (_papers != null)
-            {
-                for (int i = 0; i < _papers.Length; i++)
-                    if (_papers[i].gameObject.activeSelf) positions.Add(_papers[i].position);
-            }
-            _value = 0f;
-            Apply();
-            return positions;
         }
 
         void BuildPapers(RectTransform track)

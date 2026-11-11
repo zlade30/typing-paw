@@ -48,7 +48,7 @@ namespace PawType
 
         [Header("Power-ups (flank the space bar)")]
         [SerializeField] string[] powerUpsLeft = { "Fire", "Ice" };
-        [SerializeField] string[] powerUpsRight = { "Wind", "Turtle" };
+        [SerializeField] string[] powerUpsRight = { "Slash", "Turtle" };
         [SerializeField] string powerUpResourcePrefix = "PowerUps/";
         [SerializeField] Color powerUpKeyColor = Color.white;
         [SerializeField] Color chargeTextColor = new Color(0.27f, 0.20f, 0.16f, 1f);
@@ -175,7 +175,8 @@ namespace PawType
         void AddPowerUp(RectTransform parent, string name, Kind kind, int slot)
         {
             var btn = UiFactory.IconButton(parent, "PowerUp_" + name,
-                                           UiFactory.LoadIcon(powerUpResourcePrefix + name),
+                                           UiFactory.LoadIcon(powerUpResourcePrefix + name,
+                                                              name == "Slash" ? UiFactory.ClawSlash() : null),
                                            powerUpKeyColor, keySprite);
             string captured = name;
             btn.onClick.AddListener(delegate

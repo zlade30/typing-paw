@@ -38,6 +38,7 @@ namespace PawType
         static Sprite _bow;
         static Sprite _ring;
         static Texture2D _noise;
+        static Sprite _claw;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -548,11 +549,73 @@ namespace PawType
         }
 
         /// <summary>Loads a sprite from Resources, warning rather than failing silently.</summary>
-        public static Sprite LoadIcon(string resourcePath)
+        public static Sprite LoadIcon(string resourcePath, Sprite fallback = null)
         {
             var s = Resources.Load<Sprite>(resourcePath);
-            if (s == null) Debug.LogWarning("[PawType] No sprite at Resources/" + resourcePath);
-            return s;
+            if (s != null) return s;
+            // A caller that brought its own art meant it; only a genuinely missing icon
+            // with nothing to fall back on is worth a warning.
+            if (fallback == null) Debug.LogWarning("[PawType] No sprite at Resources/" + resourcePath);
+            return fallback;
+        }
+
+        /// <summary>
+        /// Three tapered claw strokes, for the Slash power-up key. Generated because the
+        /// icon pack has no slash, and a paw game wants claws rather than a blade.
+        /// </summary>
+        public static Sprite ClawSlash(int size = 128)
+        {
+            if (_claw != null) return _claw;
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_ClawSlash"
+            };
+            var px = new Color32[size * size];
+
+            float c = size * 0.5f;
+            // Direction of the swipe, and the perpendicular the three strokes sit along.
+            Vector2 dir = new Vector2(0.66f, 0.75f).normalized;
+            Vector2 nrm = new Vector2(-dir.y, dir.x);
+            float[] offs = { -size * 0.21f, 0f, size * 0.21f };
+            float[] half = { size * 0.27f, size * 0.34f, size * 0.26f };
+            float thick = size * 0.045f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float a = 0f;
+                    Vector2 pnt = new Vector2(x + 0.5f - c, y + 0.5f - c);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        Vector2 mid = nrm * offs[k];
+                        Vector2 rel = pnt - mid;
+                        float along = Vector2.Dot(rel, dir);
+                        if (Mathf.Abs(along) > half[k]) continue;
+                        float across = Mathf.Abs(Vector2.Dot(rel, nrm));
+
+                        // Tapered to a point at both ends, so it reads as a claw mark
+                        // rather than a capsule.
+                        float u = along / half[k];
+                        float w = thick * Mathf.Pow(1f - u * u, 0.65f);
+                        if (w <= 0.01f || across > w) continue;
+
+                        float e = 1f - across / w;
+                        a = Mathf.Max(a, e * e * (3f - 2f * e));
+                    }
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f));
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            _claw = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                  100f, 0, SpriteMeshType.FullRect);
+            _claw.name = "PawType_ClawSlash";
+            return _claw;
         }
 
         /// <summary>Width the text wants, valid immediately after assigning .text.</summary>
