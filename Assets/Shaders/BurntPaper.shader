@@ -16,22 +16,24 @@ Shader "PawType/BurntPaper"
         _Color ("Tint", Color) = (1,1,1,1)
 
         _NoiseTex ("Burn Noise", 2D) = "white" {}
-        _NoiseScale ("Noise Scale", Float) = 2.0
+        _NoiseScale ("Noise Scale", Float) = 3.0
         _NoiseOffset ("Noise Offset", Vector) = (0,0,0,0)
+        // xy scales this sheet's UV into the pile's space, zw shifts it there.
+        _PileMap ("Pile Map (scale.xy, offset.zw)", Vector) = (1,1,0,0)
 
         _Burn ("Burn", Range(0,1)) = 0.0
-        _EdgeBias ("Edge Bias", Range(0,1)) = 0.45
-        _CharWidth ("Char Width", Range(0.001,0.5)) = 0.17
-        _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.34
+        _EdgeBias ("Front Sharpness", Range(0,1)) = 0.62
+        _CharWidth ("Char Width", Range(0.001,0.5)) = 0.05
+        _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.11
         _CharColor ("Char Colour", Color) = (0.09,0.07,0.06,1)
         _ScorchColor ("Scorch Colour", Color) = (0.62,0.33,0.16,1)
         _ScorchStrength ("Scorch Strength", Range(0,1)) = 0.85
 
-        _EmberColor ("Flame Tip Colour", Color) = (0.95,0.16,0.03,1)
+        _EmberColor ("Flame Tip Colour", Color) = (1.0,0.35,0.06,1)
         _HotColor ("Flame Base Colour", Color) = (1.0,0.80,0.30,1)
-        _FlameRise ("Flame Rise", Range(0.02,1.5)) = 0.55
-        _FlameScale ("Flame Noise Scale", Float) = 3.0
-        _FlameStretch ("Flame Noise Stretch", Range(0.05,1)) = 0.3
+        _FlameRise ("Flame Rise", Range(0.005,0.5)) = 0.05
+        _FlameScale ("Flame Noise Scale", Float) = 3.5
+        _FlameStretch ("Flame Noise Stretch", Range(0.05,1)) = 0.35
         _FlameSpeed ("Flame Speed", Float) = 0.9
         _FlameStrength ("Flame Glow Strength", Range(0,4)) = 1.6
         _FlameAlpha ("Flame Opacity", Range(0,1)) = 1.0
@@ -113,6 +115,7 @@ Shader "PawType/BurntPaper"
 
             float  _NoiseScale;
             float4 _NoiseOffset;
+            float4 _PileMap;
             float  _Burn;
             float  _EdgeBias;
             float  _CharWidth;
@@ -130,15 +133,21 @@ Shader "PawType/BurntPaper"
             float  _FlameAlpha;
             float  _Flicker;
 
-            // How far the fire has eaten at this point. Low means burnt. Sampled twice --
-            // here and a little lower down -- so a flame can tell it is sitting directly
-            // above paper that is still alight.
-            float BurnField(float2 uv)
+            // This sheet's UV in the coordinates of the whole pile. Every sheet shares
+            // one field, so the stack burns as a single object rather than as twenty that
+            // happen to catch fire at once.
+            float2 PileUV(float2 uv)
             {
-                float2 e = abs(uv - 0.5) * 2.0;
-                float rim = 1.0 - max(e.x, e.y);
-                float n = tex2D(_NoiseTex, uv * _NoiseScale + _NoiseOffset.xy).r;
-                return n * (1.0 - _EdgeBias) + rim * _EdgeBias;
+                return uv * _PileMap.xy + _PileMap.zw;
+            }
+
+            // How far the fire has eaten at this point, in pile space. Low means burnt.
+            // The height term makes the front sweep down from the top of the stack; the
+            // noise is what keeps that front ragged instead of a ruled line.
+            float BurnField(float2 puv)
+            {
+                float n = tex2D(_NoiseTex, puv * _NoiseScale + _NoiseOffset.xy).r;
+                return n * (1.0 - _EdgeBias) + (1.0 - puv.y) * _EdgeBias;
             }
 
             v2f vert(appdata_t v)
@@ -157,10 +166,12 @@ Shader "PawType/BurntPaper"
             {
                 half4 tex = (tex2D(_MainTex, IN.texcoord) + _TextureSampleAdd) * IN.color;
 
-                // Mapped so 0 leaves the sheet completely untouched -- no char, no flame --
-                // and 1 consumes it. The pile sits at 0 until Fire is pressed.
-                float b = lerp(-(_CharWidth + 0.05), 1.05, _Burn);
-                float d = BurnField(IN.texcoord) - b;
+                // Mapped so 0 leaves the pile completely untouched -- no scorch, no char,
+                // no flame -- and 1 consumes it. It sits at 0 until Fire is pressed, so the
+                // zero point has to clear the widest band, which is the scorch.
+                float2 puv = PileUV(IN.texcoord);
+                float b = lerp(-(_ScorchWidth + 0.05), 1.05, _Burn);
+                float d = BurnField(puv) - b;
 
                 // ---- the sheet itself ----
                 float3 paper = tex.rgb;
@@ -184,7 +195,7 @@ Shader "PawType/BurntPaper"
                 // once and reads as a coloured outline, not as flame.
                 // Its own noise, squashed vertically so features come out as long
                 // upright wisps, and scrolling down the sheet so the tongues appear to rise.
-                float2 fuv = IN.texcoord * float2(_FlameScale, _FlameScale * _FlameStretch)
+                float2 fuv = puv * float2(_FlameScale, _FlameScale * _FlameStretch)
                              + _NoiseOffset.zw;
                 fuv.y -= _Time.y * _FlameSpeed;
                 float fn = tex2D(_NoiseTex, fuv).r;
@@ -198,13 +209,15 @@ Shader "PawType/BurntPaper"
                 // are about five times wider than they are tall, so the same step in UV is
                 // worth a few pixels vertically and many horizontally, and a flame sized
                 // in field units came out three pixels tall.
+                // Accumulated rather than taken as a hard nearest-hit: a yes/no test at
+                // six steps gives the flame six possible heights and it bands visibly.
+                // Softening each sample and summing them gives a continuous falloff.
                 float lick = 0.0;
                 [unroll]
-                for (int k = 1; k <= 5; k++)
+                for (int k = 1; k <= 6; k++)
                 {
-                    float2 suv = IN.texcoord - float2(0.0, rise * (k / 5.0));
-                    float sd = BurnField(suv) - b;
-                    lick = max(lick, sd > 0.0 ? 1.0 - (k - 0.5) / 5.0 : 0.0);
+                    float sd = BurnField(puv - float2(0.0, rise * (k / 6.0))) - b;
+                    lick += saturate(sd * 60.0) * (1.0 / 6.0);
                 }
 
                 float flame = lick * step(d, 0.0);        // only where the sheet is gone
@@ -213,8 +226,11 @@ Shader "PawType/BurntPaper"
 
                 // Hot and yellow at the base, falling to deep red at the tip.
                 float3 flameRgb = lerp(_EmberColor.rgb, _HotColor.rgb,
-                                       saturate(flame * flame * 1.4));
-                float flameA = saturate(flame * _FlameAlpha);
+                                       saturate(flame * 1.8));
+                // Alpha falls away faster than the colour does. A long tail held at
+                // middling alpha turns into a dark smear over the cream track behind the
+                // pile; fading it out instead keeps the tips reading as light.
+                float flameA = saturate(pow(flame, 1.5) * _FlameAlpha);
 
                 // ---- composite ----
                 // Where the sheet has burnt away the pixel is flame; where it survives the

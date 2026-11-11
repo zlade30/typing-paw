@@ -31,14 +31,12 @@ namespace PawType
                  "The pile sits unburnt until then; off leaves plain paper with no burn " +
                  "at all.")]
         [SerializeField] bool burntPaper = true;
-        [Tooltip("How many times the noise repeats across a sheet. Higher is a finer, " +
-                 "lacier burn edge.")]
-        [SerializeField] float burnNoiseScale = 2.2f;
-        [Tooltip("Seconds for one sheet to go from its resting char to nothing when Fire " +
-                 "takes the pile.")]
-        [SerializeField] float burnAwayDuration = 0.55f;
-        [Tooltip("Delay between sheets as the fire eats down the pile, newest sheet first.")]
-        [SerializeField] float burnAwayStagger = 0.045f;
+        [Tooltip("How many times the noise repeats across the whole pile. Higher is a " +
+                 "finer, lacier fire line.")]
+        [SerializeField] float burnNoiseScale = 3f;
+        [Tooltip("Seconds for the fire to travel the whole pile, top to bottom, when Fire " +
+                 "takes it.")]
+        [SerializeField] float burnAwayDuration = 1.2f;
 
         [Header("Look")]
         [SerializeField] string titleText = "LIMIT";
@@ -117,10 +115,48 @@ namespace PawType
                 return true;
             }
 
+            MapSheetsToPile(shown);
             _burnAwayCount = shown;
             _burnAwayTime = 0f;
             _burningAway = true;
             return true;
+        }
+
+        /// <summary>
+        /// Gives every visible sheet the transform from its own UV into the pile's, so one
+        /// burn field spans the stack. Without it each sheet runs its own copy of the field
+        /// and you get twenty little fires instead of one front.
+        ///
+        /// The sheets are tilted a couple of degrees each, which this ignores; at that
+        /// angle the seam between two sheets moves by well under a pixel.
+        /// </summary>
+        void MapSheetsToPile(int shown)
+        {
+            float xMin = float.MaxValue, xMax = float.MinValue;
+            float yMin = float.MaxValue, yMax = float.MinValue;
+            for (int i = 0; i < shown; i++)
+            {
+                Vector2 p = _papers[i].anchoredPosition;
+                Vector2 sz = _papers[i].sizeDelta;
+                xMin = Mathf.Min(xMin, p.x - sz.x * 0.5f);
+                xMax = Mathf.Max(xMax, p.x + sz.x * 0.5f);
+                yMin = Mathf.Min(yMin, p.y);
+                yMax = Mathf.Max(yMax, p.y + sz.y);
+            }
+            float pileW = Mathf.Max(1f, xMax - xMin);
+            float pileH = Mathf.Max(1f, yMax - yMin);
+
+            for (int i = 0; i < shown; i++)
+            {
+                if (_paperMaterials[i] == null) continue;
+                Vector2 p = _papers[i].anchoredPosition;
+                Vector2 sz = _papers[i].sizeDelta;
+                _paperMaterials[i].SetVector("_PileMap", new Vector4(
+                    sz.x / pileW,
+                    sz.y / pileH,
+                    (p.x - sz.x * 0.5f - xMin) / pileW,
+                    (p.y - yMin) / pileH));
+            }
         }
 
         void Update()
@@ -128,26 +164,20 @@ namespace PawType
             if (!_burningAway) return;
             _burnAwayTime += Time.deltaTime;
 
-            int left = 0;
+            // One value for the whole stack. The front sweeps top to bottom because the
+            // field itself carries the height, not because the sheets are staggered.
+            float t = Mathf.Clamp01(_burnAwayTime / Mathf.Max(0.01f, burnAwayDuration));
             for (int i = 0; i < _burnAwayCount; i++)
+                if (_paperMaterials[i] != null) _paperMaterials[i].SetFloat("_Burn", t);
+
+            // Tick the readout down with the front, so the number matches the pile.
+            if (_readout != null)
             {
-                var mat = _paperMaterials[i];
-                if (mat == null) continue;
-                // Top sheet first, working down. Burning upward from the bottom leaves
-                // the untouched top of the pile hanging in mid-air; going the other way
-                // the pile simply shrinks, which is what a stack burning down looks like.
-                float t = (_burnAwayTime - (_burnAwayCount - 1 - i) * burnAwayStagger)
-                          / Mathf.Max(0.01f, burnAwayDuration);
-                if (t < 1f) left++;
-                if (t < 0f) continue;
-                mat.SetFloat("_Burn", Mathf.Clamp01(t));
+                int left = Mathf.CeilToInt(_burnAwayCount * (1f - t));
+                _readout.text = Mathf.RoundToInt(left / (float)_papers.Length * 100f) + "%";
             }
 
-            // Tick the readout down with the sheets, so the number matches the pile.
-            if (_readout != null)
-                _readout.text = Mathf.RoundToInt(left / (float)_papers.Length * 100f) + "%";
-
-            if (left > 0) return;
+            if (t < 1f) return;
 
             RestoreBurn();
             _burningAway = false;
@@ -259,11 +289,10 @@ namespace PawType
 
                     // Unburnt. Nothing scorches the pile on its own — only Fire does.
                     mat.SetFloat("_Burn", 0f);
-                    // xy picks this sheet's patch of burn noise and zw its flame noise, so
-                    // no two sheets char or lick identically.
-                    mat.SetVector("_NoiseOffset", new Vector4(
-                        UiFactory.Hash01(i, 41), UiFactory.Hash01(i, 59),
-                        UiFactory.Hash01(i, 71), UiFactory.Hash01(i, 83)));
+                    // Shared by every sheet, not varied per sheet: the burn field is one
+                    // field over the whole pile, and a different offset per sheet would
+                    // break the fire line wherever two sheets meet.
+                    mat.SetVector("_NoiseOffset", new Vector4(0.37f, 0.61f, 0.13f, 0.79f));
 
                     img.material = mat;
                     _paperMaterials[i] = mat;

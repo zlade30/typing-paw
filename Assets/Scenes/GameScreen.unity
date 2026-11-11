@@ -1145,9 +1145,8 @@ MonoBehaviour:
   paperJitterX: 5
   paperJitterAngle: 2.5
   burntPaper: 1
-  burnNoiseScale: 2.2
-  burnAwayDuration: 0.55
-  burnAwayStagger: 0.045
+  burnNoiseScale: 3
+  burnAwayDuration: 1.2
   titleText: LIMIT
   titleFontSize: 30
   readoutFontSize: 28
