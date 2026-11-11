@@ -192,6 +192,11 @@ namespace PawType
             badge.offsetMin = Vector2.zero;
             badge.offsetMax = Vector2.zero;
             var ct = UiFactory.Label(badge, "Label", "", keyFontSize * 0.72f, chargeTextColor);
+            // Auto-sized because a two-digit count is nearly twice as wide as a one-digit
+            // one, and the badge is a corner of a key, not a field that can grow.
+            ct.enableAutoSizing = true;
+            ct.fontSizeMax = keyFontSize * 0.72f;
+            ct.fontSizeMin = keyFontSize * 0.42f;
             ct.gameObject.SetActive(false);
             _powerUpCharges[name] = ct;
 

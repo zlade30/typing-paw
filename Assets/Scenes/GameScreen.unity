@@ -885,14 +885,14 @@ MonoBehaviour:
   startDelay: 1
   autoClearOnDeadBuffer: 1
   firePowerUpName: Fire
-  startingFireCharges: 0
+  startingFireCharges: 10
   scorePerBurnedWord: 50
   slashPowerUpName: Slash
-  slashPowerUpCooldown: 14
+  startingSlashCharges: 10
   turtlePowerUpName: Turtle
-  turtlePowerUpCooldown: 16
+  startingTurtleCharges: 10
   icePowerUpName: Ice
-  startingIceCharges: 0
+  startingIceCharges: 10
   hudPanelColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
   hudButtonColor: {r: 0.9, g: 0.86, b: 0.79, a: 1}

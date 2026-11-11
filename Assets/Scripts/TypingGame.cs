@@ -40,24 +40,27 @@ namespace PawType
         [Tooltip("Name of the power-up key that burns the falling words.")]
         [SerializeField] string firePowerUpName = "Fire";
         [Tooltip("Charges banked at the start of a run.")]
-        [SerializeField] int startingFireCharges = 0;
+        [SerializeField] int startingFireCharges = 10;
         [Tooltip("Score per word burned. Burned words add no mistake.")]
         [SerializeField] int scorePerBurnedWord = 50;
 
         [Header("Slash power-up")]
         [SerializeField] string slashPowerUpName = "Slash";
         [SerializeField] SlashEffect slash;
-        [Tooltip("Slash has no coloured parchment to earn it, so it is gated by a cooldown.")]
-        [SerializeField] float slashPowerUpCooldown = 14f;
+        [Tooltip("Charges banked at the start of a run. Nothing refills Slash during one " +
+                 "— no parchment earns it the way red earns Fire — so this is the whole " +
+                 "supply for the run.")]
+        [SerializeField] int startingSlashCharges = 10;
 
         [Header("Turtle power-up")]
         [SerializeField] string turtlePowerUpName = "Turtle";
-        [Tooltip("Like Slash, nothing earns Turtle, so it is gated by a cooldown.")]
-        [SerializeField] float turtlePowerUpCooldown = 16f;
+        [Tooltip("Charges banked at the start of a run. As with Slash, nothing refills " +
+                 "Turtle during one.")]
+        [SerializeField] int startingTurtleCharges = 10;
 
         [Header("Ice power-up")]
         [SerializeField] string icePowerUpName = "Ice";
-        [SerializeField] int startingIceCharges = 0;
+        [SerializeField] int startingIceCharges = 10;
 
         [Header("Look")]
         [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
@@ -78,8 +81,8 @@ namespace PawType
         float _startCountdown;
         int _fireCharges;
         int _iceCharges;
-        float _slashCooldown;
-        float _turtleCooldown;
+        int _slashCharges;
+        int _turtleCharges;
         TMP_Text _levelLabel;
         TMP_Text _scoreLabel;
         int _score;
@@ -138,8 +141,7 @@ namespace PawType
             BuildHud();
             BuildGameOver();
 
-            SetFireCharges(startingFireCharges);
-            SetIceCharges(startingIceCharges);
+            SetAllCharges();
 
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             StartRun();
@@ -148,20 +150,6 @@ namespace PawType
         void Update()
         {
             if (_state != State.Playing) return;
-
-            if (_turtleCooldown > 0f)
-            {
-                _turtleCooldown -= Time.deltaTime;
-                if (_turtleCooldown <= 0f && keyboard != null)
-                    keyboard.SetPowerUpInteractable(turtlePowerUpName, true);
-            }
-
-            if (_slashCooldown > 0f)
-            {
-                _slashCooldown -= Time.deltaTime;
-                if (_slashCooldown <= 0f && keyboard != null)
-                    keyboard.SetPowerUpInteractable(slashPowerUpName, true);
-            }
 
             if (_startCountdown > 0f)
             {
@@ -203,16 +191,15 @@ namespace PawType
             }
             if (string.Equals(powerUp, slashPowerUpName, StringComparison.Ordinal))
             {
-                if (_slashCooldown > 0f) return;
+                if (_slashCharges <= 0) return;
 
                 // The blades swing whether or not anything was in the way. A slash that
                 // visibly does nothing still reads as the power-up firing, where silence
-                // reads as a broken button.
+                // reads as a broken button — and it spends the charge either way, so the
+                // key cannot be used as a free "is anything falling?" probe.
                 int cut = spawner.SlashAll();
                 if (slash != null) slash.Play();
-
-                _slashCooldown = slashPowerUpCooldown;
-                if (keyboard != null) keyboard.SetPowerUpInteractable(slashPowerUpName, false);
+                SetSlashCharges(_slashCharges - 1);
 
                 if (cut <= 0) return;
                 _score += cut * scorePerBurnedWord;
@@ -221,10 +208,9 @@ namespace PawType
             }
             if (string.Equals(powerUp, turtlePowerUpName, StringComparison.Ordinal))
             {
-                if (_turtleCooldown > 0f) return;
-                if (!spawner.SlowAll()) return;      // already slowed; keep the cooldown
-                _turtleCooldown = turtlePowerUpCooldown;
-                if (keyboard != null) keyboard.SetPowerUpInteractable(turtlePowerUpName, false);
+                if (_turtleCharges <= 0) return;
+                if (!spawner.SlowAll()) return;      // already slowed; keep the charge
+                SetTurtleCharges(_turtleCharges - 1);
                 return;
             }
         }
@@ -293,6 +279,30 @@ namespace PawType
             if (keyboard != null) keyboard.SetPowerUpCharges(icePowerUpName, _iceCharges);
         }
 
+        void SetSlashCharges(int n)
+        {
+            _slashCharges = Mathf.Max(0, n);
+            if (keyboard != null) keyboard.SetPowerUpCharges(slashPowerUpName, _slashCharges);
+        }
+
+        void SetTurtleCharges(int n)
+        {
+            _turtleCharges = Mathf.Max(0, n);
+            if (keyboard != null) keyboard.SetPowerUpCharges(turtlePowerUpName, _turtleCharges);
+        }
+
+        /// <summary>
+        /// Stocks all four keys. SetPowerUpCharges also drives each key's interactable
+        /// state, so this is the only place a run's keys need enabling.
+        /// </summary>
+        void SetAllCharges()
+        {
+            SetFireCharges(startingFireCharges);
+            SetIceCharges(startingIceCharges);
+            SetSlashCharges(startingSlashCharges);
+            SetTurtleCharges(startingTurtleCharges);
+        }
+
         void OnWordReachedFloor(FallingWord w)
         {
             if (_state != State.Playing || meter == null) return;
@@ -311,18 +321,10 @@ namespace PawType
         {
             if (meter != null) meter.ResetMeter();
             if (slash != null) slash.StopAll();
-            _slashCooldown = 0f;
-            _turtleCooldown = 0f;
-            if (keyboard != null)
-            {
-                keyboard.SetPowerUpInteractable(slashPowerUpName, true);
-                keyboard.SetPowerUpInteractable(turtlePowerUpName, true);
-            }
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.ResetAll();
             if (animal != null) animal.ResetFacing();
-            SetFireCharges(startingFireCharges);
-            SetIceCharges(startingIceCharges);
+            SetAllCharges();
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n0";
