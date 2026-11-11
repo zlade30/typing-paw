@@ -19,20 +19,23 @@ Shader "PawType/BurntPaper"
         _NoiseScale ("Noise Scale", Float) = 2.0
         _NoiseOffset ("Noise Offset", Vector) = (0,0,0,0)
 
-        _Burn ("Burn", Range(0,1)) = 0.3
+        _Burn ("Burn", Range(0,1)) = 0.0
         _EdgeBias ("Edge Bias", Range(0,1)) = 0.45
         _CharWidth ("Char Width", Range(0.001,0.5)) = 0.17
-        _EmberWidth ("Ember Width", Range(0.001,0.3)) = 0.09
         _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.34
         _CharColor ("Char Colour", Color) = (0.09,0.07,0.06,1)
         _ScorchColor ("Scorch Colour", Color) = (0.62,0.33,0.16,1)
         _ScorchStrength ("Scorch Strength", Range(0,1)) = 0.85
-        _EmberColor ("Ember Colour", Color) = (1.0,0.24,0.04,1)
-        _HotColor ("Hot Colour", Color) = (1.0,0.68,0.22,1)
-        _EmberStrength ("Ember Strength", Range(0,4)) = 1.35
-        _EmberFalloff ("Ember Falloff", Range(0.3,4)) = 1.4
+
+        _EmberColor ("Flame Tip Colour", Color) = (0.95,0.16,0.03,1)
+        _HotColor ("Flame Base Colour", Color) = (1.0,0.80,0.30,1)
+        _FlameRise ("Flame Rise", Range(0.02,1.5)) = 0.55
+        _FlameScale ("Flame Noise Scale", Float) = 3.0
+        _FlameStretch ("Flame Noise Stretch", Range(0.05,1)) = 0.3
+        _FlameSpeed ("Flame Speed", Float) = 0.9
+        _FlameStrength ("Flame Glow Strength", Range(0,4)) = 1.6
+        _FlameAlpha ("Flame Opacity", Range(0,1)) = 1.0
         _Flicker ("Flicker Speed", Float) = 9.0
-        _FlameScroll ("Flame Scroll", Float) = 0.55
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -76,7 +79,7 @@ Shader "PawType/BurntPaper"
         CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 2.0
+            #pragma target 3.0
 
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
@@ -113,17 +116,30 @@ Shader "PawType/BurntPaper"
             float  _Burn;
             float  _EdgeBias;
             float  _CharWidth;
-            float  _EmberWidth;
             float  _ScorchWidth;
             fixed4 _CharColor;
             fixed4 _ScorchColor;
             float  _ScorchStrength;
             fixed4 _EmberColor;
             fixed4 _HotColor;
-            float  _EmberStrength;
-            float  _EmberFalloff;
+            float  _FlameRise;
+            float  _FlameScale;
+            float  _FlameStretch;
+            float  _FlameSpeed;
+            float  _FlameStrength;
+            float  _FlameAlpha;
             float  _Flicker;
-            float  _FlameScroll;
+
+            // How far the fire has eaten at this point. Low means burnt. Sampled twice --
+            // here and a little lower down -- so a flame can tell it is sitting directly
+            // above paper that is still alight.
+            float BurnField(float2 uv)
+            {
+                float2 e = abs(uv - 0.5) * 2.0;
+                float rim = 1.0 - max(e.x, e.y);
+                float n = tex2D(_NoiseTex, uv * _NoiseScale + _NoiseOffset.xy).r;
+                return n * (1.0 - _EdgeBias) + rim * _EdgeBias;
+            }
 
             v2f vert(appdata_t v)
             {
@@ -139,61 +155,81 @@ Shader "PawType/BurntPaper"
 
             fixed4 frag(v2f IN) : SV_Target
             {
-                half4 col = (tex2D(_MainTex, IN.texcoord) + _TextureSampleAdd) * IN.color;
+                half4 tex = (tex2D(_MainTex, IN.texcoord) + _TextureSampleAdd) * IN.color;
 
-                // Where the fire has reached. Noise alone chars the middle of the sheet as
-                // readily as its rim, which is not how paper burns, so the distance to the
-                // nearest edge is mixed in and the burn eats inward.
-                // rim is 1 at the middle of the sheet and 0 at its border, so mixing it
-                // in makes the border the first thing to go and the burn eats inward.
-                float2 e = abs(IN.texcoord - 0.5) * 2.0;
-                float rim = 1.0 - max(e.x, e.y);
-                float n = tex2D(_NoiseTex, IN.texcoord * _NoiseScale + _NoiseOffset.xy).r;
-                float f = n * (1.0 - _EdgeBias) + rim * _EdgeBias;
-
-                // Mapped so 0 leaves the sheet untouched — not merely lightly charred —
-                // and 1 consumes it completely.
+                // Mapped so 0 leaves the sheet completely untouched -- no char, no flame --
+                // and 1 consumes it. The pile sits at 0 until Fire is pressed.
                 float b = lerp(-(_CharWidth + 0.05), 1.05, _Burn);
-                float d = f - b;
+                float d = BurnField(IN.texcoord) - b;
 
-                clip(d);
+                // ---- the sheet itself ----
+                float3 paper = tex.rgb;
 
-                // Three nested bands, widest first, so each one paints over the last:
-                // scorch reaches furthest into intact paper, char sits inside it, and the
-                // flame is a narrow line right on the cut.
-
-                // Scorch: a warm brown bloom staining the paper well ahead of the char,
-                // which is what stops the burn looking like a sticker laid on clean paper.
+                // Scorch: a warm stain reaching well ahead of the char, so the burn does
+                // not end abruptly against clean paper.
                 float scorch = 1.0 - saturate(d / _ScorchWidth);
                 scorch *= scorch;
-                col.rgb *= lerp(float3(1.0, 1.0, 1.0), _ScorchColor.rgb,
-                                saturate(scorch * _ScorchStrength));
+                paper *= lerp(float3(1.0, 1.0, 1.0), _ScorchColor.rgb,
+                              saturate(scorch * _ScorchStrength));
 
-                // Char: blackened paper just behind the flame.
+                // Char: blackened paper just behind the fire.
                 float charT = saturate(d / _CharWidth);
-                col.rgb = lerp(_CharColor.rgb, col.rgb, smoothstep(0.0, 1.0, charT));
+                paper = lerp(_CharColor.rgb, paper, smoothstep(0.0, 1.0, charT));
 
-                // A second, finer noise scrolling along the sheet makes the hot band
-                // breathe, so the flame licks in tongues instead of tracing the cut as an
-                // even outline.
-                float n2 = tex2D(_NoiseTex, IN.texcoord * _NoiseScale * 2.3
-                                            + _NoiseOffset.xy
-                                            + float2(0.0, -_Time.y * _FlameScroll)).r;
-                float emberW = _EmberWidth * (0.55 + 0.9 * n2);
+                float paperA = tex.a * step(0.0, d);
 
-                // Flame: deep red at its outer reach, climbing to yellow-white on the cut.
-                float heat = 1.0 - saturate(d / max(0.001, emberW));
-                heat = pow(heat, _EmberFalloff);
-                // Flicker phased by the noise, so neighbouring points pulse out of step
-                // instead of the whole rim blinking together.
-                heat *= 0.72 + 0.28 * sin(_Time.y * _Flicker + n * 37.0);
-                heat = saturate(heat);
-                float3 flame = lerp(_EmberColor.rgb, _HotColor.rgb, saturate(heat * heat * 1.1));
-                col.rgb += flame * heat * _EmberStrength;
+                // ---- flame ----
+                // Fire burns upward, so a tongue only exists above paper that is still
+                // alight. Without that test the glow haloes the cut in every direction at
+                // once and reads as a coloured outline, not as flame.
+                // Its own noise, squashed vertically so features come out as long
+                // upright wisps, and scrolling down the sheet so the tongues appear to rise.
+                float2 fuv = IN.texcoord * float2(_FlameScale, _FlameScale * _FlameStretch)
+                             + _NoiseOffset.zw;
+                fuv.y -= _Time.y * _FlameSpeed;
+                float fn = tex2D(_NoiseTex, fuv).r;
+
+                // This column's tongue height. The spread is what breaks a flat band of
+                // glow into separate licks.
+                float rise = _FlameRise * (0.35 + 1.5 * fn);
+
+                // March downward for the nearest surviving paper. Measuring the gap in UV
+                // like this is the only way to get a flame height in pixels: these sheets
+                // are about five times wider than they are tall, so the same step in UV is
+                // worth a few pixels vertically and many horizontally, and a flame sized
+                // in field units came out three pixels tall.
+                float lick = 0.0;
+                [unroll]
+                for (int k = 1; k <= 5; k++)
+                {
+                    float2 suv = IN.texcoord - float2(0.0, rise * (k / 5.0));
+                    float sd = BurnField(suv) - b;
+                    lick = max(lick, sd > 0.0 ? 1.0 - (k - 0.5) / 5.0 : 0.0);
+                }
+
+                float flame = lick * step(d, 0.0);        // only where the sheet is gone
+                flame *= 0.78 + 0.22 * sin(_Time.y * _Flicker + fn * 31.0);
+                flame = saturate(flame);
+
+                // Hot and yellow at the base, falling to deep red at the tip.
+                float3 flameRgb = lerp(_EmberColor.rgb, _HotColor.rgb,
+                                       saturate(flame * flame * 1.4));
+                float flameA = saturate(flame * _FlameAlpha);
+
+                // ---- composite ----
+                // Where the sheet has burnt away the pixel is flame; where it survives the
+                // flame lights it instead of replacing it.
+                float3 rgb = lerp(flameRgb, paper, paperA);
+                rgb += flameRgb * flame * _FlameStrength * paperA;
+                float a = max(paperA, flameA);
+
+                half4 col = half4(rgb, a);
 
                 #ifdef UNITY_UI_CLIP_RECT
                 col.a *= UnityGet2DClipping(IN.worldPosition.xy, _ClipRect);
                 #endif
+
+                clip(col.a - 0.003);
 
                 #ifdef UNITY_UI_ALPHACLIP
                 clip(col.a - 0.001);

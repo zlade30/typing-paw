@@ -27,22 +27,17 @@ namespace PawType
         [SerializeField] float paperJitterAngle = 2.5f;
 
         [Header("Burn")]
-        [Tooltip("Chars the stacked sheets with the BurntPaper shader. Off leaves plain paper.")]
+        [Tooltip("Gives the sheets the BurntPaper shader so Fire can set them alight. " +
+                 "The pile sits unburnt until then; off leaves plain paper with no burn " +
+                 "at all.")]
         [SerializeField] bool burntPaper = true;
-        [Tooltip("How far the burn has eaten into the bottom sheet — it has been on the " +
-                 "pile longest, so it is the most charred.")]
-        [SerializeField, Range(0f, 1f)] float burnBottom = 0.42f;
-        [Tooltip("How far it has eaten into the newest sheet on top.")]
-        [SerializeField, Range(0f, 1f)] float burnTop = 0.16f;
-        [Tooltip("Spread either side of that ramp, so the pile is not a clean gradient.")]
-        [SerializeField] float burnJitter = 0.06f;
         [Tooltip("How many times the noise repeats across a sheet. Higher is a finer, " +
                  "lacier burn edge.")]
         [SerializeField] float burnNoiseScale = 2.2f;
         [Tooltip("Seconds for one sheet to go from its resting char to nothing when Fire " +
                  "takes the pile.")]
         [SerializeField] float burnAwayDuration = 0.55f;
-        [Tooltip("Delay between sheets as the fire climbs the pile, bottom first.")]
+        [Tooltip("Delay between sheets as the fire eats down the pile, newest sheet first.")]
         [SerializeField] float burnAwayStagger = 0.045f;
 
         [Header("Look")]
@@ -62,7 +57,6 @@ namespace PawType
         TMP_Text _readout;
         RectTransform[] _papers;
         Material[] _paperMaterials;
-        float[] _burnRest;          // the char each sheet sits at when nothing is happening
         bool _burningAway;
         float _burnAwayTime;
         int _burnAwayCount;
@@ -139,13 +133,14 @@ namespace PawType
             {
                 var mat = _paperMaterials[i];
                 if (mat == null) continue;
-                // Staggered from the bottom, so the fire climbs the pile rather than
-                // every sheet dissolving at once.
-                float t = (_burnAwayTime - i * burnAwayStagger)
+                // Top sheet first, working down. Burning upward from the bottom leaves
+                // the untouched top of the pile hanging in mid-air; going the other way
+                // the pile simply shrinks, which is what a stack burning down looks like.
+                float t = (_burnAwayTime - (_burnAwayCount - 1 - i) * burnAwayStagger)
                           / Mathf.Max(0.01f, burnAwayDuration);
                 if (t < 1f) left++;
                 if (t < 0f) continue;
-                mat.SetFloat("_Burn", Mathf.Lerp(_burnRest[i], 1f, Mathf.Clamp01(t)));
+                mat.SetFloat("_Burn", Mathf.Clamp01(t));
             }
 
             // Tick the readout down with the sheets, so the number matches the pile.
@@ -162,12 +157,12 @@ namespace PawType
             Apply();
         }
 
-        /// <summary>Puts every sheet back to its resting char, ready to be stacked again.</summary>
+        /// <summary>Puts every sheet back to unburnt, ready to be stacked again.</summary>
         void RestoreBurn()
         {
             if (_paperMaterials == null) return;
             for (int i = 0; i < _paperMaterials.Length; i++)
-                if (_paperMaterials[i] != null) _paperMaterials[i].SetFloat("_Burn", _burnRest[i]);
+                if (_paperMaterials[i] != null) _paperMaterials[i].SetFloat("_Burn", 0f);
         }
 
         void CancelBurnAway()
@@ -216,7 +211,6 @@ namespace PawType
         {
             _papers = new RectTransform[Mathf.Max(1, paperCount)];
             _paperMaterials = new Material[_papers.Length];
-            _burnRest = new float[_papers.Length];
 
             // Resolved once. Shader.Find returns null in a player if the shader is not in
             // Always Included Shaders, so a miss falls back to plain paper rather than
@@ -263,16 +257,13 @@ namespace PawType
                     mat.SetTexture("_NoiseTex", burnNoise);
                     mat.SetFloat("_NoiseScale", burnNoiseScale);
 
-                    // The bottom of the pile has been smouldering longest, so the char
-                    // fades out towards the sheet that landed most recently.
-                    float u = _papers.Length > 1 ? i / (float)(_papers.Length - 1) : 0f;
-                    float amt = Mathf.Lerp(burnBottom, burnTop, u)
-                                + (UiFactory.Hash01(i, 23) - 0.5f) * 2f * burnJitter;
-                    _burnRest[i] = Mathf.Clamp01(amt);
-                    mat.SetFloat("_Burn", _burnRest[i]);
-                    // A different patch of noise each, so no two sheets char identically.
-                    mat.SetVector("_NoiseOffset",
-                        new Vector4(UiFactory.Hash01(i, 41), UiFactory.Hash01(i, 59), 0f, 0f));
+                    // Unburnt. Nothing scorches the pile on its own — only Fire does.
+                    mat.SetFloat("_Burn", 0f);
+                    // xy picks this sheet's patch of burn noise and zw its flame noise, so
+                    // no two sheets char or lick identically.
+                    mat.SetVector("_NoiseOffset", new Vector4(
+                        UiFactory.Hash01(i, 41), UiFactory.Hash01(i, 59),
+                        UiFactory.Hash01(i, 71), UiFactory.Hash01(i, 83)));
 
                     img.material = mat;
                     _paperMaterials[i] = mat;
