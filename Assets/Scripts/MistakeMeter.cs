@@ -39,6 +39,11 @@ namespace PawType
         [Tooltip("How many times the noise repeats across a sheet. Higher is a finer, " +
                  "lacier burn edge.")]
         [SerializeField] float burnNoiseScale = 2.2f;
+        [Tooltip("Seconds for one sheet to go from its resting char to nothing when Fire " +
+                 "takes the pile.")]
+        [SerializeField] float burnAwayDuration = 0.55f;
+        [Tooltip("Delay between sheets as the fire climbs the pile, bottom first.")]
+        [SerializeField] float burnAwayStagger = 0.045f;
 
         [Header("Look")]
         [SerializeField] string titleText = "LIMIT";
@@ -57,9 +62,14 @@ namespace PawType
         TMP_Text _readout;
         RectTransform[] _papers;
         Material[] _paperMaterials;
+        float[] _burnRest;          // the char each sheet sits at when nothing is happening
+        bool _burningAway;
+        float _burnAwayTime;
+        int _burnAwayCount;
 
         public float Value { get { return _value; } }
         public bool IsFull { get { return _value >= 1f - 1e-4f; } }
+        public bool IsBurningAway { get { return _burningAway; } }
 
         public void Build()
         {
@@ -94,14 +104,91 @@ namespace PawType
             Apply();
         }
 
+        /// <summary>
+        /// Fire: the pile burns off bottom-up and the meter lands on zero. Returns false
+        /// when there was nothing to burn, so the caller can decide whether that still
+        /// costs a charge.
+        /// </summary>
+        public bool BurnAway()
+        {
+            if (_burningAway || _papers == null) return false;
+            int shown = Mathf.Clamp(Mathf.CeilToInt(_value * _papers.Length), 0, _papers.Length);
+            if (shown <= 0) return false;
+
+            // Without the shader there is no burn to animate. Clearing the pile outright
+            // beats leaving it standing while the power-up appears to do nothing.
+            if (_paperMaterials == null || _paperMaterials[0] == null)
+            {
+                ResetMeter();
+                return true;
+            }
+
+            _burnAwayCount = shown;
+            _burnAwayTime = 0f;
+            _burningAway = true;
+            return true;
+        }
+
+        void Update()
+        {
+            if (!_burningAway) return;
+            _burnAwayTime += Time.deltaTime;
+
+            int left = 0;
+            for (int i = 0; i < _burnAwayCount; i++)
+            {
+                var mat = _paperMaterials[i];
+                if (mat == null) continue;
+                // Staggered from the bottom, so the fire climbs the pile rather than
+                // every sheet dissolving at once.
+                float t = (_burnAwayTime - i * burnAwayStagger)
+                          / Mathf.Max(0.01f, burnAwayDuration);
+                if (t < 1f) left++;
+                if (t < 0f) continue;
+                mat.SetFloat("_Burn", Mathf.Lerp(_burnRest[i], 1f, Mathf.Clamp01(t)));
+            }
+
+            // Tick the readout down with the sheets, so the number matches the pile.
+            if (_readout != null)
+                _readout.text = Mathf.RoundToInt(left / (float)_papers.Length * 100f) + "%";
+
+            if (left > 0) return;
+
+            RestoreBurn();
+            _burningAway = false;
+            // Subtract what burned rather than zeroing, so a word that landed mid-burn
+            // still counts against the player.
+            _value = Mathf.Clamp01(_value - _burnAwayCount / (float)_papers.Length);
+            Apply();
+        }
+
+        /// <summary>Puts every sheet back to its resting char, ready to be stacked again.</summary>
+        void RestoreBurn()
+        {
+            if (_paperMaterials == null) return;
+            for (int i = 0; i < _paperMaterials.Length; i++)
+                if (_paperMaterials[i] != null) _paperMaterials[i].SetFloat("_Burn", _burnRest[i]);
+        }
+
+        void CancelBurnAway()
+        {
+            if (!_burningAway) return;
+            _burningAway = false;
+            RestoreBurn();
+        }
+
         public void Add(float amount)
         {
             _value = Mathf.Clamp01(_value + amount);
+            // Mid-burn, re-stacking sheets would fight the animation, so the display waits.
+            // The value itself is still live, so IsFull keeps ending the run on time.
+            if (_burningAway) return;
             Apply();
         }
 
         public void ResetMeter()
         {
+            CancelBurnAway();
             _value = 0f;
             Apply();
         }
@@ -113,6 +200,7 @@ namespace PawType
         /// </summary>
         public List<Vector3> SweepAway()
         {
+            CancelBurnAway();
             var positions = new List<Vector3>();
             if (_papers != null)
             {
@@ -128,6 +216,7 @@ namespace PawType
         {
             _papers = new RectTransform[Mathf.Max(1, paperCount)];
             _paperMaterials = new Material[_papers.Length];
+            _burnRest = new float[_papers.Length];
 
             // Resolved once. Shader.Find returns null in a player if the shader is not in
             // Always Included Shaders, so a miss falls back to plain paper rather than
@@ -179,7 +268,8 @@ namespace PawType
                     float u = _papers.Length > 1 ? i / (float)(_papers.Length - 1) : 0f;
                     float amt = Mathf.Lerp(burnBottom, burnTop, u)
                                 + (UiFactory.Hash01(i, 23) - 0.5f) * 2f * burnJitter;
-                    mat.SetFloat("_Burn", Mathf.Clamp01(amt));
+                    _burnRest[i] = Mathf.Clamp01(amt);
+                    mat.SetFloat("_Burn", _burnRest[i]);
                     // A different patch of noise each, so no two sheets char identically.
                     mat.SetVector("_NoiseOffset",
                         new Vector4(UiFactory.Hash01(i, 41), UiFactory.Hash01(i, 59), 0f, 0f));

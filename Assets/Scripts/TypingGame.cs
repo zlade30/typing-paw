@@ -180,6 +180,9 @@ namespace PawType
             {
                 if (_fireCharges <= 0) return;
                 int burned = spawner.IgniteAll();
+                // Fire also takes the mistake pile: it burns off bottom-up and the meter
+                // lands back at zero when the last sheet goes.
+                if (meter != null) meter.BurnAway();
 
                 // Spend the charge even on an empty board, so the key cannot be used as a
                 // free "is anything falling?" probe.
