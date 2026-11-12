@@ -19,8 +19,26 @@ namespace PawType
         [SerializeField] Sprite paperSprite;
         [Tooltip("Sheets in a full pile. One per life, so this is the life count.")]
         [SerializeField] int paperCount = 10;
-        [Tooltip("Sheet width relative to the track, so the pile spills over its edges a little.")]
-        [SerializeField] float paperWidthScale = 1.3f;
+        [Tooltip("Fine-tune on the width the sign's posts allow. 1 means exactly the gap.")]
+        [SerializeField] float paperWidthScale = 1f;
+        [Tooltip("Gap between sheets as a share of a sheet's own height. Below 1 they " +
+                 "overlap, which is what makes it read as a stack rather than a ladder.")]
+        [SerializeField, Range(0.3f, 1.2f)] float sheetSpacing = 0.8f;
+
+        [Header("Limit sign")]
+        [Tooltip("The gate the pile must not reach. Left empty, the old title pill is used.")]
+        [SerializeField] Sprite limitSprite;
+        [Tooltip("Sign width relative to the meter column.")]
+        [SerializeField] float signWidthScale = 1.9f;
+        [Tooltip("Clear span between the sign's posts, as a share of its width. Measured " +
+                 "off the artwork: the sheets are cut to exactly this, so they pass " +
+                 "between the posts rather than through them.")]
+        [SerializeField, Range(0.1f, 1f)] float signPostGap = 0.484f;
+        [Tooltip("Where the board's underside sits in the sprite, from its top. The pile's " +
+                 "full height is lined up with this, so a full pile meets the board.")]
+        [SerializeField, Range(0.1f, 0.95f)] float signUnderside = 0.534f;
+        [Tooltip("Nudge the sign up or down once you can see it.")]
+        [SerializeField] float signLift;
         [Tooltip("Sideways wobble per sheet, in units, so the pile is not a perfect column.")]
         [SerializeField] float paperJitterX = 5f;
         [Tooltip("Tilt per sheet, in degrees.")]
@@ -53,6 +71,7 @@ namespace PawType
 
         float _value;
         int _maxLives = 10;
+        float _signW, _signH, _pileH;
         TMP_Text _readout;
         RectTransform[] _papers;
         Material[] _paperMaterials;
@@ -75,15 +94,22 @@ namespace PawType
             if (fill != null) fill.gameObject.SetActive(false);
             BuildPapers(rt);
 
-            // Title pill sits above the track.
-            var title = UiFactory.Panel(rt, "Title", titleBgColor, panelSprite);
-            var trt = (RectTransform)title.transform;
-            trt.anchorMin = new Vector2(0f, 1f);
-            trt.anchorMax = new Vector2(1f, 1f);
-            trt.pivot = new Vector2(0.5f, 0f);
-            trt.sizeDelta = new Vector2(60f, 58f);
-            trt.anchoredPosition = new Vector2(0f, 10f);
-            UiFactory.Label(trt, "Label", titleText, titleFontSize, titleTextColor);
+            if (limitSprite != null)
+            {
+                // The sign says LIMIT itself, so the lettered pill would only repeat it.
+                BuildSign(rt);
+            }
+            else
+            {
+                var title = UiFactory.Panel(rt, "Title", titleBgColor, panelSprite);
+                var trt = (RectTransform)title.transform;
+                trt.anchorMin = new Vector2(0f, 1f);
+                trt.anchorMax = new Vector2(1f, 1f);
+                trt.pivot = new Vector2(0.5f, 0f);
+                trt.sizeDelta = new Vector2(60f, 58f);
+                trt.anchoredPosition = new Vector2(0f, 10f);
+                UiFactory.Label(trt, "Label", titleText, titleFontSize, titleTextColor);
+            }
 
             // Percentage readout below the track.
             var readRt = UiFactory.Rect(rt, "Readout");
@@ -240,14 +266,29 @@ namespace PawType
                                  "will render unburnt. Add it to Always Included Shaders.");
 
             float trackW = track.rect.width;
-            float trackH = track.rect.height;
-            float w = trackW * paperWidthScale;
+
+            // The sheets are sized from the sign, not from the column: the gate decides
+            // how wide a sheet may be, and the column is then sized to the pile. Doing it
+            // the other way round left the stack too wide to pass between the posts.
+            _signW = trackW * signWidthScale;
+            _signH = _signW * SignAspect();
+            float w = _signW * signPostGap * paperWidthScale;
+
             // Height follows the sprite's own proportions, so a sheet never looks squashed.
             float aspect = (paperSprite != null && paperSprite.rect.width > 0f)
                 ? paperSprite.rect.height / paperSprite.rect.width
                 : 0.218f;
             float h = w * aspect;
-            float step = trackH / _papers.Length;
+            float step = h * Mathf.Max(0.05f, sheetSpacing);
+            _pileH = step * _papers.Length;
+
+            // The column follows the stack. Sized from the track's own height instead, ten
+            // narrow sheets would sit far apart up a mostly empty panel.
+            track.anchorMin = new Vector2(0.5f, 0f);
+            track.anchorMax = new Vector2(0.5f, 0f);
+            track.pivot = new Vector2(0.5f, 0f);
+            track.sizeDelta = new Vector2(trackW, _pileH);
+            track.anchoredPosition = Vector2.zero;
 
             for (int i = 0; i < _papers.Length; i++)
             {
@@ -297,6 +338,36 @@ namespace PawType
             if (_paperMaterials == null) return;
             for (int i = 0; i < _paperMaterials.Length; i++)
                 if (_paperMaterials[i] != null) Destroy(_paperMaterials[i]);
+        }
+
+        float SignAspect()
+        {
+            return (limitSprite != null && limitSprite.rect.width > 0f)
+                ? limitSprite.rect.height / limitSprite.rect.width
+                : 0.886f;
+        }
+
+        /// <summary>
+        /// The gate, placed so its board's underside lands exactly on a full pile — that
+        /// is what makes it a threshold rather than a decoration. Built after the sheets
+        /// so it draws over them, and the posts flank the top of the stack.
+        /// </summary>
+        void BuildSign(RectTransform track)
+        {
+            var img = UiFactory.Panel(track, "LimitSign", Color.white, limitSprite);
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+
+            var srt = (RectTransform)img.transform;
+            srt.anchorMin = new Vector2(0.5f, 0f);
+            srt.anchorMax = new Vector2(0.5f, 0f);
+            srt.pivot = new Vector2(0.5f, 0f);
+            srt.sizeDelta = new Vector2(_signW, _signH);
+            // Board underside is signUnderside down from the sprite's top, so it is
+            // (1 - signUnderside) up from its bottom.
+            srt.anchoredPosition = new Vector2(
+                0f, _pileH - _signH * (1f - signUnderside) + signLift);
         }
 
         void Apply()
