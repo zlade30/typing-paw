@@ -29,14 +29,13 @@ namespace PawType
         [Tooltip("The gate the pile must not reach. Left empty, the old title pill is used.")]
         [SerializeField] Sprite limitSprite;
         [Tooltip("Sign width relative to the meter column.")]
-        [SerializeField] float signWidthScale = 1.9f;
-        [Tooltip("Clear span between the sign's posts, as a share of its width. Measured " +
-                 "off the artwork: the sheets are cut to exactly this, so they pass " +
-                 "between the posts rather than through them.")]
-        [SerializeField, Range(0.1f, 1f)] float signPostGap = 0.484f;
+        [SerializeField] float signWidthScale = 1.27f;
+        [Tooltip("How wide a sheet may be, as a share of the sign's width. Measured off " +
+                 "the artwork so the sign's board overhangs the stack it caps.")]
+        [SerializeField, Range(0.1f, 1f)] float signSheetSpan = 0.72f;
         [Tooltip("Where the board's underside sits in the sprite, from its top. The pile's " +
                  "full height is lined up with this, so a full pile meets the board.")]
-        [SerializeField, Range(0.1f, 0.95f)] float signUnderside = 0.534f;
+        [SerializeField, Range(0.1f, 0.95f)] float signUnderside = 0.825f;
         [Tooltip("Nudge the sign up or down once you can see it.")]
         [SerializeField] float signLift;
         [Tooltip("Sideways wobble per sheet, in units, so the pile is not a perfect column.")]
@@ -267,12 +266,12 @@ namespace PawType
 
             float trackW = track.rect.width;
 
-            // The sheets are sized from the sign, not from the column: the gate decides
+            // The sheets are sized from the sign, not from the column: the sign decides
             // how wide a sheet may be, and the column is then sized to the pile. Doing it
-            // the other way round left the stack too wide to pass between the posts.
+            // the other way round left the stack wider than the thing capping it.
             _signW = trackW * signWidthScale;
             _signH = _signW * SignAspect();
-            float w = _signW * signPostGap * paperWidthScale;
+            float w = _signW * signSheetSpan * paperWidthScale;
 
             // Height follows the sprite's own proportions, so a sheet never looks squashed.
             float aspect = (paperSprite != null && paperSprite.rect.width > 0f)
@@ -344,7 +343,7 @@ namespace PawType
         {
             return (limitSprite != null && limitSprite.rect.width > 0f)
                 ? limitSprite.rect.height / limitSprite.rect.width
-                : 0.886f;
+                : 1.257f;
         }
 
         /// <summary>
@@ -365,7 +364,9 @@ namespace PawType
             srt.pivot = new Vector2(0.5f, 0f);
             srt.sizeDelta = new Vector2(_signW, _signH);
             // Board underside is signUnderside down from the sprite's top, so it is
-            // (1 - signUnderside) up from its bottom.
+            // (1 - signUnderside) up from its bottom. Whatever hangs below it — legs, a
+            // stalk — then overlaps the top of the stack, which is what makes the sign
+            // look like it is standing on the pile rather than floating over it.
             srt.anchoredPosition = new Vector2(
                 0f, _pileH - _signH * (1f - signUnderside) + signLift);
         }

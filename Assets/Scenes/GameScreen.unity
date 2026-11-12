@@ -1511,9 +1511,9 @@ MonoBehaviour:
   paperWidthScale: 1
   sheetSpacing: 0.8
   limitSprite: {fileID: 21300000, guid: d103f873486948ec9bf4ae3ca5caa88a, type: 3}
-  signWidthScale: 1.9
-  signPostGap: 0.484
-  signUnderside: 0.534
+  signWidthScale: 1.27
+  signSheetSpan: 0.72
+  signUnderside: 0.825
   signLift: 0
   paperJitterX: 5
   paperJitterAngle: 2.5
