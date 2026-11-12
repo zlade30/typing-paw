@@ -24,10 +24,10 @@ Shader "PawType/BurntPaper"
         _Burn ("Burn", Range(0,1)) = 0.0
         _EdgeBias ("Front Sharpness", Range(0,1)) = 0.62
         _CharWidth ("Char Width", Range(0.001,0.5)) = 0.05
-        _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.11
+        _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.07
         _CharColor ("Char Colour", Color) = (0.09,0.07,0.06,1)
         _ScorchColor ("Scorch Colour", Color) = (0.62,0.33,0.16,1)
-        _ScorchStrength ("Scorch Strength", Range(0,1)) = 0.85
+        _ScorchStrength ("Scorch Strength", Range(0,1)) = 0.5
 
         _EmberColor ("Flame Tip Colour", Color) = (0.70,0.07,0.03,1)
         _HotColor ("Flame Base Colour", Color) = (0.97,0.22,0.08,1)
