@@ -23,7 +23,11 @@ namespace PawType
         [SerializeField] float paperWidthScale = 1f;
         [Tooltip("Gap between sheets as a share of a sheet's own height. Below 1 they " +
                  "overlap, which is what makes it read as a stack rather than a ladder.")]
-        [SerializeField, Range(0.3f, 1.2f)] float sheetSpacing = 0.8f;
+        [SerializeField, Range(0.3f, 1.2f)] float sheetSpacing = 0.85f;
+        [Tooltip("Stretches each sheet vertically. The sheets are cut to the sign's width, " +
+                 "so this is the only way to a taller pile that does not open gaps between " +
+                 "them — it reads as thicker paper rather than as floating sheets.")]
+        [SerializeField, Range(0.5f, 3f)] float sheetHeightScale = 1.6f;
 
         [Header("Limit sign")]
         [Tooltip("The gate the pile must not reach. Left empty, the old title pill is used.")]
@@ -277,7 +281,7 @@ namespace PawType
             float aspect = (paperSprite != null && paperSprite.rect.width > 0f)
                 ? paperSprite.rect.height / paperSprite.rect.width
                 : 0.218f;
-            float h = w * aspect;
+            float h = w * aspect * Mathf.Max(0.05f, sheetHeightScale);
             float step = h * Mathf.Max(0.05f, sheetSpacing);
             _pileH = step * _papers.Length;
 
@@ -293,7 +297,11 @@ namespace PawType
             {
                 var img = UiFactory.Panel(track, "Paper" + i, Color.white, paperSprite);
                 img.type = Image.Type.Simple;
-                img.preserveAspect = true;
+                // Off deliberately. The rect is already computed from the sprite's own
+                // aspect, so this was a no-op — but left on it would letterbox the sheet
+                // inside the taller rect instead of stretching it, and sheetHeightScale
+                // would silently do nothing at all.
+                img.preserveAspect = false;
                 var prt = (RectTransform)img.transform;
                 prt.anchorMin = new Vector2(0.5f, 0f);
                 prt.anchorMax = new Vector2(0.5f, 0f);
