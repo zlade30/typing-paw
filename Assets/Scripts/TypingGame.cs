@@ -292,6 +292,8 @@ namespace PawType
             if (string.Equals(powerUp, icePowerUpName, StringComparison.Ordinal))
             {
                 if (_iceCharges <= 0) return;
+                // Also free, for the same reason as Slash: freezing stops the danger
+                // line advancing without costing a life or the combo.
                 if (!spawner.FreezeAll()) return;   // already frozen; keep the charge
                 SetIceCharges(_iceCharges - 1);
                 return;
@@ -305,6 +307,11 @@ namespace PawType
                 // reads as a broken button — and it spends the charge either way, so the
                 // key cannot be used as a free "is anything falling?" probe.
                 _cuts.Clear();
+                // Deliberately free: a slash costs no life and does not break the combo,
+                // even though it clears the priority word without it being typed. The
+                // spec assumed power-ups were absent from Text Mode and so says nothing
+                // about them; this was decided, not overlooked. Charging for it is a
+                // balance change, not a bug fix.
                 int cut = spawner.SlashAll(_cuts);
                 if (slash != null) slash.Play(_cuts);
                 SetSlashCharges(_slashCharges - 1);
