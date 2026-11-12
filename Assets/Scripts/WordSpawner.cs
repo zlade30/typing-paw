@@ -62,6 +62,23 @@ namespace PawType
         [Tooltip("Chance a spawning word is blue, then red. The rest are normal.")]
         [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.18f;
         [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.18f;
+        [Header("Lighting")]
+        [Tooltip("Soft dark shape behind the parchment. The background is the same warm " +
+                 "cream the parchment is, so this is what gives a falling word an edge.")]
+        [SerializeField] Color wordShadowColor = new Color(0.22f, 0.14f, 0.09f, 0.30f);
+        [Tooltip("How far the shadow stands proud of the parchment's outline. Keep it " +
+                 "small — the drop is what reads as a shadow, and an even outset all " +
+                 "round reads as a dark border instead.")]
+        [SerializeField] float wordShadowPadding = 3f;
+        [Tooltip("How far it sits below, which is what makes the parchment look lifted.")]
+        [SerializeField] float wordShadowDrop = 11f;
+        [Tooltip("Warm halo behind the parchment, so it reads as lit rather than flat.")]
+        [SerializeField] Color wordGlowColor = new Color(1f, 0.97f, 0.84f, 0.55f);
+        [SerializeField] float wordGlowPadding = 7f;
+        [Tooltip("How much the halo breathes. 0 holds it steady.")]
+        [SerializeField, Range(0f, 0.6f)] float wordGlowPulse = 0.16f;
+        [SerializeField] float wordGlowPulseRate = 0.65f;
+
         [Tooltip("Text on a plain parchment.")]
         [SerializeField] Color wordTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [Tooltip("Text on a blue parchment — the ones that bank a freeze.")]
@@ -268,18 +285,26 @@ namespace PawType
 
         FallingWord CreatePill(int index)
         {
-            var img = UiFactory.Panel(_area, "Word" + index, wordColor, wordSprite);
-            var rt = (RectTransform)img.transform;
+            // The pill is a bare container now, not the parchment itself. The shadow and
+            // the halo have to draw behind the parchment, and a child always draws in
+            // front of its parent's own graphic — so the parchment became a child too.
+            var rt = UiFactory.Rect(_area, "Word" + index);
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(200f, wordHeight);
 
-            // No generated outline here: the scroll artwork brings its own edge, and a plum
-            // ring over it would read as a box around a scroll. Border stays null, which the
-            // burn animation already tolerates.
             var fw = rt.gameObject.AddComponent<FallingWord>();
             fw.Rect = rt;
+
+            // Halo first, shadow over it: light above and shadow below is the order they
+            // fall in, and it keeps the shadow from being washed out by the halo.
+            fw.Glow = Backing(rt, "Glow", wordGlowColor, 0f);
+            fw.Shadow = Backing(rt, "Shadow", wordShadowColor, -wordShadowDrop);
+
+            // No generated outline here: the scroll artwork brings its own edge, and a plum
+            // ring over it would read as a box around a scroll. Border stays null.
+            var img = UiFactory.Panel(rt, "Art", wordColor, wordSprite);
             fw.Background = img;
 
             if (_frostShader != null)
@@ -308,6 +333,43 @@ namespace PawType
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
 
             return fw;
+        }
+
+        /// <summary>
+        /// A tinted copy of the parchment sitting behind it, scaled out a little and
+        /// optionally dropped. It is the parchment's own sprite on purpose: a soft
+        /// rectangle behind a scroll reads as a box drawn round the word, which is the
+        /// thing the scroll replaced. Following the silhouette, it reads as light and
+        /// shadow instead.
+        /// </summary>
+        Image Backing(RectTransform parent, string name, Color color, float drop)
+        {
+            var img = UiFactory.Panel(parent, name, color, wordSprite);
+            img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+            var rt = (RectTransform)img.transform;   // stretched to the pill by Rect()
+            rt.anchoredPosition = new Vector2(0f, drop);
+            return img;
+        }
+
+        /// <summary>
+        /// Scales the backings so each stands a fixed number of units proud of the
+        /// parchment all the way round. Scale rather than a padded rect, because a 9-slice
+        /// grows only in the middle — the rolled ends would stay put and the outset would
+        /// show along the top and bottom but not the sides.
+        /// </summary>
+        void LayoutBacking(FallingWord w)
+        {
+            Vector2 size = w.Rect.sizeDelta;
+            if (size.x <= 1f || size.y <= 1f) return;
+            if (w.Shadow != null)
+                ((RectTransform)w.Shadow.transform).localScale = new Vector3(
+                    (size.x + wordShadowPadding * 2f) / size.x,
+                    (size.y + wordShadowPadding * 2f) / size.y, 1f);
+            if (w.Glow != null)
+                ((RectTransform)w.Glow.transform).localScale = new Vector3(
+                    (size.x + wordGlowPadding * 2f) / size.x,
+                    (size.y + wordGlowPadding * 2f) / size.y, 1f);
         }
 
         /// <summary>Called by TypingGame when a run starts or restarts.</summary>
@@ -370,6 +432,11 @@ namespace PawType
                                 / Mathf.Max(0.01f, freezeSpreadSeconds))
                 : 0f;
 
+            // The halo breathes on one shared phase: separate phases would read as the
+            // words flickering at each other rather than as a light.
+            float glowPulse = 1f + Mathf.Sin(Time.time * wordGlowPulseRate * Mathf.PI * 2f)
+                                   * wordGlowPulse;
+
             // One pulse value for the whole board, so the words breathe together rather
             // than each flickering on its own phase.
             float pulse = slowed
@@ -385,6 +452,13 @@ namespace PawType
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var w = _active[i];
+
+                if (w.Glow != null)
+                {
+                    var gc = wordGlowColor;
+                    gc.a = Mathf.Clamp01(wordGlowColor.a * glowPulse);
+                    w.Glow.color = gc;
+                }
 
                 if (w.Collecting)
                 {
@@ -456,6 +530,10 @@ namespace PawType
             // All three share the same dimensions and 9-slice border, so swapping the
             // sprite does not disturb the stretching.
             w.Background.sprite = SpriteFor(w.Variant);
+            // The backings take the same sprite, so a coloured parchment's light and
+            // shadow follow its outline too.
+            if (w.Shadow != null) w.Shadow.sprite = w.Background.sprite;
+            if (w.Glow != null) w.Glow.sprite = w.Background.sprite;
 
             float areaW = _area.rect.width;
             float halfW = w.Rect.sizeDelta.x * 0.5f;
@@ -464,6 +542,7 @@ namespace PawType
             float x = max <= min ? areaW * 0.5f : UnityEngine.Random.Range(min, max);
 
             ApplyLabel(w);
+            LayoutBacking(w);
 
             w.Rect.anchoredPosition = new Vector2(x, wordHeight * 0.5f);
             w.gameObject.SetActive(true);
@@ -828,6 +907,18 @@ namespace PawType
             w.Rect.localScale = Vector3.one;
             w.Background.enabled = true;
             w.Background.color = wordColor;
+            if (w.Shadow != null)
+            {
+                w.Shadow.enabled = true;
+                w.Shadow.color = wordShadowColor;
+                w.Shadow.sprite = wordSprite;
+            }
+            if (w.Glow != null)
+            {
+                w.Glow.enabled = true;
+                w.Glow.color = wordGlowColor;
+                w.Glow.sprite = wordSprite;
+            }
             w.Background.sprite = wordSprite;
             w.Variant = WordVariant.Normal;
             w.Label.color = wordTextColor;
