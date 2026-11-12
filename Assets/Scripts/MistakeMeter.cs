@@ -207,6 +207,8 @@ namespace PawType
                 mat.SetFloat("_NoiseScale", burnNoiseScale);
                 mat.SetFloat("_Burn", 0f);
                 mat.SetVector("_NoiseOffset", new Vector4(0.37f, 0.61f, 0.13f, 0.79f));
+                // A starting value only. The stack's height changes with every life, so
+                // RemapSections owns this from here on.
                 mat.SetVector("_PileMap", new Vector4(1f, h / _pileH, 0f, y / _pileH));
                 img.material = mat;
                 _mats[matIndex] = mat;
@@ -331,6 +333,36 @@ namespace PawType
         }
 
         /// <summary>
+        /// Tells each visible band where it sits in the stack as the stack stands now,
+        /// not as a full one would.
+        ///
+        /// Two things go wrong without this, and both only below a full pile — which is
+        /// exactly when Fire gets used. The top sheet moves as the stack grows but its
+        /// map was fixed at build to a full pile's top, so the fire reached it at the
+        /// wrong moment relative to the bands under it. And every map divided by the full
+        /// height, so a short stack occupied only the bottom of the burn field and the
+        /// front spent most of the animation sweeping empty space above it — at one life
+        /// lost, 63% of the burn did nothing at all.
+        /// </summary>
+        void RemapSections(int n)
+        {
+            if (_mats == null) return;
+            float curH = _botH + n * _midH + _topH;
+            if (curH <= 0.01f) return;
+
+            MapSection(0, _botH, 0f, curH);
+            for (int i = 0; i < n && i < _mids.Length; i++)
+                MapSection(1 + i, _midH, _botH + i * _midH, curH);
+            MapSection(_mats.Length - 1, _topH, _botH + n * _midH, curH);
+        }
+
+        void MapSection(int index, float h, float y, float total)
+        {
+            if (index < 0 || index >= _mats.Length || _mats[index] == null) return;
+            _mats[index].SetVector("_PileMap", new Vector4(1f, h / total, 0f, y / total));
+        }
+
+        /// <summary>
         /// One value across every band. Each already knows where it sits in the pile, so
         /// the shader's own top-down sweep carries the fire down the whole stack.
         /// </summary>
@@ -369,6 +401,8 @@ namespace PawType
                     ((RectTransform)_top.transform).anchoredPosition =
                         new Vector2(0f, _botH + n * _midH);
                 }
+
+                if (any) RemapSections(n);
             }
 
             if (_readout != null)
