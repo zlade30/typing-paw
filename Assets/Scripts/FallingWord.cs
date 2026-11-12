@@ -34,6 +34,28 @@ namespace PawType
         public WordVariant Variant;
 
         /// <summary>
+        /// Order of arrival. The confirmed priority rule is oldest-first, and once words
+        /// fall at different speeds a fast one overtakes a slow one — so "oldest" has to
+        /// be recorded at spawn, not inferred from how far down the screen it is.
+        /// </summary>
+        public int SpawnSeq;
+
+        /// <summary>
+        /// This word's own time to cross the play area, fixed at spawn and never touched
+        /// again: the spec requires a word keep its speed until it is cleared or missed.
+        /// </summary>
+        public float FallSeconds;
+
+        /// <summary>Which tier that duration came from. Carried for tuning and tests.</summary>
+        public SpeedTier Tier;
+
+        /// <summary>
+        /// Whether this is the word the player is meant to clear. Clearing any other costs
+        /// a life, so it has to be visible — WordSpawner dims the rest.
+        /// </summary>
+        public bool IsPriority;
+
+        /// <summary>
         /// Set when a coloured word is typed correctly: it glows, collapses into an orb and
         /// flies to its power-up key, which is where the charge is actually banked.
         /// WordSpawner drives it; this is only the state.

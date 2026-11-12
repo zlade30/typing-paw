@@ -32,7 +32,13 @@ namespace PawType
             public CaseStyle caseStyle;
             [Tooltip("Share of this level's words dressed in that case.")]
             [Range(0f, 1f)] public float caseChance;
+            [Tooltip("How often a word spawns slow / normal / fast on this level. " +
+                     "Proposed values from the spec, not balanced — normalised on use.")]
+            public float slowWeight, normalWeight, fastWeight;
         }
+
+        /// <summary>What a wrong keystroke does to the word in progress.</summary>
+        public enum WrongKeyBehaviour { ResetWord, Ignore }
 
         [Header("Subsystems")]
         [SerializeField] OnScreenKeyboard keyboard;
@@ -54,13 +60,31 @@ namespace PawType
         [SerializeField]
         LevelSetup[] levels =
         {
-            new LevelSetup { goal =  600, fallSeconds = 7.0f, spawnInterval = 2.40f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower,   caseChance = 0f    },
-            new LevelSetup { goal =  900, fallSeconds = 6.4f, spawnInterval = 2.20f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower,   caseChance = 0f    },
-            new LevelSetup { goal = 1200, fallSeconds = 5.8f, spawnInterval = 2.00f, maxWords = 4, minTier = 0, maxTier = 1, caseStyle = CaseStyle.Capital, caseChance = 0.20f },
-            new LevelSetup { goal = 1500, fallSeconds = 5.2f, spawnInterval = 1.90f, maxWords = 4, minTier = 0, maxTier = 1, caseStyle = CaseStyle.Capital, caseChance = 0.35f },
-            new LevelSetup { goal = 1800, fallSeconds = 4.7f, spawnInterval = 1.75f, maxWords = 4, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed,   caseChance = 0.30f },
-            new LevelSetup { goal = 2200, fallSeconds = 4.3f, spawnInterval = 1.60f, maxWords = 5, minTier = 1, maxTier = 2, caseStyle = CaseStyle.Mixed,   caseChance = 0.40f },
-            new LevelSetup { goal = 2600, fallSeconds = 3.9f, spawnInterval = 1.50f, maxWords = 5, minTier = 1, maxTier = 2, caseStyle = CaseStyle.Mixed,   caseChance = 0.50f },
+            new LevelSetup { goal =  500, fallSeconds = 7.0f, spawnInterval = 2.40f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.70f, normalWeight = 0.30f, fastWeight = 0.00f },  // L1
+            new LevelSetup { goal =  600, fallSeconds = 6.9f, spawnInterval = 2.36f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.70f, normalWeight = 0.30f, fastWeight = 0.00f },  // L2
+            new LevelSetup { goal =  700, fallSeconds = 6.8f, spawnInterval = 2.32f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.70f, normalWeight = 0.30f, fastWeight = 0.00f },  // L3
+            new LevelSetup { goal =  800, fallSeconds = 6.7f, spawnInterval = 2.28f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.70f, normalWeight = 0.30f, fastWeight = 0.00f },  // L4
+            new LevelSetup { goal =  900, fallSeconds = 6.6f, spawnInterval = 2.24f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.70f, normalWeight = 0.30f, fastWeight = 0.00f },  // L5
+            new LevelSetup { goal = 1000, fallSeconds = 6.5f, spawnInterval = 2.20f, maxWords = 3, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.50f, normalWeight = 0.40f, fastWeight = 0.10f },  // L6
+            new LevelSetup { goal = 1100, fallSeconds = 6.4f, spawnInterval = 2.16f, maxWords = 3, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.50f, normalWeight = 0.40f, fastWeight = 0.10f },  // L7
+            new LevelSetup { goal = 1200, fallSeconds = 6.3f, spawnInterval = 2.12f, maxWords = 3, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.50f, normalWeight = 0.40f, fastWeight = 0.10f },  // L8
+            new LevelSetup { goal = 1300, fallSeconds = 6.2f, spawnInterval = 2.08f, maxWords = 3, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.50f, normalWeight = 0.40f, fastWeight = 0.10f },  // L9
+            new LevelSetup { goal = 1400, fallSeconds = 6.1f, spawnInterval = 2.04f, maxWords = 3, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.50f, normalWeight = 0.40f, fastWeight = 0.10f },  // L10
+            new LevelSetup { goal = 1500, fallSeconds = 6.0f, spawnInterval = 2.00f, maxWords = 4, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.30f, normalWeight = 0.40f, fastWeight = 0.30f },  // L11
+            new LevelSetup { goal = 1600, fallSeconds = 5.9f, spawnInterval = 1.96f, maxWords = 4, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.30f, normalWeight = 0.40f, fastWeight = 0.30f },  // L12
+            new LevelSetup { goal = 1700, fallSeconds = 5.8f, spawnInterval = 1.92f, maxWords = 4, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.30f, normalWeight = 0.40f, fastWeight = 0.30f },  // L13
+            new LevelSetup { goal = 1800, fallSeconds = 5.7f, spawnInterval = 1.88f, maxWords = 4, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.30f, normalWeight = 0.40f, fastWeight = 0.30f },  // L14
+            new LevelSetup { goal = 1900, fallSeconds = 5.6f, spawnInterval = 1.84f, maxWords = 4, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Lower  , caseChance = 0.0f, slowWeight = 0.30f, normalWeight = 0.40f, fastWeight = 0.30f },  // L15
+            new LevelSetup { goal = 2000, fallSeconds = 5.5f, spawnInterval = 1.80f, maxWords = 4, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Capital, caseChance = 1.0f, slowWeight = 0.25f, normalWeight = 0.35f, fastWeight = 0.40f },  // L16
+            new LevelSetup { goal = 2100, fallSeconds = 5.4f, spawnInterval = 1.76f, maxWords = 4, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Capital, caseChance = 1.0f, slowWeight = 0.25f, normalWeight = 0.35f, fastWeight = 0.40f },  // L17
+            new LevelSetup { goal = 2200, fallSeconds = 5.3f, spawnInterval = 1.72f, maxWords = 4, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Capital, caseChance = 1.0f, slowWeight = 0.25f, normalWeight = 0.35f, fastWeight = 0.40f },  // L18
+            new LevelSetup { goal = 2300, fallSeconds = 5.2f, spawnInterval = 1.68f, maxWords = 4, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Capital, caseChance = 1.0f, slowWeight = 0.25f, normalWeight = 0.35f, fastWeight = 0.40f },  // L19
+            new LevelSetup { goal = 2400, fallSeconds = 5.1f, spawnInterval = 1.64f, maxWords = 4, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Capital, caseChance = 1.0f, slowWeight = 0.25f, normalWeight = 0.35f, fastWeight = 0.40f },  // L20
+            new LevelSetup { goal = 2500, fallSeconds = 5.0f, spawnInterval = 1.60f, maxWords = 5, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed  , caseChance = 1.0f, slowWeight = 0.20f, normalWeight = 0.35f, fastWeight = 0.45f },  // L21
+            new LevelSetup { goal = 2600, fallSeconds = 4.9f, spawnInterval = 1.56f, maxWords = 5, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed  , caseChance = 1.0f, slowWeight = 0.20f, normalWeight = 0.35f, fastWeight = 0.45f },  // L22
+            new LevelSetup { goal = 2700, fallSeconds = 4.8f, spawnInterval = 1.52f, maxWords = 5, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed  , caseChance = 1.0f, slowWeight = 0.20f, normalWeight = 0.35f, fastWeight = 0.45f },  // L23
+            new LevelSetup { goal = 2800, fallSeconds = 4.7f, spawnInterval = 1.48f, maxWords = 5, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed  , caseChance = 1.0f, slowWeight = 0.20f, normalWeight = 0.35f, fastWeight = 0.45f },  // L24
+            new LevelSetup { goal = 2900, fallSeconds = 4.6f, spawnInterval = 1.44f, maxWords = 5, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed  , caseChance = 1.0f, slowWeight = 0.20f, normalWeight = 0.35f, fastWeight = 0.45f },  // L25
         };
 
         [Header("Scoring")]
@@ -75,8 +99,14 @@ namespace PawType
         [SerializeField, Range(0f, 2f)] float heightBonus = 0.6f;
 
         [Header("Rules")]
-        [Tooltip("Meter added each time a word reaches the keyboard. 0.2 = five drops ends the run.")]
-        [SerializeField] float mistakePerWord = 0.2f;
+        [Tooltip("Lives at the start of every level. A full pile is none left.")]
+        [SerializeField] int livesPerLevel = 10;
+        [Tooltip("Consecutive priority clears per bonus life. The bonus is capped at the " +
+                 "level's starting lives.")]
+        [SerializeField] int comboLifeEvery = 15;
+        [Tooltip("A wrong key always breaks the combo. This decides whether it also throws " +
+                 "away the letters already typed.")]
+        [SerializeField] WrongKeyBehaviour wrongKey = WrongKeyBehaviour.ResetWord;
         [SerializeField] float startDelay = 1f;
         [Tooltip("Meter level at which the mascot drops its happy face. 0 disables the " +
                  "reaction entirely.")]
@@ -143,6 +173,8 @@ namespace PawType
         int _goal;
         int _combo;
         int _cleared, _dropped, _keystrokes, _wrongKeys;
+        int _lives;
+        bool _wasBurning;
         TMP_Text _cardTitle, _cardBody;
 
         void OnEnable()
@@ -212,6 +244,15 @@ namespace PawType
             // landing, Fire burning the pile down over a second and a half, a level reset,
             // Retry — and a flag read once a frame catches all of them without every one
             // of those paths having to remember the mascot.
+            // The burn owns the pile while it runs. When it lets go, push the real count
+            // back so the picture and the rule agree again.
+            if (meter != null)
+            {
+                bool burning = meter.IsBurningAway;
+                if (_wasBurning && !burning) PushLives();
+                _wasBurning = burning;
+            }
+
             if (animal != null && meter != null && mascotPanicAt > 0f)
                 animal.SetPanic(_state == State.Playing && meter.Value >= mascotPanicAt);
 
@@ -240,6 +281,10 @@ namespace PawType
                 // player can see the pile, so this gives nothing away.
                 if (meter == null || !meter.BurnAway()) return;
 
+                // The pile is the lives, so burning it away is getting them back. The
+                // count goes up now; the display catches up when the burn finishes, since
+                // SetLives deliberately ignores pushes while it is animating.
+                _lives = Mathf.Max(1, livesPerLevel);
                 SetFireCharges(_fireCharges - 1);
                 return;
             }
@@ -312,7 +357,9 @@ namespace PawType
                 if (dead)
                 {
                     _wrongKeys++;
-                    if (autoClearOnDeadBuffer) buffer.Clear();
+                    _combo = 0;         // the spec breaks the combo on incorrect input
+                    if (wrongKey == WrongKeyBehaviour.ResetWord || autoClearOnDeadBuffer)
+                        buffer.Clear();
                 }
             }
 
@@ -332,7 +379,19 @@ namespace PawType
         void OnWordCleared(ClearInfo info)
         {
             _cleared++;
+
+            // Out of order: the word was not the one marked to clear. It costs a life and
+            // the combo, and scores nothing — clearing the wrong word should not pay.
+            if (!info.WasPriority)
+            {
+                _combo = 0;
+                LoseLife();
+                return;
+            }
+
             _combo++;
+            // Every 15th in a row buys a life back, never above the level's starting ten.
+            if (comboLifeEvery > 0 && _combo % comboLifeEvery == 0) GainLife();
 
             // Typed early and typed accurately both pay: height rewards reacting to a word
             // near the top, the combo rewards not dropping any.
@@ -342,6 +401,25 @@ namespace PawType
             // The charge is NOT banked here. A coloured word turns into an orb and flies
             // to its key; WordSpawner raises OrbArrived when it lands, and the number ticks
             // up then, so the count matches what the player sees.
+        }
+
+        void LoseLife()
+        {
+            _lives = Mathf.Max(0, _lives - 1);
+            PushLives();
+            if (_lives <= 0) GameOver();
+        }
+
+        void GainLife()
+        {
+            if (_lives >= livesPerLevel) return;
+            _lives++;
+            PushLives();
+        }
+
+        void PushLives()
+        {
+            if (meter != null) meter.SetLives(_lives, livesPerLevel);
         }
 
         float ComboMultiplier()
@@ -410,8 +488,7 @@ namespace PawType
             if (_state != State.Playing || meter == null) return;
             _dropped++;
             _combo = 0;          // the whole point of a combo is that a drop costs it
-            meter.Add(mistakePerWord);
-            if (meter.IsFull) GameOver();
+            LoseLife();
         }
 
         void GameOver()
@@ -446,20 +523,28 @@ namespace PawType
             {
                 return new LevelSetup
                 {
-                    goal = 600, fallSeconds = 7f, spawnInterval = 2.4f, maxWords = 3,
-                    minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower, caseChance = 0f
+                    goal = 500, fallSeconds = 7f, spawnInterval = 2.4f, maxWords = 3,
+                    minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower, caseChance = 0f,
+                    slowWeight = 0.7f, normalWeight = 0.3f, fastWeight = 0f
                 };
             }
 
             if (level <= levels.Length) return levels[level - 1];
 
             // A struct, so this is a copy and the authored last row is not written over.
+            // Only the numbers extrapolate. Word length and casing stay at the level-25
+            // rules, because the spec's level 26+ ideas — apostrophes, hyphens, digits —
+            // are explicitly not approved and must not appear by accident.
             LevelSetup t = levels[levels.Length - 1];
             int extra = level - levels.Length;
-            t.goal += 400 * extra;
-            t.fallSeconds = Mathf.Max(2.6f, t.fallSeconds - 0.25f * extra);
-            t.spawnInterval = Mathf.Max(1.1f, t.spawnInterval - 0.05f * extra);
-            t.caseChance = Mathf.Min(0.65f, t.caseChance + 0.05f * extra);
+            t.goal += 150 * extra;
+            t.fallSeconds = Mathf.Max(2.6f, t.fallSeconds - 0.08f * extra);
+            t.spawnInterval = Mathf.Max(1.1f, t.spawnInterval - 0.02f * extra);
+            // Drifts towards the spec's 40+ weighting of 10 / 25 / 65.
+            float k = Mathf.Clamp01(extra / 15f);
+            t.slowWeight = Mathf.Lerp(t.slowWeight, 0.10f, k);
+            t.normalWeight = Mathf.Lerp(t.normalWeight, 0.25f, k);
+            t.fastWeight = Mathf.Lerp(t.fastWeight, 0.65f, k);
             return t;
         }
 
@@ -479,8 +564,12 @@ namespace PawType
 
             if (spawner != null)
                 spawner.ApplyDifficulty(t.fallSeconds, t.spawnInterval, t.maxWords,
-                                        t.minTier, t.maxTier, t.caseStyle, t.caseChance);
+                                        t.minTier, t.maxTier, t.caseStyle, t.caseChance,
+                                        t.slowWeight, t.normalWeight, t.fastWeight);
+            // Completing a level replenishes lives, and so does starting one.
+            _lives = Mathf.Max(1, livesPerLevel);
             if (meter != null) meter.ResetMeter();
+            PushLives();
             if (keyboard != null) keyboard.SetShift(false);
             UpdateHud();
         }

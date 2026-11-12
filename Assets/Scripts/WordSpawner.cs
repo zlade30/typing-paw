@@ -21,10 +21,22 @@ namespace PawType
     /// <summary>How a level dresses the words it spawns. The player types what they see.</summary>
     public enum CaseStyle { Lower, Capital, Mixed }
 
+    /// <summary>How fast one word falls. Chosen per word at spawn, never changed after.</summary>
+    public enum SpeedTier { Slow, Normal, Fast }
+
+    /// <summary>
+    /// Which falling word the player is meant to clear next. OldestSpawned is the
+    /// confirmed rule; NearestDangerLine is the alternative the spec asks to be kept
+    /// available rather than swapped in silently.
+    /// </summary>
+    public enum PriorityPolicy { OldestSpawned, NearestDangerLine }
+
     /// <summary>What a cleared word was worth knowing about.</summary>
     public struct ClearInfo
     {
         public WordVariant Variant;
+        /// <summary>False when the player cleared a word that was not the one to clear.</summary>
+        public bool WasPriority;
         /// <summary>0 just above the keyboard, 1 at the top of the play area.</summary>
         public float Height01;
     }
@@ -50,15 +62,20 @@ namespace PawType
         [SerializeField]
         WordBank[] banks =
         {
-            new WordBank { words = new[] { "daze", "odor", "give", "murk", "jade", "clam",
-                                           "dewy", "frost", "ember", "quilt", "brisk",
-                                           "vouch", "nymph", "zesty" } },
-            new WordBank { words = new[] { "gallop", "timber", "hazard", "velvet", "jigsaw",
-                                           "plunge", "quartz", "rhythm", "sphinx", "wobble",
-                                           "cactus", "fondue", "muzzle", "oxygen" } },
-            new WordBank { words = new[] { "quagmire", "blizzard", "puzzling", "hazelnut",
-                                           "jubilant", "vexation", "windmill", "scramble",
-                                           "twilight", "firewood", "knapsack", "mosquito" } },
+            // Tier 0 — 3 to 5 letters, for levels 1-5 and 16-20.
+            new WordBank { words = new[] {
+                "ask", "bud", "cog", "dim", "elk", "fog", "gum", "hop", "ivy", "jam",
+                "keg", "lid", "mug", "nap", "oak", "pod", "rug", "sly", "tub", "urn",
+                "van", "wig", "yak", "zip",
+                "brisk", "dewy", "frost", "jade", "murk", "quilt", "vouch", "zesty" } },
+            // Tier 1 — 5 to 8 letters, for levels 6-15 and 21-25.
+            new WordBank { words = new[] {
+                "amber", "crisp", "drift", "flint", "gloss", "prowl", "shard", "tulip",
+                "bramble", "thicket", "whisker", "juniper",
+                "gallop", "timber", "hazard", "velvet", "jigsaw", "plunge", "quartz",
+                "rhythm", "sphinx", "wobble", "cactus", "fondue", "muzzle", "oxygen",
+                "quagmire", "blizzard", "puzzling", "hazelnut", "jubilant", "vexation",
+                "windmill", "scramble", "twilight", "firewood", "knapsack", "mosquito" } },
         };
 
         [Header("Difficulty")]
@@ -66,6 +83,23 @@ namespace PawType
                  "because the canvas scales with device aspect, so units/second would mean " +
                  "different difficulty on different phones.")]
         [SerializeField] float fallDurationSeconds = 6f;
+        [Tooltip("Multipliers on the level's base fall time. Above 1 is slower. Exact " +
+                 "velocities are an open question in the spec, so they live here.")]
+        [SerializeField] float slowTierMul = 1.45f;
+        [SerializeField] float normalTierMul = 1f;
+        [SerializeField] float fastTierMul = 0.68f;
+        [Tooltip("Which word counts as the one to clear. Oldest-first is the confirmed " +
+                 "rule; the other is kept available but is not the default.")]
+        [SerializeField] PriorityPolicy priorityPolicy = PriorityPolicy.OldestSpawned;
+        [Tooltip("How much a word that is NOT the priority one is dimmed.")]
+        [SerializeField, Range(0.2f, 1f)] float nonPriorityDim = 0.55f;
+
+        [Header("Danger line")]
+        [Tooltip("Draws the line a word must not cross. It is placed from the same " +
+                 "measurement the miss test uses, so the two cannot drift apart.")]
+        [SerializeField] bool showDangerLine = true;
+        [SerializeField] Color dangerLineColor = new Color(0.86f, 0.26f, 0.22f, 0.75f);
+        [SerializeField] float dangerLineThickness = 5f;
         [SerializeField] float spawnInterval = 2f;
         [SerializeField] int maxSimultaneousWords = 4;
         [SerializeField] int poolSize = 8;
@@ -188,6 +222,12 @@ namespace PawType
         readonly List<string> _pool = new List<string>();   // the tiers this level draws from
         CaseStyle _caseStyle = CaseStyle.Lower;
         float _caseChance;
+        float _slowW = 0.7f, _normalW = 0.3f, _fastW;
+        RectTransform _dangerLine;
+        int _seq;
+
+        /// <summary>The word the player is meant to clear. Null when nothing is falling.</summary>
+        public FallingWord Priority { get; private set; }
 
         readonly Stack<FallingWord> _free = new Stack<FallingWord>();
         readonly List<FallingWord> _active = new List<FallingWord>();
@@ -242,6 +282,20 @@ namespace PawType
                 var w = CreatePill(i);
                 w.gameObject.SetActive(false);
                 _free.Push(w);
+            }
+
+            if (showDangerLine)
+            {
+                // First child, so it draws behind every word rather than across them.
+                var img = UiFactory.Panel(_area, "DangerLine", dangerLineColor,
+                                          UiFactory.SolidRect());
+                img.type = Image.Type.Simple;
+                img.raycastTarget = false;
+                _dangerLine = (RectTransform)img.transform;
+                _dangerLine.anchorMin = new Vector2(0f, 1f);
+                _dangerLine.anchorMax = new Vector2(1f, 1f);
+                _dangerLine.pivot = new Vector2(0.5f, 0.5f);
+                _dangerLine.sizeDelta = new Vector2(0f, dangerLineThickness);
             }
 
             for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
@@ -349,8 +403,16 @@ namespace PawType
         /// a single hand-off rather than six separate setters that could be half-applied.
         /// </summary>
         public void ApplyDifficulty(float fallSeconds, float spawnSeconds, int maxWords,
-                                    int minTier, int maxTier, CaseStyle style, float caseChance)
+                                    int minTier, int maxTier, CaseStyle style, float caseChance,
+                                    float slowWeight, float normalWeight, float fastWeight)
         {
+            // Normalised here rather than trusted: the table is hand-authored and a row
+            // that does not add to 1 would quietly bias every spawn on that level.
+            float sum = Mathf.Max(0.0001f, slowWeight + normalWeight + fastWeight);
+            _slowW = slowWeight / sum;
+            _normalW = normalWeight / sum;
+            _fastW = fastWeight / sum;
+
             fallDurationSeconds = Mathf.Max(0.5f, fallSeconds);
             spawnInterval = Mathf.Max(0.25f, spawnSeconds);
             // Never past the pool: a word with no pill to live in would simply not spawn,
@@ -448,9 +510,16 @@ namespace PawType
                              0.5f + 0.5f * Mathf.Sin(Time.time * slowPulseRate * Mathf.PI * 2f))
                 : 0f;
 
-            float speed = _area.rect.height / Mathf.Max(0.01f, fallDurationSeconds);
-            if (slowed) speed *= slowFactor;
+            float areaH = _area.rect.height;
             float floorY = FloorWorldY();
+
+            if (_dangerLine != null)
+            {
+                // Positioned from floorY itself rather than from its own constant, so the
+                // line the player sees is literally the line the miss test uses.
+                float localY = _area.InverseTransformPoint(new Vector3(0f, floorY, 0f)).y;
+                _dangerLine.anchoredPosition = new Vector2(0f, localY - _area.rect.yMax);
+            }
 
             // Backwards so a release mid-loop is safe.
             for (int i = _active.Count - 1; i >= 0; i--)
@@ -482,6 +551,10 @@ namespace PawType
                     var sc = slowPulseColor; sc.a = pulse; w.Slow.color = sc;
                 }
 
+                // Per word, from the tier it was given at spawn.
+                float speed = areaH / Mathf.Max(0.01f, w.FallSeconds);
+                if (slowed) speed *= slowFactor;
+
                 var p = w.Rect.anchoredPosition;
                 p.y -= speed * Time.deltaTime;
                 w.Rect.anchoredPosition = p;
@@ -494,6 +567,8 @@ namespace PawType
                     if (h != null) h(w);
                 }
             }
+
+            ResolvePriority();
         }
 
         /// <summary>
@@ -519,6 +594,9 @@ namespace PawType
 
             var w = _free.Pop();
             w.SetWord(word, wordPadX, wordHeight);
+            w.SpawnSeq = _seq++;
+            w.Tier = RollTier();
+            w.FallSeconds = fallDurationSeconds * TierMultiplier(w.Tier);
 
             float roll = UnityEngine.Random.value;
             if (roll < blueWordChance) w.Variant = WordVariant.Blue;
@@ -534,7 +612,11 @@ namespace PawType
             float max = areaW - spawnSidePadding - halfW;
             float x = max <= min ? areaW * 0.5f : UnityEngine.Random.Range(min, max);
 
+            // Assume not priority. ResolvePriority runs later this frame and promotes it
+            // if it is; its change-guard means nothing would re-apply the dim otherwise.
+            w.IsPriority = false;
             ApplyLabel(w);
+            SetDim(w, true);
 
             w.Rect.anchoredPosition = new Vector2(x, wordHeight * 0.5f);
             w.gameObject.SetActive(true);
@@ -556,7 +638,11 @@ namespace PawType
         void ApplyLabel(FallingWord w)
         {
             if (w.Label == null || w.Word == null) return;
-            w.Label.color = TextColorFor(w.Variant);
+            // Alpha carries the dim: ApplyLabel runs on every keystroke, so setting the
+            // colour flat here would undo the non-priority dim a keystroke later.
+            var lc = TextColorFor(w.Variant);
+            lc.a = w.IsPriority ? 1f : nonPriorityDim;
+            w.Label.color = lc;
 
             int n = _matchHex == null ? 0 : _prefix.Length;
             // A collecting word fades out as one piece; a coloured span inside it would
@@ -597,6 +683,76 @@ namespace PawType
                 return Cased(candidate);
             }
             return null;
+        }
+
+        SpeedTier RollTier()
+        {
+            float r = UnityEngine.Random.value;
+            if (r < _slowW) return SpeedTier.Slow;
+            if (r < _slowW + _normalW) return SpeedTier.Normal;
+            return SpeedTier.Fast;
+        }
+
+        float TierMultiplier(SpeedTier t)
+        {
+            if (t == SpeedTier.Slow) return Mathf.Max(0.05f, slowTierMul);
+            if (t == SpeedTier.Fast) return Mathf.Max(0.05f, fastTierMul);
+            return Mathf.Max(0.05f, normalTierMul);
+        }
+
+        /// <summary>
+        /// Picks the word to clear and dims the rest. Run every frame, not just on spawn
+        /// and release: words fall at different speeds now, so a fast one can overtake a
+        /// slow one and move the priority without anything spawning or clearing.
+        /// </summary>
+        void ResolvePriority()
+        {
+            FallingWord best = null;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var w = _active[i];
+                if (w.Collecting) continue;      // already cleared and on its way out
+                if (best == null) { best = w; continue; }
+
+                bool better;
+                if (priorityPolicy == PriorityPolicy.NearestDangerLine)
+                {
+                    float wy = w.Rect.anchoredPosition.y;
+                    float by = best.Rect.anchoredPosition.y;
+                    // Ties broken on arrival order, so the choice is never arbitrary
+                    // between two words that happen to be level.
+                    better = wy < by || (wy == by && w.SpawnSeq < best.SpawnSeq);
+                }
+                else better = w.SpawnSeq < best.SpawnSeq;
+
+                if (better) best = w;
+            }
+
+            Priority = best;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var w = _active[i];
+                bool on = w == best;
+                if (w.IsPriority == on) continue;
+                w.IsPriority = on;
+                SetDim(w, !on);
+            }
+        }
+
+        void SetDim(FallingWord w, bool dim)
+        {
+            float k = dim ? nonPriorityDim : 1f;
+            if (w.Background != null)
+            {
+                var c = wordColor;
+                w.Background.color = new Color(c.r * k, c.g * k, c.b * k, c.a);
+            }
+            if (w.Label != null)
+            {
+                var lc = w.Label.color;
+                lc.a = dim ? nonPriorityDim : 1f;
+                w.Label.color = lc;
+            }
         }
 
         /// <summary>
@@ -730,6 +886,7 @@ namespace PawType
 
             if (best == null) return false;
             info.Variant = best.Variant;
+            info.WasPriority = best.IsPriority;
             info.Height01 = HeightOf(best);
 
             // A coloured word does not vanish — it glows, becomes an orb and flies to its
@@ -954,6 +1111,9 @@ namespace PawType
             w.Background.color = wordColor;
             w.Background.sprite = wordSprite;
             w.Variant = WordVariant.Normal;
+            w.IsPriority = false;
+            w.SpawnSeq = 0;
+            w.FallSeconds = fallDurationSeconds;
             w.Label.color = wordTextColor;
             if (w.Label != null && w.Word != null) w.Label.text = w.Word;
             if (w.Frost != null) w.Frost.SetFloat("_Freeze", 0f);

@@ -5,8 +5,9 @@ using TMPro;
 namespace PawType
 {
     /// <summary>
-    /// The vertical LIMIT bar. Fills when a falling word reaches the keyboard; at 100%
-    /// the run is over. Wrong keypresses deliberately cost nothing.
+    /// The lives pile. One sheet is one life: the stack grows as lives are lost, and a
+    /// full pile means none left. It is a display only — TypingGame owns the life count
+    /// and pushes it here, so the rule and the picture cannot drift apart.
     /// </summary>
     public class MistakeMeter : MonoBehaviour
     {
@@ -16,8 +17,8 @@ namespace PawType
         [Header("Paper stack")]
         [Tooltip("One sheet of parchment. The meter piles these up as mistakes land.")]
         [SerializeField] Sprite paperSprite;
-        [Tooltip("How many sheets make 100%. Each one is a step of 1/count.")]
-        [SerializeField] int paperCount = 20;
+        [Tooltip("Sheets in a full pile. One per life, so this is the life count.")]
+        [SerializeField] int paperCount = 10;
         [Tooltip("Sheet width relative to the track, so the pile spills over its edges a little.")]
         [SerializeField] float paperWidthScale = 1.3f;
         [Tooltip("Sideways wobble per sheet, in units, so the pile is not a perfect column.")]
@@ -38,7 +39,7 @@ namespace PawType
         [SerializeField] float burnAwayDuration = 1.2f;
 
         [Header("Look")]
-        [SerializeField] string titleText = "LIMIT";
+        [SerializeField] string titleText = "LIVES";
         [SerializeField] float titleFontSize = 30f;
         [SerializeField] float readoutFontSize = 28f;
         [SerializeField] Color trackColor = new Color(0.86f, 0.82f, 0.74f, 1f);
@@ -51,6 +52,7 @@ namespace PawType
         const string BurnShaderName = "PawType/BurntPaper";
 
         float _value;
+        int _maxLives = 10;
         TMP_Text _readout;
         RectTransform[] _papers;
         Material[] _paperMaterials;
@@ -173,7 +175,8 @@ namespace PawType
             if (_readout != null)
             {
                 int left = Mathf.CeilToInt(_burnAwayCount * (1f - t));
-                _readout.text = Mathf.RoundToInt(left / (float)_papers.Length * 100f) + "%";
+                _readout.text = Mathf.RoundToInt(
+                    _maxLives * (1f - left / (float)_papers.Length)).ToString();
             }
 
             if (t < 1f) return;
@@ -201,11 +204,16 @@ namespace PawType
             RestoreBurn();
         }
 
-        public void Add(float amount)
+        /// <summary>
+        /// Shows a life count. Ignored while the pile is burning away: the burn drives the
+        /// stack down its own way, and a push mid-animation would fight it for the same
+        /// value. The caller re-pushes once the burn ends.
+        /// </summary>
+        public void SetLives(int lives, int max)
         {
-            _value = Mathf.Clamp01(_value + amount);
-            // Mid-burn, re-stacking sheets would fight the animation, so the display waits.
-            // The value itself is still live, so IsFull keeps ending the run on time.
+            _maxLives = Mathf.Max(1, max);
+            int clamped = Mathf.Clamp(lives, 0, _maxLives);
+            _value = (float)(_maxLives - clamped) / _maxLives;
             if (_burningAway) return;
             Apply();
         }
@@ -304,7 +312,10 @@ namespace PawType
                     if (_papers[i].gameObject.activeSelf != on) _papers[i].gameObject.SetActive(on);
                 }
             }
-            if (_readout != null) _readout.text = Mathf.RoundToInt(_value * 100f) + "%";
+            // Derived from the fill rather than stored, so the number always agrees with
+            // the stack on screen — including part-way through a burn.
+            if (_readout != null)
+                _readout.text = Mathf.RoundToInt(_maxLives * (1f - _value)).ToString();
         }
     }
 }
