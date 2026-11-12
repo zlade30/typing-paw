@@ -60,6 +60,22 @@ namespace PawType
         [Tooltip("Seconds for the fire to travel the stack, top to bottom.")]
         [SerializeField] float burnAwayDuration = 1.2f;
 
+        [Header("Camp fire")]
+        [Tooltip("Draws a fire over the pile for as long as Fire is burning it away. " +
+                 "The burn shader chars the paper; this is the flame standing in front " +
+                 "of it, and neither one knows about the other.")]
+        [SerializeField] bool campFire = true;
+        [Tooltip("Fire width relative to the pile. Over 1 so the flame overhangs the " +
+                 "edges rather than looking contained by them.")]
+        [SerializeField] float fireWidthScale = 1.35f;
+        [Tooltip("Height over width. The shader lays the fire out in UV, so the quad's " +
+                 "shape is the fire's shape: height taken from the pile instead stretches " +
+                 "it into a column on a tall stack and squashes it on a short one. Taking " +
+                 "it from the width keeps the fire the same fire at every pile height.")]
+        [SerializeField] float fireAspect = 1.375f;
+        [Tooltip("Nudge the fire up or down against the base of the pile.")]
+        [SerializeField] float fireLift = -6f;
+
         [Header("Look")]
         [SerializeField] string titleText = "LIVES";
         [SerializeField] float titleFontSize = 30f;
@@ -70,6 +86,7 @@ namespace PawType
         [SerializeField] Sprite panelSprite;
 
         const string BurnShaderName = "PawType/BurntPaper";
+        const string FireShaderName = "PawType/CampFire";
 
         float _value;                 // 0 = full lives, 1 = none
         int _maxLives = 10;
@@ -78,6 +95,8 @@ namespace PawType
         Image _top, _bottom;
         Image[] _mids;
         Material[] _mats;
+        Image _fire;
+        Material _fireMat;
         TMP_Text _readout;
         bool _burningAway;
         float _burnAwayTime;
@@ -99,6 +118,8 @@ namespace PawType
             BuildPile(rt);
             if (limitSprite != null) BuildSign(rt); else BuildTitle(rt);
             BuildReadout(rt);
+            // Last, so the flame draws over the pile and the sign both.
+            if (campFire) BuildFire(rt);
 
             Apply();
         }
@@ -219,6 +240,67 @@ namespace PawType
         }
 
         /// <summary>
+        /// The flame that stands in front of the pile while it burns. One quad: the
+        /// shader draws the whole fire, so there is nothing to pool and no particles to
+        /// step. It is wider than the pile on purpose -- a fire that stops exactly at the
+        /// paper's edge reads as a texture on the paper rather than as something burning.
+        /// </summary>
+        void BuildFire(RectTransform track)
+        {
+            var shader = Shader.Find(FireShaderName);
+            if (shader == null)
+            {
+                Debug.LogWarning("MistakeMeter: " + FireShaderName + " not found; the " +
+                                 "pile will char without a flame over it.");
+                return;
+            }
+
+            float w = _pileW * Mathf.Max(0.01f, fireWidthScale);
+            float h = w * Mathf.Max(0.01f, fireAspect);
+
+            _fire = UiFactory.Panel(track, "CampFire", Color.white, UiFactory.SolidRect());
+            _fire.type = Image.Type.Simple;
+            _fire.preserveAspect = false;
+            _fire.raycastTarget = false;
+
+            var rt = (RectTransform)_fire.transform;
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(w, h);
+            rt.anchoredPosition = new Vector2(0f, fireLift);
+
+            _fireMat = new Material(shader);
+            // The shader works in UV space, which is square; without this the blobs come
+            // out as ellipses on any quad that is not.
+            _fireMat.SetFloat("_Aspect", fireAspect);
+            _fireMat.SetFloat("_Intensity", 0f);
+            _fire.material = _fireMat;
+
+            _fire.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Swells in, holds, and dies back before the stack is gone, so the flame is not
+        /// still burning over paper that is no longer there.
+        /// </summary>
+        void SetFire(float t, bool lit)
+        {
+            if (_fire == null) return;
+
+            if (!lit)
+            {
+                if (_fire.gameObject.activeSelf) _fire.gameObject.SetActive(false);
+                return;
+            }
+
+            if (!_fire.gameObject.activeSelf) _fire.gameObject.SetActive(true);
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.18f))
+                    * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.72f) / 0.28f)));
+            if (_fireMat != null) _fireMat.SetFloat("_Intensity", k);
+        }
+
+        /// <summary>
         /// The gate, placed so the underside of its board lands on a full pile — that is
         /// what makes it a threshold rather than a decoration. Built after the stack so it
         /// draws over it, and whatever hangs below the board overlaps the top of the pile.
@@ -311,6 +393,7 @@ namespace PawType
 
             float t = Mathf.Clamp01(_burnAwayTime / Mathf.Max(0.01f, burnAwayDuration));
             SetBurn(t);
+            SetFire(t, true);
 
             // Lives climb back as the stack goes, so the number matches the picture.
             if (_readout != null)
@@ -319,6 +402,7 @@ namespace PawType
             if (t < 1f) return;
 
             SetBurn(0f);
+            SetFire(0f, false);
             _burningAway = false;
             // Apply rather than zeroing: a word that landed mid-burn has already moved the
             // count, and that mistake should survive the power-up.
@@ -330,6 +414,7 @@ namespace PawType
             if (!_burningAway) return;
             _burningAway = false;
             SetBurn(0f);
+            SetFire(0f, false);
         }
 
         /// <summary>
