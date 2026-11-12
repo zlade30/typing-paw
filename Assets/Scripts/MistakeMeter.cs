@@ -61,20 +61,27 @@ namespace PawType
         [SerializeField] float burnAwayDuration = 1.2f;
 
         [Header("Camp fire")]
-        [Tooltip("Draws a fire over the pile for as long as Fire is burning it away. " +
-                 "The burn shader chars the paper; this is the flame standing in front " +
-                 "of it, and neither one knows about the other.")]
+        [Tooltip("Draws a fire over the pile while Fire burns it away. It catches at " +
+                 "the floor and climbs, and the paper fades out behind its leading edge.")]
         [SerializeField] bool campFire = true;
         [Tooltip("Fire width relative to the pile. Over 1 so the flame overhangs the " +
-                 "edges rather than looking contained by them.")]
-        [SerializeField] float fireWidthScale = 1.2f;
-        [Tooltip("Fire height relative to the stack as it currently stands. Over 1 so " +
-                 "the flames lick past the top sheet instead of stopping flat on it.")]
-        [SerializeField] float fireHeightScale = 1.08f;
-        [Tooltip("Nudge the fire up or down against the base of the pile.")]
-        [SerializeField] float fireLift = -6f;
-        [Tooltip("When the paper fades out under the fire, as a fraction of the burn.")]
-        [SerializeField] Vector2 paperFadeWindow = new Vector2(0.15f, 0.62f);
+                 "sides. The pile stands close to the edge of the screen, so much past " +
+                 "1.25 runs the flame off it.")]
+        [SerializeField] float fireWidthScale = 1.25f;
+        [Tooltip("Where the flame's base sits against the pile's floor. Above zero: a " +
+                 "blob is a circle, and its lower half hangs below where it starts.")]
+        [SerializeField] float fireLift = 8f;
+        [Tooltip("How far the dense part of the flame stands over the top sheet once it " +
+                 "has climbed the whole stack. The thinning tips go on above that.")]
+        [SerializeField] float fireCrown = 12f;
+        [Tooltip("Share of the burn spent climbing from the floor to the top sheet. The " +
+                 "rest is the fire standing over nothing and then dying back.")]
+        [SerializeField, Range(0.1f, 0.9f)] float fireClimb = 0.6f;
+        [Tooltip("How far the fire runs ahead of the fading paper, so a sheet is under " +
+                 "flame before it starts to go.")]
+        [SerializeField] float paperLead = 36f;
+        [Tooltip("Height of paper that is part-faded behind the fire's leading edge.")]
+        [SerializeField] float paperFadeLength = 70f;
 
         [Header("Backdrop")]
         [Tooltip("A dark plate behind the pile and the LIMIT sign, so both read against " +
@@ -108,6 +115,9 @@ namespace PawType
         TMP_Text _readout;
         bool _burningAway;
         float _burnAwayTime;
+        float _burnH;                 // the stack's height when Fire was pressed
+        float _fireBottom, _fireH;    // the fire quad, in the track's units
+        Vector4 _cover;               // the paper's rect in the quad's UV, for _Body
 
         public float Value { get { return _value; } }
         public bool IsFull { get { return _value >= 1f - 1e-4f; } }
@@ -263,14 +273,10 @@ namespace PawType
             var shader = Shader.Find(FireShaderName);
             if (shader == null)
             {
-                Debug.LogWarning("MistakeMeter: " + FireShaderName + " not found; the " +
-                                 "pile will char without a flame over it.");
+                Debug.LogWarning("MistakeMeter: " + FireShaderName + " not found; Fire " +
+                                 "will clear the pile without a flame over it.");
                 return;
             }
-
-            // Sized in FitFire, against the stack as it stands when Fire is pressed.
-            float w = _pileW * Mathf.Max(0.01f, fireWidthScale);
-            float h = _pileH * Mathf.Max(0.01f, fireHeightScale);
 
             _fire = UiFactory.Panel(track, "CampFire", Color.white, UiFactory.SolidRect());
             _fire.type = Image.Type.Simple;
@@ -281,50 +287,97 @@ namespace PawType
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(w, h);
-            rt.anchoredPosition = new Vector2(0f, fireLift);
 
             _fireMat = new Material(shader);
-            // The warp reads the same tileable noise the burn uses. Without it the
-            // blobs stay perfect circles and the cluster reads as machinery.
+            // Without the noise the blobs stay perfect circles and the cluster reads
+            // as machinery.
             _fireMat.SetTexture("_NoiseTex", UiFactory.Noise());
-            // The shader works in UV space, which is square; without this the blobs come
-            // out as ellipses on any quad that is not.
-            _fireMat.SetFloat("_Aspect", h / Mathf.Max(0.01f, w));
+            // FitFire sizes the quad around the rise it needs, so the shader's own cap
+            // on the rise would only undo that.
+            _fireMat.SetFloat("_Rise", 1f);
             _fireMat.SetFloat("_Intensity", 0f);
             _fire.material = _fireMat;
+
+            // Sized against the stack as it stands when Fire is pressed.
+            FitFire();
 
             _fire.gameObject.SetActive(false);
         }
 
         /// <summary>
-        /// Matches the fire to the stack as it currently stands, so it covers the paper
-        /// whether that is ten sheets or one. The shader lays the fire out in UV, so the
-        /// quad's shape is the fire's shape and _Aspect has to follow it.
+        /// Sizes the fire to the stack as it currently stands, whether that is twenty
+        /// bands or two, and tells the shader which part of the quad is paper.
+        ///
+        /// The quad is a good deal bigger than the stack. The shader keeps every circle
+        /// inside the quad, so the flame starts one circle's reach in from the bottom
+        /// edge, and its top quarter is tips thin enough to see through. Fit the quad
+        /// to the paper and the base, the sides and the top sheet all stand clear of
+        /// the fire -- which is what it used to do.
         /// </summary>
         void FitFire()
         {
-            if (_fire == null) return;
+            if (_fire == null || _fireMat == null) return;
 
             int bands = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives)
                                     * Mathf.Max(1, layersPerLife), 0,
                                     _mids != null ? _mids.Length : 0);
-            float curH = _botH + bands * _midH + _topH;
+            _burnH = _botH + bands * _midH + _topH;
 
             float w = _pileW * Mathf.Max(0.01f, fireWidthScale);
-            float h = curH * Mathf.Max(0.01f, fireHeightScale);
+
+            // How far in from an edge the shader starts its circles: the largest one's
+            // radius plus the warp. The same sum as the top of CampFire's frag, and in
+            // canvas units it does not depend on the quad's height.
+            float reach = (_fireMat.GetFloat("_BlobMax") * 1.25f
+                           + _fireMat.GetFloat("_DistortStrength")) * w;
+            float tip = Mathf.Clamp(_fireMat.GetFloat("_TipFade"), 0.3f, 0.95f);
+
+            // The circles thin out past `tip` of their climb, so the climb is made long
+            // enough for the dense part alone to clear the top sheet.
+            float rise = Mathf.Max(1f, _burnH + fireCrown - fireLift) / tip;
+            _fireH = rise + reach * 2f;
+            _fireBottom = fireLift - reach;
 
             var rt = (RectTransform)_fire.transform;
-            rt.sizeDelta = new Vector2(w, h);
-            rt.anchoredPosition = new Vector2(0f, fireLift);
-            if (_fireMat != null) _fireMat.SetFloat("_Aspect", h / Mathf.Max(0.01f, w));
+            rt.sizeDelta = new Vector2(w, _fireH);
+            rt.anchoredPosition = new Vector2(0f, _fireBottom);
+
+            // The shader lays the fire out in UV, which is square; without this the
+            // circles come out as ellipses on any quad that is not.
+            _fireMat.SetFloat("_Aspect", _fireH / Mathf.Max(0.01f, w));
+            // The paper, in the quad's UV. Circles never close up completely, so the
+            // shader fills this solid behind them as far up as the fire has climbed.
+            _cover = new Vector4(
+                _pileW * 0.5f / Mathf.Max(0.01f, w),
+                -_fireBottom / _fireH,
+                (_burnH - _fireBottom) / _fireH, 1f);
+            _fireMat.SetVector("_Body", _cover);
         }
 
         /// <summary>
-        /// Fades the paper out under the fire. The stack has to go while the flames are
-        /// at full strength -- let it outlast them and the pile reappears from behind a
-        /// dying fire, which reads as the power-up failing.
+        /// Fades the paper out behind the fire as it climbs. A band stays whole until
+        /// the front has passed its top edge, so nothing starts to go before the flame
+        /// is over all of it, and is gone <see cref="paperFadeLength"/> later.
+        ///
+        /// It has to be gone before the fire dies. Let the paper outlast the flames and
+        /// the pile reappears from behind them, which reads as the power-up failing.
         /// </summary>
+        void FadePile(float paperFront)
+        {
+            float len = Mathf.Max(1f, paperFadeLength);
+            if (_bottom != null) Tint(_bottom, Unburnt(paperFront, _botH, len));
+            if (_mids != null)
+                for (int i = 0; i < _mids.Length; i++)
+                    Tint(_mids[i], Unburnt(paperFront, _botH + (i + 1) * _midH, len));
+            // The top sheet rides on the stack, so its top edge is the stack's.
+            if (_top != null) Tint(_top, Unburnt(paperFront, _burnH, len));
+        }
+
+        static float Unburnt(float front, float top, float len)
+        {
+            return 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((front - top) / len));
+        }
+
         void SetPileAlpha(float a)
         {
             if (_bottom != null) Tint(_bottom, a);
@@ -342,10 +395,11 @@ namespace PawType
         }
 
         /// <summary>
-        /// Swells in, holds, and dies back, so the flame is not still burning over paper
-        /// that is no longer there.
+        /// Lights the fire with its leading edge at <paramref name="front"/>, measured
+        /// up from the pile's floor. It catches quickly, and only dies back once the
+        /// climb is over and there is no paper left under it.
         /// </summary>
-        void SetFire(float t, bool lit)
+        void SetFire(float t, float front, bool lit)
         {
             if (_fire == null) return;
 
@@ -356,9 +410,22 @@ namespace PawType
             }
 
             if (!_fire.gameObject.activeSelf) _fire.gameObject.SetActive(true);
-            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.18f))
-                    * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.72f) / 0.28f)));
-            if (_fireMat != null) _fireMat.SetFloat("_Intensity", k);
+            if (_fireMat == null) return;
+
+            float climbed = Mathf.Clamp(fireClimb, 0.1f, 0.9f);
+            float dieFrom = Mathf.Lerp(climbed, 1f, 0.4f);
+
+            // The solid fill is there to hide paper. Once the climb is over there is
+            // none, and a fill left to fade out with the fire is a rectangle of fire
+            // fading out, so it narrows away first and leaves the flames to go alone.
+            _cover.w = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(climbed, dieFrom, t));
+            _fireMat.SetVector("_Body", _cover);
+
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.1f))
+                    * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - dieFrom)
+                                                                   / (1f - dieFrom))));
+            _fireMat.SetFloat("_Intensity", k);
+            _fireMat.SetFloat("_Front", (front - _fireBottom) / Mathf.Max(1f, _fireH));
         }
 
         /// <summary>
@@ -454,18 +521,23 @@ namespace PawType
             _burnAwayTime += Time.deltaTime;
 
             float t = Mathf.Clamp01(_burnAwayTime / Mathf.Max(0.01f, burnAwayDuration));
-            SetFire(t, true);
 
-            float a = Mathf.Max(0.0001f, paperFadeWindow.y - paperFadeWindow.x);
-            SetPileAlpha(1f - Mathf.SmoothStep(0f, 1f, (t - paperFadeWindow.x) / a));
+            // The fire's leading edge, from the floor to far enough past the top sheet
+            // that the paper trailing behind it has finished fading too.
+            float climb = Mathf.Clamp01(t / Mathf.Clamp(fireClimb, 0.1f, 0.9f));
+            float lead = Mathf.Max(0f, paperLead);
+            float front = climb * (_burnH + lead + Mathf.Max(1f, paperFadeLength));
+            SetFire(t, front, true);
+            FadePile(front - lead);
 
             // Lives climb back as the stack goes, so the number matches the picture.
             if (_readout != null)
-                _readout.text = Mathf.RoundToInt(_maxLives * (1f - _value * (1f - t))).ToString();
+                _readout.text = Mathf.RoundToInt(
+                    _maxLives * (1f - _value * (1f - climb))).ToString();
 
             if (t < 1f) return;
 
-            SetFire(0f, false);
+            SetFire(0f, 0f, false);
             SetPileAlpha(1f);
             _burningAway = false;
             // Apply rather than zeroing: a word that landed mid-burn has already moved the
@@ -477,7 +549,7 @@ namespace PawType
         {
             if (!_burningAway) return;
             _burningAway = false;
-            SetFire(0f, false);
+            SetFire(0f, 0f, false);
             SetPileAlpha(1f);
         }
 

@@ -1519,10 +1519,12 @@ MonoBehaviour:
   signLift: 0
   burnAwayDuration: 1.2
   campFire: 1
-  fireWidthScale: 1.2
-  fireHeightScale: 1.08
-  fireLift: -6
-  paperFadeWindow: {x: 0.15, y: 0.62}
+  fireWidthScale: 1.25
+  fireLift: 8
+  fireCrown: 12
+  fireClimb: 0.6
+  paperLead: 36
+  paperFadeLength: 70
   backdrop: 1
   backdropColor: {r: 0.09, g: 0.07, b: 0.12, a: 0.58}
   backdropPadding: {x: 16, y: 10}

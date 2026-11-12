@@ -15,6 +15,12 @@
 // Output is premultiplied (the pass blends One OneMinusSrcAlpha), so the colour
 // accumulator is already a contribution and never needs dividing by coverage.
 //
+// The fire climbs. _Front is how high it has got, and the whole fire -- base, body
+// and tips -- is fitted under it, so a low front is a small complete fire rather than
+// a tall one cut off. Circles alone never close up: there is always a gap between two
+// of them, and the stack this stands in front of shows through it. _Body is the rect
+// that has to be hidden, and it is filled solid behind the blobs up to the front.
+//
 // Cost: the blob counts are compile-time, so every per-blob constant folds away at
 // unroll time, but the per-pixel work still runs once per blob. It is sized for one
 // small quad, not for a full-screen effect.
@@ -30,6 +36,26 @@ Shader "PawType/CampFire"
         _Aspect ("Quad Aspect (h/w)", Float) = 1.375
         _Speed ("Speed", Float) = 1
 
+        // How high the fire has climbed, in quad v. Anything over 1 is fully grown,
+        // and that is the default, so a material nobody drives shows the whole fire.
+        _Front ("Front Height", Float) = 2
+        // What the fire is standing in front of and has to hide: x is its half-width,
+        // y its bottom and z its top, in quad UV, and w is how much of that width to
+        // fill -- 1 while there is something under it, down to 0 once there is not.
+        // A zero half-width turns it off altogether.
+        _Body ("Cover Rect (halfW, y0, y1, amount)", Vector) = (0,0,0,0)
+        // The fill takes a share of the flame's warp, so its edge is torn like the
+        // circles' but less far. Round and Dome take the corners and the flat leading
+        // edge off it; the licks push its sides outward, never inward, so they cannot
+        // uncover the rect. All of these are in u, which is to say in quad widths.
+        _BodySoft ("Cover Edge Softness", Range(0.002,0.1)) = 0.012
+        _BodyWarp ("Cover Warp", Range(0,1)) = 0.4
+        _BodyRound ("Cover Corner Radius", Range(0,0.2)) = 0.09
+        _BodyDome ("Cover Dome Height", Range(0,0.3)) = 0.15
+        _BodyLump ("Cover Side Licks", Range(0,0.12)) = 0.06
+        _BodyLickScale ("Cover Lick Scale", Float) = 0.9
+        _BodyLickSpeed ("Cover Lick Speed", Float) = 1.0
+
         // The flame. _Life is how long a blob takes to cross _Rise, so the two together
         // set how fast the fire looks rather than either one alone.
         _Life ("Blob Life", Float) = 1.15
@@ -37,6 +63,9 @@ Shader "PawType/CampFire"
         _BaseY ("Base Height", Range(0,0.5)) = 0.03
         _Spread ("Base Spread", Range(0,0.5)) = 0.33
         _Narrow ("Narrowing", Range(0,1)) = 0.18
+        // Where along its life a blob starts to thin out. Below this the flame is
+        // dense; above it are the tips. MistakeMeter reads it to size the quad.
+        _TipFade ("Tip Fade Start", Range(0.3,0.95)) = 0.74
         _Wobble ("Wobble", Range(0,0.2)) = 0.030
         _WobbleFreq ("Wobble Speed", Float) = 2.1
 
@@ -172,12 +201,22 @@ Shader "PawType/CampFire"
             float  _Intensity;
             float  _Aspect;
             float  _Speed;
+            float  _Front;
+            float4 _Body;
+            float  _BodySoft;
+            float  _BodyWarp;
+            float  _BodyRound;
+            float  _BodyDome;
+            float  _BodyLump;
+            float  _BodyLickScale;
+            float  _BodyLickSpeed;
 
             float  _Life;
             float  _Rise;
             float  _BaseY;
             float  _Spread;
             float  _Narrow;
+            float  _TipFade;
             float  _Wobble;
             float  _WobbleFreq;
             float  _TwirlStrength;
@@ -247,16 +286,18 @@ Shader "PawType/CampFire"
                 return centre + float2(cos(a), sin(a)) * r;
             }
 
-            // How far to push this pixel's lookup. Two noise reads off the twirled
-            // coordinate give an x and a y, scrolling down so the churn rises.
-            float2 Warp(float2 uv, float T)
+            // Which way to push this pixel's lookup, each axis in -1..1. Two noise reads
+            // off the twirled coordinate give an x and a y, scrolling down so the churn
+            // rises. Unscaled, because the cover's edge wants the same noise at its own
+            // size.
+            float2 WarpNoise(float2 uv, float T)
             {
                 float2 tw = Twirl(uv, float2(0.5, _BaseY), _TwirlStrength);
                 float2 scroll = float2(0.0, T * _DistortScroll);
                 float nx = tex2D(_NoiseTex, tw * _DistortScale - scroll).r;
                 float ny = tex2D(_NoiseTex, tw * _DistortScale * 1.7
                                           + float2(0.37, 0.61) - scroll * 1.4).r;
-                return (float2(nx, ny) * 2.0 - 1.0) * _DistortStrength;
+                return float2(nx, ny) * 2.0 - 1.0;
             }
 
             // Cream only at the very base, then yellow, orange and a dark red tip.
@@ -303,7 +344,17 @@ Shader "PawType/CampFire"
                 // Smoke drifts out to spread * 1.4 plus its own 0.045 of sway.
                 float smokeSpread = min(_SmokeSpread, max(0.0, (0.5 - sU - 0.045) / 1.4));
 
-                float2 warp = Warp(uv, T);
+                // The climb. The dense part of the flame ends where the blobs start to
+                // thin, _TipFade of the way up, and that is the part that has to have
+                // reached the front. Shortening the rise rather than masking the top
+                // keeps the whole colour ramp under the front at every height.
+                float grow = saturate((_Front - baseY) / max(1e-4, rise * _TipFade));
+                float riseNow = rise * grow;
+                smokeY    = baseY + (smokeY - baseY) * grow;
+                smokeRise = smokeRise * grow;
+
+                float2 n = WarpNoise(uv, T);
+                float2 warp = n * _DistortStrength;
                 float2 fuv = uv + warp;                   // flame
                 float2 suv = uv + warp * _SmokeWarp;      // smoke, churned less
 
@@ -324,6 +375,8 @@ Shader "PawType/CampFire"
                     float cov = Disc(suv, c, r, _SmokeEdge, ar);
                     sa += (1.0 - sa) * cov * w * _SmokeAlpha;
                 }
+                // A fire that has only just caught has not made any smoke yet.
+                sa *= grow;
                 float3 acc = _SmokeColor.rgb * sa;
                 float a = sa;
 
@@ -350,13 +403,13 @@ Shader "PawType/CampFire"
                     // fell on a diagonal ribbon with the paper showing through beside it.
                     float ph = frac(k * 0.7548776662 + Hash(k * 1.7 + 0.3) * 0.10);
                     float t  = frac(T / _Life + ph);
-                    float w  = smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.74, 1.0, t));
+                    float w  = smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(_TipFade, 1.0, t));
                     float side = frac(k * 0.5698402909
                                       + Hash(k * 3.1 + 5.2) * 0.12) * 2.0 - 1.0;
                     float2 c = float2(
                         0.5 + side * spread * (1.0 - _Narrow * t)
                             + _Wobble * sin((t * _WobbleFreq + ph) * 6.2831853),
-                        baseY + t * rise);
+                        baseY + t * riseNow);
                     float r = lerp(_BlobMin, _BlobMax, smoothstep(0.0, 0.4, t))
                             * (0.75 + 0.5 * Hash(k * 8.3 + 4.4));
                     float f = Disc(fuv, c, r, _BlobEdge, ar) * w;
@@ -368,6 +421,54 @@ Shader "PawType/CampFire"
                     flameAcc += FlameRamp(ct) * f;
                     flameCover += f;
                 }
+
+                // ---- the cover ----
+                // The rect that must not show, filled solid. Grown by its own softness
+                // and its share of the warp, so neither can pull the solid part back
+                // inside the rect. It joins the average as one more blob: alone it is
+                // the fire's body colour, and under the circles it only warms them.
+                //
+                // Left as a rect it reads as a slab with the fire painted on it, so
+                // everything that can be taken off a rect without uncovering what is
+                // under it is: the corners are rounded, the leading edge is a dome
+                // rather than a ledge, and licks run up the two sides.
+                float2 buv = uv + warp * _BodyWarp;
+                float bWarp = _DistortStrength * _BodyWarp;
+                float grown = _BodySoft + bWarp;
+                float bx = buv.x - 0.5;
+
+                // One strip of noise per side, scrolling up. Outward only.
+                float lick = tex2D(_NoiseTex, float2(bx < 0.0 ? 0.23 : 0.71,
+                                   buv.y * ar * _BodyLickScale - T * _BodyLickSpeed)).r;
+                lick = saturate((lick - 0.3) * 2.5);
+                // Never out to the quad's own edge, or it is cut off square there.
+                float halfW = min(_Body.x + grown + lick * _BodyLump, 0.5 - bWarp - 0.004);
+                // Taken away by narrowing rather than by fading. Averaged in with the
+                // circles, a half-transparent fill comes out as a dark slab behind them.
+                halfW *= saturate(_Body.w);
+                float xn = saturate(abs(bx) / max(1e-4, halfW));
+
+                float domeV = _BodyDome / ar;
+                float bodyLo = max(_Body.y - grown / ar, (bWarp + 0.004) / ar);
+                // Capped a dome's height over the rect, so once the front has gone
+                // past, the sides still stand clear of the top corners.
+                float bodyHi = min(min(_Body.z + grown / ar + domeV, _Front) - domeV * xn * xn,
+                                   1.0 - (bWarp + 0.004) / ar);
+
+                // A rounded box, measured in u so the corners are round on any quad.
+                float2 bHalf = float2(halfW, max(0.0, (bodyHi - bodyLo) * 0.5 * ar));
+                float bR = min(_BodyRound, min(bHalf.x, bHalf.y));
+                float2 bq = abs(float2(bx, (buv.y - (bodyLo + bodyHi) * 0.5) * ar))
+                          - (bHalf - bR);
+                float bd = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0) - bR;
+                float body = smoothstep(0.0, _BodySoft, -bd)
+                           * step(1e-4, _Body.x) * step(1e-4, _Body.w);
+
+                // Redder toward the sides and the top, the way the circles are.
+                float bt = saturate((buv.y - baseY) / max(1e-4, riseNow));
+                flameAcc += FlameRamp(saturate(bt * 0.8 + 0.12 + 0.3 * xn * xn + n.x * 0.1))
+                          * body;
+                flameCover += body;
 
                 float flameA = saturate(flameCover);
                 // Dividing by the uncapped coverage averages the blobs that meet here, so
@@ -399,7 +500,7 @@ Shader "PawType/CampFire"
 
                     float h = saturate(dot(uv - p0, d) / max(dot(d, d), 1e-6));
                     float2 q = uv - p0 - d * h;
-                    float dd = length(float2(q.x, q.y / ar));
+                    float dd = length(float2(q.x, q.y * ar));
                     float sp = (1.0 - smoothstep(_SparkWidth * 0.4, _SparkWidth, dd))
                              * (1.0 - smoothstep(0.30, 0.85, t))
                              * smoothstep(0.0, 0.10, t);
