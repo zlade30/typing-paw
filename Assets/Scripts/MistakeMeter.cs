@@ -71,6 +71,16 @@ namespace PawType
         [Tooltip("When the paper fades out under the fire, as a fraction of the burn.")]
         [SerializeField] Vector2 paperFadeWindow = new Vector2(0.15f, 0.62f);
 
+        [Header("Backdrop")]
+        [Tooltip("A dark plate behind the pile and the LIMIT sign, so both read against " +
+                 "whatever the background happens to be.")]
+        [SerializeField] bool backdrop = true;
+        [Tooltip("Low alpha: it is there to sit the pile and the sign on, not to box " +
+                 "them in.")]
+        [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.32f);
+        [Tooltip("Margin around the pile and sign, x then y.")]
+        [SerializeField] Vector2 backdropPadding = new Vector2(16f, 10f);
+
         [Header("Look")]
         [SerializeField] string titleText = "LIVES";
         [SerializeField] float titleFontSize = 30f;
@@ -111,6 +121,9 @@ namespace PawType
             BuildPile(rt);
             if (limitSprite != null) BuildSign(rt); else BuildTitle(rt);
             BuildReadout(rt);
+            // Built here because it is sized from BuildPile's measurements, then sent to
+            // the back of the track so it draws behind everything it is backing.
+            if (backdrop) BuildBackdrop(rt);
             // Last, so the flame draws over the pile and the sign both.
             if (campFire) BuildFire(rt);
 
@@ -207,6 +220,31 @@ namespace PawType
 
             img.gameObject.SetActive(false);
             return img;
+        }
+
+        /// <summary>
+        /// A dark plate behind the pile and the sign. Both are bottom-anchored to the
+        /// track, so one rect from the floor to the top of the sign covers them.
+        ///
+        /// Not the old track Image switched back on: that was a slot the width of the
+        /// column with the pile sitting inside it, which boxed the stack in. This is
+        /// wider than both and sits behind them.
+        /// </summary>
+        void BuildBackdrop(RectTransform track)
+        {
+            float top = limitSprite != null
+                ? _pileH + _signH * signUnderside + signLift
+                : _pileH;
+
+            var img = UiFactory.Panel(track, "Backdrop", backdropColor);
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(Mathf.Max(_pileW, _signW) + backdropPadding.x * 2f,
+                                       top + backdropPadding.y * 2f);
+            rt.anchoredPosition = new Vector2(0f, -backdropPadding.y);
+            rt.SetAsFirstSibling();
         }
 
         /// <summary>

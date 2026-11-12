@@ -1522,6 +1522,9 @@ MonoBehaviour:
   fireHeightScale: 1.08
   fireLift: -6
   paperFadeWindow: {x: 0.15, y: 0.62}
+  backdrop: 1
+  backdropColor: {r: 0.09, g: 0.07, b: 0.12, a: 0.32}
+  backdropPadding: {x: 16, y: 10}
   titleText: LIVES
   titleFontSize: 30
   readoutFontSize: 28
