@@ -77,7 +77,7 @@ namespace PawType
         [SerializeField] bool backdrop = true;
         [Tooltip("Low alpha: it is there to sit the pile and the sign on, not to box " +
                  "them in.")]
-        [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.32f);
+        [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.58f);
         [Tooltip("Margin around the pile and sign, x then y.")]
         [SerializeField] Vector2 backdropPadding = new Vector2(16f, 10f);
 
