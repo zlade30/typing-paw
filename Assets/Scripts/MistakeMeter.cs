@@ -39,6 +39,11 @@ namespace PawType
         [Tooltip("Rows that repeat. This band begins and ends on a shadow line between " +
                  "sheets, so tiling it seams where a layer boundary already is.")]
         [SerializeField] int middleSectionPixels = 188;
+        [Tooltip("Repeats of the middle band per life, so the stack can reach from the " +
+                 "ground up to the sign without stretching the sheets. Raising " +
+                 "pileHeightScale instead makes each sheet taller but no wider, which " +
+                 "distorts the drawing; this just lays down more of them.")]
+        [SerializeField] int layersPerLife = 2;
 
         [Header("Limit sign")]
         [Tooltip("The gate the pile must not reach. Left empty, a lettered pill is used.")]
@@ -164,7 +169,7 @@ namespace PawType
             _midH = midPx * scale;
             _botH = botPx * scale;
 
-            int cap = Mathf.Max(1, pileCapacity);
+            int cap = Mathf.Max(1, pileCapacity) * Mathf.Max(1, layersPerLife);
             _pileH = _botH + cap * _midH + _topH;
 
             track.anchorMin = new Vector2(0.5f, 0f);
@@ -301,9 +306,10 @@ namespace PawType
         {
             if (_fire == null) return;
 
-            int n = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives), 0,
-                                _mids != null ? _mids.Length : 0);
-            float curH = _botH + n * _midH + _topH;
+            int bands = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives)
+                                    * Mathf.Max(1, layersPerLife), 0,
+                                    _mids != null ? _mids.Length : 0);
+            float curH = _botH + bands * _midH + _topH;
 
             float w = _pileW * Mathf.Max(0.01f, fireWidthScale);
             float h = curH * Mathf.Max(0.01f, fireHeightScale);
@@ -485,21 +491,22 @@ namespace PawType
         {
             if (_mids != null)
             {
-                // One band per life spent. At none the stack is not there at all, rather
-                // than a base and a top sheet sitting on nothing.
-                int n = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives), 0, _mids.Length);
-                bool any = n > 0;
+                // layersPerLife bands per life spent. At none the stack is not there at
+                // all, rather than a base and a top sheet sitting on nothing.
+                int bands = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives)
+                                        * Mathf.Max(1, layersPerLife), 0, _mids.Length);
+                bool any = bands > 0;
 
                 if (_bottom != null) _bottom.gameObject.SetActive(any);
                 for (int i = 0; i < _mids.Length; i++)
-                    if (_mids[i] != null) _mids[i].gameObject.SetActive(i < n);
+                    if (_mids[i] != null) _mids[i].gameObject.SetActive(i < bands);
 
                 if (_top != null)
                 {
                     _top.gameObject.SetActive(any);
                     // The top sheet rides on whatever the stack currently is.
                     ((RectTransform)_top.transform).anchoredPosition =
-                        new Vector2(0f, _botH + n * _midH);
+                        new Vector2(0f, _botH + bands * _midH);
                 }
 
             }

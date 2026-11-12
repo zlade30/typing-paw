@@ -1413,8 +1413,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -28, y: 700}
-  m_SizeDelta: {x: 110, y: 640}
+  m_AnchoredPosition: {x: -28, y: 495.5}
+  m_SizeDelta: {x: 110, y: 844.5}
   m_Pivot: {x: 1, y: 0}
 --- !u!1 &2000001032
 GameObject:
@@ -1512,6 +1512,7 @@ MonoBehaviour:
   pileCapacity: 10
   topSectionPixels: 507
   middleSectionPixels: 188
+  layersPerLife: 2
   limitSprite: {fileID: 21300000, guid: d103f873486948ec9bf4ae3ca5caa88a, type: 3}
   signWidthScale: 1.27
   signUnderside: 0.825
