@@ -28,8 +28,9 @@ namespace PawType
         [SerializeField] Sprite paperSprite;
         [Tooltip("Stack width as a share of the sign's width, so the sign overhangs it.")]
         [SerializeField, Range(0.1f, 1.5f)] float pileWidthScale = 0.95f;
-        [Tooltip("Stretches the stack vertically. 1 keeps the artwork's own proportions.")]
-        [SerializeField, Range(0.5f, 3f)] float pileHeightScale = 1f;
+        [Tooltip("Stretches the stack vertically. 1 keeps the artwork's own proportions; " +
+                 "past about 2 the curled top sheet visibly elongates.")]
+        [SerializeField, Range(0.5f, 3f)] float pileHeightScale = 1.8f;
 
         [Header("Limit sign")]
         [Tooltip("The gate the pile must not reach. Left empty, a lettered pill is used.")]
