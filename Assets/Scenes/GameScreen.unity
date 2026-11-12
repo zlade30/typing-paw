@@ -1516,13 +1516,12 @@ MonoBehaviour:
   signWidthScale: 1.27
   signUnderside: 0.825
   signLift: 0
-  burntPaper: 1
-  burnNoiseScale: 2.5
   burnAwayDuration: 1.2
   campFire: 1
-  fireWidthScale: 1.35
-  fireAspect: 1.375
+  fireWidthScale: 1.2
+  fireHeightScale: 1.08
   fireLift: -6
+  paperFadeWindow: {x: 0.15, y: 0.62}
   titleText: LIVES
   titleFontSize: 30
   readoutFontSize: 28

@@ -52,12 +52,7 @@ namespace PawType
         [SerializeField] float signLift;
 
         [Header("Burn")]
-        [Tooltip("Gives the stack the BurntPaper shader so Fire can set it alight.")]
-        [SerializeField] bool burntPaper = true;
-        [Tooltip("How many times the noise repeats across the stack. Higher is a finer, " +
-                 "lacier fire line.")]
-        [SerializeField] float burnNoiseScale = 2.5f;
-        [Tooltip("Seconds for the fire to travel the stack, top to bottom.")]
+        [Tooltip("Seconds the fire takes to swallow the stack.")]
         [SerializeField] float burnAwayDuration = 1.2f;
 
         [Header("Camp fire")]
@@ -67,14 +62,14 @@ namespace PawType
         [SerializeField] bool campFire = true;
         [Tooltip("Fire width relative to the pile. Over 1 so the flame overhangs the " +
                  "edges rather than looking contained by them.")]
-        [SerializeField] float fireWidthScale = 1.35f;
-        [Tooltip("Height over width. The shader lays the fire out in UV, so the quad's " +
-                 "shape is the fire's shape: height taken from the pile instead stretches " +
-                 "it into a column on a tall stack and squashes it on a short one. Taking " +
-                 "it from the width keeps the fire the same fire at every pile height.")]
-        [SerializeField] float fireAspect = 1.375f;
+        [SerializeField] float fireWidthScale = 1.2f;
+        [Tooltip("Fire height relative to the stack as it currently stands. Over 1 so " +
+                 "the flames lick past the top sheet instead of stopping flat on it.")]
+        [SerializeField] float fireHeightScale = 1.08f;
         [Tooltip("Nudge the fire up or down against the base of the pile.")]
         [SerializeField] float fireLift = -6f;
+        [Tooltip("When the paper fades out under the fire, as a fraction of the burn.")]
+        [SerializeField] Vector2 paperFadeWindow = new Vector2(0.15f, 0.62f);
 
         [Header("Look")]
         [SerializeField] string titleText = "LIVES";
@@ -85,7 +80,6 @@ namespace PawType
         [SerializeField] Color readoutTextColor = new Color(0.38f, 0.28f, 0.22f, 1f);
         [SerializeField] Sprite panelSprite;
 
-        const string BurnShaderName = "PawType/BurntPaper";
         const string FireShaderName = "PawType/CampFire";
 
         float _value;                 // 0 = full lives, 1 = none
@@ -94,7 +88,6 @@ namespace PawType
         float _topH, _midH, _botH;
         Image _top, _bottom;
         Image[] _mids;
-        Material[] _mats;
         Image _fire;
         Material _fireMat;
         TMP_Text _readout;
@@ -174,20 +167,12 @@ namespace PawType
             Sprite midSpr = Slice(r.x, r.y + botPx, srcW, midPx, "Mid");
             Sprite botSpr = Slice(r.x, r.y, srcW, botPx, "Base");
 
-            var shader = burntPaper ? Shader.Find(BurnShaderName) : null;
-            if (burntPaper && shader == null)
-                Debug.LogWarning("MistakeMeter: " + BurnShaderName + " not found; the pile " +
-                                 "will not burn. Add it to Always Included Shaders.", this);
-            _mats = new Material[cap + 2];
-
-            _bottom = Section(track, "Base", botSpr, _botH, 0f, shader, 0);
+            _bottom = Section(track, "Base", botSpr, _botH, 0f);
             _mids = new Image[cap];
             for (int i = 0; i < cap; i++)
-                _mids[i] = Section(track, "Layer" + i, midSpr, _midH,
-                                   _botH + i * _midH, shader, 1 + i);
+                _mids[i] = Section(track, "Layer" + i, midSpr, _midH, _botH + i * _midH);
             // Parked at full height; Apply moves it to wherever the stack currently ends.
-            _top = Section(track, "TopSheet", topSpr, _topH, _botH + cap * _midH,
-                           shader, cap + 1);
+            _top = Section(track, "TopSheet", topSpr, _topH, _botH + cap * _midH);
         }
 
         /// <summary>A horizontal band of a sprite, sharing its texture.</summary>
@@ -202,12 +187,11 @@ namespace PawType
         }
 
         /// <summary>
-        /// One band of the stack, bottom-anchored at <paramref name="y"/>. Each carries its
-        /// own burn material holding where it sits in the pile, so Fire burns the stack as
-        /// one object rather than lighting every band at once.
+        /// One band of the stack, bottom-anchored at <paramref name="y"/>. Plain paper:
+        /// the fire is drawn in front of the stack now, not into it, so no band needs a
+        /// material of its own.
         /// </summary>
-        Image Section(RectTransform track, string name, Sprite sprite, float h, float y,
-                      Shader shader, int matIndex)
+        Image Section(RectTransform track, string name, Sprite sprite, float h, float y)
         {
             var img = UiFactory.Panel(track, name, Color.white, sprite);
             img.type = Image.Type.Simple;
@@ -220,20 +204,6 @@ namespace PawType
             rt.pivot = new Vector2(0.5f, 0f);
             rt.sizeDelta = new Vector2(_pileW, h);
             rt.anchoredPosition = new Vector2(0f, y);
-
-            if (shader != null)
-            {
-                var mat = new Material(shader);
-                mat.SetTexture("_NoiseTex", UiFactory.Noise());
-                mat.SetFloat("_NoiseScale", burnNoiseScale);
-                mat.SetFloat("_Burn", 0f);
-                mat.SetVector("_NoiseOffset", new Vector4(0.37f, 0.61f, 0.13f, 0.79f));
-                // A starting value only. The stack's height changes with every life, so
-                // RemapSections owns this from here on.
-                mat.SetVector("_PileMap", new Vector4(1f, h / _pileH, 0f, y / _pileH));
-                img.material = mat;
-                _mats[matIndex] = mat;
-            }
 
             img.gameObject.SetActive(false);
             return img;
@@ -255,8 +225,9 @@ namespace PawType
                 return;
             }
 
+            // Sized in FitFire, against the stack as it stands when Fire is pressed.
             float w = _pileW * Mathf.Max(0.01f, fireWidthScale);
-            float h = w * Mathf.Max(0.01f, fireAspect);
+            float h = _pileH * Mathf.Max(0.01f, fireHeightScale);
 
             _fire = UiFactory.Panel(track, "CampFire", Color.white, UiFactory.SolidRect());
             _fire.type = Image.Type.Simple;
@@ -276,7 +247,7 @@ namespace PawType
             _fireMat.SetTexture("_NoiseTex", UiFactory.Noise());
             // The shader works in UV space, which is square; without this the blobs come
             // out as ellipses on any quad that is not.
-            _fireMat.SetFloat("_Aspect", fireAspect);
+            _fireMat.SetFloat("_Aspect", h / Mathf.Max(0.01f, w));
             _fireMat.SetFloat("_Intensity", 0f);
             _fire.material = _fireMat;
 
@@ -284,8 +255,51 @@ namespace PawType
         }
 
         /// <summary>
-        /// Swells in, holds, and dies back before the stack is gone, so the flame is not
-        /// still burning over paper that is no longer there.
+        /// Matches the fire to the stack as it currently stands, so it covers the paper
+        /// whether that is ten sheets or one. The shader lays the fire out in UV, so the
+        /// quad's shape is the fire's shape and _Aspect has to follow it.
+        /// </summary>
+        void FitFire()
+        {
+            if (_fire == null) return;
+
+            int n = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives), 0,
+                                _mids != null ? _mids.Length : 0);
+            float curH = _botH + n * _midH + _topH;
+
+            float w = _pileW * Mathf.Max(0.01f, fireWidthScale);
+            float h = curH * Mathf.Max(0.01f, fireHeightScale);
+
+            var rt = (RectTransform)_fire.transform;
+            rt.sizeDelta = new Vector2(w, h);
+            rt.anchoredPosition = new Vector2(0f, fireLift);
+            if (_fireMat != null) _fireMat.SetFloat("_Aspect", h / Mathf.Max(0.01f, w));
+        }
+
+        /// <summary>
+        /// Fades the paper out under the fire. The stack has to go while the flames are
+        /// at full strength -- let it outlast them and the pile reappears from behind a
+        /// dying fire, which reads as the power-up failing.
+        /// </summary>
+        void SetPileAlpha(float a)
+        {
+            if (_bottom != null) Tint(_bottom, a);
+            if (_mids != null)
+                for (int i = 0; i < _mids.Length; i++) Tint(_mids[i], a);
+            if (_top != null) Tint(_top, a);
+        }
+
+        static void Tint(Image img, float a)
+        {
+            if (img == null) return;
+            var c = img.color;
+            c.a = a;
+            img.color = c;
+        }
+
+        /// <summary>
+        /// Swells in, holds, and dies back, so the flame is not still burning over paper
+        /// that is no longer there.
         /// </summary>
         void SetFire(float t, bool lit)
         {
@@ -376,14 +390,15 @@ namespace PawType
         {
             if (_burningAway || _value <= 0f) return false;
 
-            // Without the shader there is nothing to animate. Clearing outright beats
+            // Without the fire there is nothing to animate. Clearing outright beats
             // leaving the pile standing while the power-up appears to do nothing.
-            if (_mats == null || _mats[0] == null)
+            if (_fire == null)
             {
                 ResetMeter();
                 return true;
             }
 
+            FitFire();
             _burnAwayTime = 0f;
             _burningAway = true;
             return true;
@@ -395,8 +410,10 @@ namespace PawType
             _burnAwayTime += Time.deltaTime;
 
             float t = Mathf.Clamp01(_burnAwayTime / Mathf.Max(0.01f, burnAwayDuration));
-            SetBurn(t);
             SetFire(t, true);
+
+            float a = Mathf.Max(0.0001f, paperFadeWindow.y - paperFadeWindow.x);
+            SetPileAlpha(1f - Mathf.SmoothStep(0f, 1f, (t - paperFadeWindow.x) / a));
 
             // Lives climb back as the stack goes, so the number matches the picture.
             if (_readout != null)
@@ -404,8 +421,8 @@ namespace PawType
 
             if (t < 1f) return;
 
-            SetBurn(0f);
             SetFire(0f, false);
+            SetPileAlpha(1f);
             _burningAway = false;
             // Apply rather than zeroing: a word that landed mid-burn has already moved the
             // count, and that mistake should survive the power-up.
@@ -416,57 +433,14 @@ namespace PawType
         {
             if (!_burningAway) return;
             _burningAway = false;
-            SetBurn(0f);
             SetFire(0f, false);
-        }
-
-        /// <summary>
-        /// Tells each visible band where it sits in the stack as the stack stands now,
-        /// not as a full one would.
-        ///
-        /// Two things go wrong without this, and both only below a full pile — which is
-        /// exactly when Fire gets used. The top sheet moves as the stack grows but its
-        /// map was fixed at build to a full pile's top, so the fire reached it at the
-        /// wrong moment relative to the bands under it. And every map divided by the full
-        /// height, so a short stack occupied only the bottom of the burn field and the
-        /// front spent most of the animation sweeping empty space above it — at one life
-        /// lost, 63% of the burn did nothing at all.
-        /// </summary>
-        void RemapSections(int n)
-        {
-            if (_mats == null) return;
-            float curH = _botH + n * _midH + _topH;
-            if (curH <= 0.01f) return;
-
-            MapSection(0, _botH, 0f, curH);
-            for (int i = 0; i < n && i < _mids.Length; i++)
-                MapSection(1 + i, _midH, _botH + i * _midH, curH);
-            MapSection(_mats.Length - 1, _topH, _botH + n * _midH, curH);
-        }
-
-        void MapSection(int index, float h, float y, float total)
-        {
-            if (index < 0 || index >= _mats.Length || _mats[index] == null) return;
-            _mats[index].SetVector("_PileMap", new Vector4(1f, h / total, 0f, y / total));
-        }
-
-        /// <summary>
-        /// One value across every band. Each already knows where it sits in the pile, so
-        /// the shader's own top-down sweep carries the fire down the whole stack.
-        /// </summary>
-        void SetBurn(float t)
-        {
-            if (_mats == null) return;
-            for (int i = 0; i < _mats.Length; i++)
-                if (_mats[i] != null) _mats[i].SetFloat("_Burn", t);
+            SetPileAlpha(1f);
         }
 
         void OnDestroy()
         {
-            // Created with new Material, so nothing else will collect them.
-            if (_mats == null) return;
-            for (int i = 0; i < _mats.Length; i++)
-                if (_mats[i] != null) Destroy(_mats[i]);
+            // Created with new Material, so nothing else will collect it.
+            if (_fireMat != null) Destroy(_fireMat);
         }
 
         void Apply()
@@ -490,7 +464,6 @@ namespace PawType
                         new Vector2(0f, _botH + n * _midH);
                 }
 
-                if (any) RemapSections(n);
             }
 
             if (_readout != null)

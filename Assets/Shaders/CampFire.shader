@@ -2,7 +2,7 @@
 // circles that are cream at the base, yellow through orange as they climb, dark red
 // near the top, with grey puffs above and gold sparks thrown out sideways.
 //
-// Built on UI/Default for the same reason BurntPaper is: Canvas geometry comes from
+// Built on UI/Default rather than a URP shader: Canvas geometry comes from
 // CanvasRenderer, which binds the sprite to _MainTex and expects the UI stencil/clip
 // plumbing below, and a URP surface shader gets none of that.
 //
@@ -33,10 +33,10 @@ Shader "PawType/CampFire"
         // The flame. _Life is how long a blob takes to cross _Rise, so the two together
         // set how fast the fire looks rather than either one alone.
         _Life ("Blob Life", Float) = 1.15
-        _Rise ("Rise Height", Range(0.05,1)) = 0.40
-        _BaseY ("Base Height", Range(0,0.5)) = 0.085
-        _Spread ("Base Spread", Range(0,0.5)) = 0.145
-        _Narrow ("Narrowing", Range(0,1)) = 0.75
+        _Rise ("Rise Height", Range(0.05,1)) = 0.90
+        _BaseY ("Base Height", Range(0,0.5)) = 0.03
+        _Spread ("Base Spread", Range(0,0.5)) = 0.33
+        _Narrow ("Narrowing", Range(0,1)) = 0.18
         _Wobble ("Wobble", Range(0,0.2)) = 0.030
         _WobbleFreq ("Wobble Speed", Float) = 2.1
 
@@ -49,10 +49,14 @@ Shader "PawType/CampFire"
         _DistortStrength ("Warp Strength", Range(0,0.2)) = 0.025
         _DistortScroll ("Warp Scroll", Float) = 0.35
         _SmokeWarp ("Smoke Warp Share", Range(0,2)) = 0.6
-        _BlobMin ("Blob Radius Min", Range(0.01,0.3)) = 0.070
-        _BlobMax ("Blob Radius Max", Range(0.01,0.3)) = 0.105
+        _BlobMin ("Blob Radius Min", Range(0.01,0.4)) = 0.14
+        _BlobMax ("Blob Radius Max", Range(0.01,0.4)) = 0.21
         _BlobEdge ("Blob Edge Hardness", Range(0.3,0.99)) = 0.90
-        _AddStrength ("Flame Add", Range(0,2)) = 0.62
+        // How much hotter a stack of blobs runs than a single one. The flame itself is
+        // averaged, not summed -- summing 46 overlapping blobs clips the whole middle to
+        // flat yellow and the colour ramp disappears -- so this is the only brightening,
+        // and it is bounded.
+        _AddStrength ("Stacking Heat", Range(0,2)) = 0.55
 
         _Cream ("Flame Core", Color) = (1.00,0.97,0.80,1)
         _Yellow ("Flame Mid", Color) = (1.00,0.78,0.22,1)
@@ -62,27 +66,27 @@ Shader "PawType/CampFire"
 
         // The smoke.
         _SmokeLife ("Smoke Life", Float) = 1.9
-        _SmokeY ("Smoke Start", Range(0,1)) = 0.42
-        _SmokeRise ("Smoke Rise", Range(0.05,1)) = 0.46
-        _SmokeSpread ("Smoke Spread", Range(0,0.5)) = 0.105
-        _SmokeMin ("Smoke Radius Min", Range(0.01,0.4)) = 0.080
-        _SmokeMax ("Smoke Radius Max", Range(0.01,0.4)) = 0.135
+        _SmokeY ("Smoke Start", Range(0,1)) = 0.78
+        _SmokeRise ("Smoke Rise", Range(0.05,1)) = 0.24
+        _SmokeSpread ("Smoke Spread", Range(0,0.5)) = 0.17
+        _SmokeMin ("Smoke Radius Min", Range(0.01,0.4)) = 0.13
+        _SmokeMax ("Smoke Radius Max", Range(0.01,0.4)) = 0.20
         _SmokeEdge ("Smoke Edge Hardness", Range(0.3,0.99)) = 0.88
         _SmokeColor ("Smoke Colour", Color) = (0.30,0.29,0.35,1)
         _SmokeAlpha ("Smoke Opacity", Range(0,1)) = 0.30
 
         // The ground glow the fire sits in.
         _GlowColor ("Glow Colour", Color) = (0.98,0.16,0.02,1)
-        _GlowRx ("Glow Width", Range(0.01,0.6)) = 0.275
-        _GlowRy ("Glow Height", Range(0.005,0.3)) = 0.058
-        _GlowY ("Glow Centre", Range(0,0.4)) = 0.068
+        _GlowRx ("Glow Width", Range(0.01,0.8)) = 0.46
+        _GlowRy ("Glow Height", Range(0.005,0.3)) = 0.030
+        _GlowY ("Glow Centre", Range(0,0.4)) = 0.022
         _GlowStrength ("Glow Strength", Range(0,4)) = 2.2
 
         // Sparks.
         _SparkColor ("Spark Colour", Color) = (1.00,0.84,0.30,1)
         _SparkLen ("Spark Length", Range(0.01,0.4)) = 0.115
         _SparkWidth ("Spark Width", Range(0.001,0.03)) = 0.0055
-        _SparkReach ("Spark Reach", Range(0.05,1)) = 0.34
+        _SparkReach ("Spark Reach", Range(0.05,1)) = 0.50
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -134,8 +138,8 @@ Shader "PawType/CampFire"
 
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
 
-            #define FIRE_BLOBS  16
-            #define SMOKE_BLOBS 7
+            #define FIRE_BLOBS  40
+            #define SMOKE_BLOBS 8
             #define SPARKS      4
 
             struct appdata_t
@@ -219,9 +223,14 @@ Shader "PawType/CampFire"
 
             // A blob's silhouette. Covered right out to _BlobEdge of the radius, which is
             // what keeps overlapping circles readable as circles.
+            // The y term is multiplied by the aspect, not divided. A pixel offset is
+            // (du*w, dv*h); for that to be a circle the metric has to be du^2 +
+            // (dv*h/w)^2. Dividing applies the stretch twice over instead of cancelling
+            // it, which is only mildly wrong on a near-square quad and badly wrong on one
+            // shaped like the pile.
             float Disc(float2 uv, float2 c, float r, float hard, float aspect)
             {
-                float2 p = float2(uv.x - c.x, (uv.y - c.y) / aspect);
+                float2 p = float2(uv.x - c.x, (uv.y - c.y) * aspect);
                 return 1.0 - smoothstep(r * hard, r, length(p));
             }
 
@@ -250,9 +259,9 @@ Shader "PawType/CampFire"
             // Cream only at the very base, then yellow, orange and a dark red tip.
             float3 FlameRamp(float t)
             {
-                float3 c = lerp(_Cream.rgb,  _Yellow.rgb, saturate(t / 0.11));
-                c        = lerp(c,           _Orange.rgb, saturate((t - 0.11) / 0.26));
-                return     lerp(c,           _Red.rgb,    saturate((t - 0.37) / 0.40));
+                float3 c = lerp(_Cream.rgb,  _Yellow.rgb, saturate(t / 0.08));
+                c        = lerp(c,           _Orange.rgb, saturate((t - 0.08) / 0.28));
+                return     lerp(c,           _Red.rgb,    saturate((t - 0.62) / 0.38));
             }
 
             v2f vert(appdata_t v)
@@ -304,14 +313,24 @@ Shader "PawType/CampFire"
                 acc += _GlowColor.rgb * g;
                 a = saturate(a + g * 0.85);
 
-                // ---- the flame, added so overlaps run hotter ----
+                // ---- the flame ----
+                // Gathered on its own and composited over the smoke, rather than added
+                // into it. Added, a deep stack of blobs saturates and the fire turns into
+                // one flat yellow slab with a thin coloured rim.
+                float3 flameAcc = (float3)0.0;
+                float  flameCover = 0.0;
                 [unroll]
                 for (int k = 0; k < FIRE_BLOBS; k++)
                 {
-                    float ph = Hash(k * 1.7 + 0.3);
+                    // The R2 sequence: two multipliers from the plastic number, which
+                    // is uniform in 2D. A golden-ratio pair is not -- 0.382 is 1 - 0.618,
+                    // so age and position came out anti-correlated and the whole fire
+                    // fell on a diagonal ribbon with the paper showing through beside it.
+                    float ph = frac(k * 0.7548776662 + Hash(k * 1.7 + 0.3) * 0.10);
                     float t  = frac(T / _Life + ph);
                     float w  = smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.74, 1.0, t));
-                    float side = Hash(k * 3.1 + 5.2) * 2.0 - 1.0;
+                    float side = frac(k * 0.5698402909
+                                      + Hash(k * 3.1 + 5.2) * 0.12) * 2.0 - 1.0;
                     float2 c = float2(
                         0.5 + side * _Spread * (1.0 - _Narrow * t)
                             + _Wobble * sin((t * _WobbleFreq + ph) * 6.2831853),
@@ -324,9 +343,19 @@ Shader "PawType/CampFire"
                     // height -- some sit back as dark red while their neighbours burn
                     // yellow, which is most of what stops it looking like a gradient.
                     float ct = saturate(t + (Hash(k * 6.1 + 3.3) - 0.35) * _ColorJitter);
-                    acc += FlameRamp(ct) * f * _AddStrength;
-                    a = saturate(a + f);
+                    flameAcc += FlameRamp(ct) * f;
+                    flameCover += f;
                 }
+
+                float flameA = saturate(flameCover);
+                // Dividing by the uncapped coverage averages the blobs that meet here, so
+                // a lone blob keeps its own colour and a pile of them keeps the colour of
+                // the pile instead of clipping. The heat is added back deliberately.
+                float3 flameRgb = flameAcc / max(flameCover, 1.0);
+                flameRgb *= 1.0 + saturate((flameCover - 1.0) * 0.5) * _AddStrength;
+
+                acc = flameRgb * flameA + acc * (1.0 - flameA);
+                a   = flameA + a * (1.0 - flameA);
 
                 // ---- sparks thrown out sideways ----
                 [unroll]

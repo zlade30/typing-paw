@@ -2,7 +2,7 @@
 // its shape and its alpha, and the frost is a tint, a crystal vein pattern and a bright
 // line along the advancing front.
 //
-// Built on UI/Default for the same reason BurntPaper is: canvas geometry comes from
+// Built on UI/Default rather than a URP shader: canvas geometry comes from
 // CanvasRenderer, which binds the sprite to _MainTex and expects the UI stencil and clip
 // plumbing that a URP surface shader does not get.
 //
