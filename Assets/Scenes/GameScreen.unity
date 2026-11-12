@@ -1508,7 +1508,10 @@ MonoBehaviour:
   fill: {fileID: 2000001038}
   paperSprite: {fileID: 21300000, guid: e7938c4654f74964848c3b8886ef8f66, type: 3}
   pileWidthScale: 0.95
-  pileHeightScale: 1.8
+  pileHeightScale: 1
+  pileCapacity: 10
+  topSectionPixels: 507
+  middleSectionPixels: 188
   limitSprite: {fileID: 21300000, guid: d103f873486948ec9bf4ae3ca5caa88a, type: 3}
   signWidthScale: 1.27
   signUnderside: 0.825

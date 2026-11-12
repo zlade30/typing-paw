@@ -28,9 +28,17 @@ namespace PawType
         [SerializeField] Sprite paperSprite;
         [Tooltip("Stack width as a share of the sign's width, so the sign overhangs it.")]
         [SerializeField, Range(0.1f, 1.5f)] float pileWidthScale = 0.95f;
-        [Tooltip("Stretches the stack vertically. 1 keeps the artwork's own proportions; " +
-                 "past about 2 the curled top sheet visibly elongates.")]
-        [SerializeField, Range(0.5f, 3f)] float pileHeightScale = 1.8f;
+        [Tooltip("Scales all three sections together. 1 keeps the artwork's proportions: " +
+                 "the stack reaches its height by repeating the middle, not by stretching.")]
+        [SerializeField, Range(0.5f, 3f)] float pileHeightScale = 1f;
+        [Tooltip("Middle bands in a full pile. One per life.")]
+        [SerializeField] int pileCapacity = 10;
+        [Tooltip("Rows from the sprite's top that are the fixed top sheet. Measured: the " +
+                 "curled sheet ends at row 507 of 976.")]
+        [SerializeField] int topSectionPixels = 507;
+        [Tooltip("Rows that repeat. This band begins and ends on a shadow line between " +
+                 "sheets, so tiling it seams where a layer boundary already is.")]
+        [SerializeField] int middleSectionPixels = 188;
 
         [Header("Limit sign")]
         [Tooltip("The gate the pile must not reach. Left empty, a lettered pill is used.")]
@@ -66,8 +74,10 @@ namespace PawType
         float _value;                 // 0 = full lives, 1 = none
         int _maxLives = 10;
         float _signW, _signH, _pileW, _pileH;
-        Image _pile;
-        Material _pileMat;
+        float _topH, _midH, _botH;
+        Image _top, _bottom;
+        Image[] _mids;
+        Material[] _mats;
         TMP_Text _readout;
         bool _burningAway;
         float _burnAwayTime;
@@ -113,42 +123,97 @@ namespace PawType
 
             // Sized from the sign, so the gate always overhangs what it caps.
             _pileW = _signW * pileWidthScale;
-            _pileH = _pileW * PaperAspect() * Mathf.Max(0.05f, pileHeightScale);
 
-            // The column follows the stack rather than the other way round.
+            int srcW = paperSprite != null ? Mathf.RoundToInt(paperSprite.rect.width) : 1;
+            int srcH = paperSprite != null ? Mathf.RoundToInt(paperSprite.rect.height) : 1;
+            int topPx = Mathf.Clamp(topSectionPixels, 1, srcH - 2);
+            int midPx = Mathf.Clamp(middleSectionPixels, 1, srcH - topPx - 1);
+            int botPx = srcH - topPx - midPx;
+
+            // One drawn unit per source pixel, so the three sections keep their drawn
+            // proportions whatever the stack is scaled to.
+            float scale = (_pileW / srcW) * Mathf.Max(0.05f, pileHeightScale);
+            _topH = topPx * scale;
+            _midH = midPx * scale;
+            _botH = botPx * scale;
+
+            int cap = Mathf.Max(1, pileCapacity);
+            _pileH = _botH + cap * _midH + _topH;
+
             track.anchorMin = new Vector2(0.5f, 0f);
             track.anchorMax = new Vector2(0.5f, 0f);
             track.pivot = new Vector2(0.5f, 0f);
             track.sizeDelta = new Vector2(_pileW, _pileH);
             track.anchoredPosition = Vector2.zero;
 
-            var img = UiFactory.Panel(track, "Pile", Color.white, paperSprite);
-            // Filled upward from the bottom: the drawn stack simply shows more of itself.
-            img.type = Image.Type.Filled;
-            img.fillMethod = Image.FillMethod.Vertical;
-            img.fillOrigin = (int)Image.OriginVertical.Bottom;
-            img.fillAmount = 0f;
-            img.preserveAspect = false;
-            img.raycastTarget = false;
-            _pile = img;
+            // Sprite rects count up from the texture's bottom, so the top of the picture
+            // is the highest rect and the base is the lowest.
+            var r = paperSprite != null ? paperSprite.rect : new Rect(0f, 0f, 1f, 1f);
+            Sprite topSpr = Slice(r.x, r.y + botPx + midPx, srcW, topPx, "Top");
+            Sprite midSpr = Slice(r.x, r.y + botPx, srcW, midPx, "Mid");
+            Sprite botSpr = Slice(r.x, r.y, srcW, botPx, "Base");
 
-            if (!burntPaper) return;
-
-            var shader = Shader.Find(BurnShaderName);
-            if (shader == null)
-            {
+            var shader = burntPaper ? Shader.Find(BurnShaderName) : null;
+            if (burntPaper && shader == null)
                 Debug.LogWarning("MistakeMeter: " + BurnShaderName + " not found; the pile " +
                                  "will not burn. Add it to Always Included Shaders.", this);
-                return;
+            _mats = new Material[cap + 2];
+
+            _bottom = Section(track, "Base", botSpr, _botH, 0f, shader, 0);
+            _mids = new Image[cap];
+            for (int i = 0; i < cap; i++)
+                _mids[i] = Section(track, "Layer" + i, midSpr, _midH,
+                                   _botH + i * _midH, shader, 1 + i);
+            // Parked at full height; Apply moves it to wherever the stack currently ends.
+            _top = Section(track, "TopSheet", topSpr, _topH, _botH + cap * _midH,
+                           shader, cap + 1);
+        }
+
+        /// <summary>A horizontal band of a sprite, sharing its texture.</summary>
+        Sprite Slice(float x, float y, int w, int h, string name)
+        {
+            if (paperSprite == null) return null;
+            var sp = Sprite.Create(paperSprite.texture, new Rect(x, y, w, h),
+                                   new Vector2(0.5f, 0.5f), paperSprite.pixelsPerUnit,
+                                   0, SpriteMeshType.FullRect);
+            sp.name = paperSprite.name + "_" + name;
+            return sp;
+        }
+
+        /// <summary>
+        /// One band of the stack, bottom-anchored at <paramref name="y"/>. Each carries its
+        /// own burn material holding where it sits in the pile, so Fire burns the stack as
+        /// one object rather than lighting every band at once.
+        /// </summary>
+        Image Section(RectTransform track, string name, Sprite sprite, float h, float y,
+                      Shader shader, int matIndex)
+        {
+            var img = UiFactory.Panel(track, name, Color.white, sprite);
+            img.type = Image.Type.Simple;
+            img.preserveAspect = false;
+            img.raycastTarget = false;
+
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(_pileW, h);
+            rt.anchoredPosition = new Vector2(0f, y);
+
+            if (shader != null)
+            {
+                var mat = new Material(shader);
+                mat.SetTexture("_NoiseTex", UiFactory.Noise());
+                mat.SetFloat("_NoiseScale", burnNoiseScale);
+                mat.SetFloat("_Burn", 0f);
+                mat.SetVector("_NoiseOffset", new Vector4(0.37f, 0.61f, 0.13f, 0.79f));
+                mat.SetVector("_PileMap", new Vector4(1f, h / _pileH, 0f, y / _pileH));
+                img.material = mat;
+                _mats[matIndex] = mat;
             }
-            _pileMat = new Material(shader);
-            _pileMat.SetTexture("_NoiseTex", UiFactory.Noise());
-            _pileMat.SetFloat("_NoiseScale", burnNoiseScale);
-            _pileMat.SetFloat("_Burn", 0f);
-            _pileMat.SetVector("_NoiseOffset", new Vector4(0.37f, 0.61f, 0.13f, 0.79f));
-            // _PileMap stays at its identity default: there is one image now, so the burn
-            // field already spans the whole pile with nothing to map between.
-            img.material = _pileMat;
+
+            img.gameObject.SetActive(false);
+            return img;
         }
 
         /// <summary>
@@ -226,7 +291,7 @@ namespace PawType
 
             // Without the shader there is nothing to animate. Clearing outright beats
             // leaving the pile standing while the power-up appears to do nothing.
-            if (_pileMat == null)
+            if (_mats == null || _mats[0] == null)
             {
                 ResetMeter();
                 return true;
@@ -243,7 +308,7 @@ namespace PawType
             _burnAwayTime += Time.deltaTime;
 
             float t = Mathf.Clamp01(_burnAwayTime / Mathf.Max(0.01f, burnAwayDuration));
-            _pileMat.SetFloat("_Burn", t);
+            SetBurn(t);
 
             // Lives climb back as the stack goes, so the number matches the picture.
             if (_readout != null)
@@ -251,7 +316,7 @@ namespace PawType
 
             if (t < 1f) return;
 
-            _pileMat.SetFloat("_Burn", 0f);
+            SetBurn(0f);
             _burningAway = false;
             // Apply rather than zeroing: a word that landed mid-burn has already moved the
             // count, and that mistake should survive the power-up.
@@ -262,18 +327,50 @@ namespace PawType
         {
             if (!_burningAway) return;
             _burningAway = false;
-            if (_pileMat != null) _pileMat.SetFloat("_Burn", 0f);
+            SetBurn(0f);
+        }
+
+        /// <summary>
+        /// One value across every band. Each already knows where it sits in the pile, so
+        /// the shader's own top-down sweep carries the fire down the whole stack.
+        /// </summary>
+        void SetBurn(float t)
+        {
+            if (_mats == null) return;
+            for (int i = 0; i < _mats.Length; i++)
+                if (_mats[i] != null) _mats[i].SetFloat("_Burn", t);
         }
 
         void OnDestroy()
         {
-            // Created with new Material, so nothing else will collect it.
-            if (_pileMat != null) Destroy(_pileMat);
+            // Created with new Material, so nothing else will collect them.
+            if (_mats == null) return;
+            for (int i = 0; i < _mats.Length; i++)
+                if (_mats[i] != null) Destroy(_mats[i]);
         }
 
         void Apply()
         {
-            if (_pile != null) _pile.fillAmount = Mathf.Clamp01(_value);
+            if (_mids != null)
+            {
+                // One band per life spent. At none the stack is not there at all, rather
+                // than a base and a top sheet sitting on nothing.
+                int n = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives), 0, _mids.Length);
+                bool any = n > 0;
+
+                if (_bottom != null) _bottom.gameObject.SetActive(any);
+                for (int i = 0; i < _mids.Length; i++)
+                    if (_mids[i] != null) _mids[i].gameObject.SetActive(i < n);
+
+                if (_top != null)
+                {
+                    _top.gameObject.SetActive(any);
+                    // The top sheet rides on whatever the stack currently is.
+                    ((RectTransform)_top.transform).anchoredPosition =
+                        new Vector2(0f, _botH + n * _midH);
+                }
+            }
+
             if (_readout != null)
                 _readout.text = Mathf.RoundToInt(_maxLives * (1f - _value)).ToString();
         }
