@@ -39,6 +39,7 @@ namespace PawType
         static Sprite _ring;
         static Texture2D _noise;
         static Sprite _claw;
+        static Sprite _vignette;
         static Sprite _solid;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
@@ -77,6 +78,42 @@ namespace PawType
         /// via <see cref="Image.color"/>. Static-cached so a domain reload leaks at most
         /// one small texture.
         /// </summary>
+        /// <summary>
+        /// A radial darkening mask: clear in the middle, opaque into the corners. Drawn
+        /// Simple, never sliced — the whole point is one smooth gradient across the screen,
+        /// and a 9-slice would pin the gradient into a fixed border and flat-fill the rest.
+        /// </summary>
+        public static Sprite Vignette(int size = 256, float clearTo = 0.42f, float reach = 1.35f)
+        {
+            if (_vignette != null) return _vignette;
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_Vignette"
+            };
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = ((x + 0.5f) / size - 0.5f) * 2f;
+                    float ny = ((y + 0.5f) / size - 0.5f) * 2f;
+                    float d = Mathf.Clamp01(Mathf.Sqrt(nx * nx + ny * ny) / reach);
+                    float a = Mathf.Clamp01((d - clearTo) / (1f - clearTo));
+                    a = a * a * (3f - 2f * a);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            _vignette = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                      100f, 0, SpriteMeshType.FullRect);
+            _vignette.name = "PawType_Vignette";
+            return _vignette;
+        }
+
         public static Sprite RoundedRect(int size = 64, int radius = 20)
         {
             if (_rounded != null) return _rounded;
