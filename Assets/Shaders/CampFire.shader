@@ -79,7 +79,10 @@ Shader "PawType/CampFire"
         _GlowColor ("Glow Colour", Color) = (0.98,0.16,0.02,1)
         _GlowRx ("Glow Width", Range(0.01,0.8)) = 0.46
         _GlowRy ("Glow Height", Range(0.005,0.3)) = 0.030
-        _GlowY ("Glow Centre", Range(0,0.4)) = 0.022
+        // Measured from the flame's base, not from the quad, because that base moves
+        // when the layout is fitted. Pinned to the quad it ends up as a loose red disc
+        // sitting below the fire.
+        _GlowY ("Glow Offset From Base", Range(-0.2,0.4)) = 0.0
         _GlowStrength ("Glow Strength", Range(0,4)) = 2.2
 
         // Sparks.
@@ -282,6 +285,24 @@ Shader "PawType/CampFire"
                 float T = _Time.y * _Speed;
                 float ar = max(0.01, _Aspect);
 
+                // Everything below is laid out so no blob's circle crosses an edge. A
+                // circle that does is cut off square, and a straight edge is the one
+                // thing that gives away that a fire is being drawn on a quad. The margin
+                // has to carry the per-blob radius jitter (up to 1.25x) and the warp,
+                // which pushes the silhouette out by up to its own strength.
+                float rU = _BlobMax * 1.25 + _DistortStrength;
+                float rV = rU / ar;
+                float baseY  = clamp(_BaseY, rV, 1.0 - rV);
+                float rise   = min(_Rise, max(0.0, (1.0 - rV) - baseY));
+                float spread = min(_Spread, max(0.0, 0.5 - rU));
+
+                float sU = _SmokeMax + _DistortStrength * _SmokeWarp;
+                float sV = sU / ar;
+                float smokeY      = clamp(_SmokeY, sV, 1.0 - sV);
+                float smokeRise   = min(_SmokeRise, max(0.0, (1.0 - sV) - smokeY));
+                // Smoke drifts out to spread * 1.4 plus its own 0.045 of sway.
+                float smokeSpread = min(_SmokeSpread, max(0.0, (0.5 - sU - 0.045) / 1.4));
+
                 float2 warp = Warp(uv, T);
                 float2 fuv = uv + warp;                   // flame
                 float2 suv = uv + warp * _SmokeWarp;      // smoke, churned less
@@ -296,9 +317,9 @@ Shader "PawType/CampFire"
                     float w  = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.55, 1.0, t));
                     float side = Hash(s * 5.9 + 0.7) * 2.0 - 1.0;
                     float2 c = float2(
-                        0.5 + side * _SmokeSpread * (0.4 + t)
+                        0.5 + side * smokeSpread * (0.4 + t)
                             + 0.045 * sin((t * 1.6 + ph) * 6.2831853),
-                        _SmokeY + t * _SmokeRise);
+                        smokeY + t * smokeRise);
                     float r = lerp(_SmokeMin, _SmokeMax, t);
                     float cov = Disc(suv, c, r, _SmokeEdge, ar);
                     sa += (1.0 - sa) * cov * w * _SmokeAlpha;
@@ -307,7 +328,8 @@ Shader "PawType/CampFire"
                 float a = sa;
 
                 // ---- the ground glow the fire sits in ----
-                float2 gp = float2((uv.x - 0.5) / _GlowRx, (uv.y - _GlowY) / _GlowRy);
+                float glowY = clamp(baseY + _GlowY, _GlowRy, 1.0 - _GlowRy);
+                float2 gp = float2((uv.x - 0.5) / _GlowRx, (uv.y - glowY) / _GlowRy);
                 float g = 1.0 - saturate(length(gp));
                 g = g * g * _GlowStrength;
                 acc += _GlowColor.rgb * g;
@@ -332,9 +354,9 @@ Shader "PawType/CampFire"
                     float side = frac(k * 0.5698402909
                                       + Hash(k * 3.1 + 5.2) * 0.12) * 2.0 - 1.0;
                     float2 c = float2(
-                        0.5 + side * _Spread * (1.0 - _Narrow * t)
+                        0.5 + side * spread * (1.0 - _Narrow * t)
                             + _Wobble * sin((t * _WobbleFreq + ph) * 6.2831853),
-                        _BaseY + t * _Rise);
+                        baseY + t * rise);
                     float r = lerp(_BlobMin, _BlobMax, smoothstep(0.0, 0.4, t))
                             * (0.75 + 0.5 * Hash(k * 8.3 + 4.4));
                     float f = Disc(fuv, c, r, _BlobEdge, ar) * w;
@@ -365,9 +387,14 @@ Shader "PawType/CampFire"
                     float t  = frac(T / (_Life * 1.5) + ph);
                     float ang = (Hash(j * 4.7 + 2.9) - 0.5) * 1.4
                               + ((j % 2) == 0 ? 1.05 : -1.05);
-                    float dist = 0.09 + t * _SparkReach;
+                    // Pulled in on both axes for the same reason: a spark sheared off
+                    // mid-flight draws the quad's edge as clearly as the flame does.
+                    float sr = _SparkWidth + 0.01;
+                    float reachU = max(0.0, 0.5 - sr - 0.09 - _SparkLen * 0.5);
+                    float reachV = max(0.0, (baseY + 0.10 - sr) / 0.75 - 0.09);
+                    float dist = 0.09 + t * min(_SparkReach, min(reachU, reachV));
                     float2 p0 = float2(0.5 + sin(ang) * dist,
-                                       _BaseY + 0.10 + cos(ang) * dist * 0.75 + t * 0.12);
+                                       baseY + 0.10 + cos(ang) * dist * 0.75 + t * 0.12);
                     float2 d  = float2(sin(ang), cos(ang)) * (_SparkLen * 0.5);
 
                     float h = saturate(dot(uv - p0, d) / max(dot(d, d), 1e-6));
