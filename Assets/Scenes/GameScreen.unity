@@ -946,6 +946,7 @@ MonoBehaviour:
   comboBonus: 0.25
   comboMax: 3
   heightBonus: 0.6
+  mascotPanicAt: 0.6
   mistakePerWord: 0.2
   startDelay: 1
   autoClearOnDeadBuffer: 1
@@ -1825,6 +1826,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.AnimalFlipper
   target: {fileID: 0}
   useScaleFallback: 1
+  calmSprite: {fileID: 21300000, guid: 7e79cb9068814baab827669e1d0433fd, type: 3}
+  panicSprite: {fileID: 21300000, guid: 268913fde90a46e0b13d6b4e886ae01e, type: 3}
 --- !u!1 &2000001200
 GameObject:
   m_ObjectHideFlags: 0

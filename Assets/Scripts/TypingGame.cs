@@ -78,6 +78,9 @@ namespace PawType
         [Tooltip("Meter added each time a word reaches the keyboard. 0.2 = five drops ends the run.")]
         [SerializeField] float mistakePerWord = 0.2f;
         [SerializeField] float startDelay = 1f;
+        [Tooltip("Meter level at which the mascot drops its happy face. 0 disables the " +
+                 "reaction entirely.")]
+        [SerializeField, Range(0f, 1f)] float mascotPanicAt = 0.6f;
         [Tooltip("Clear the typed buffer automatically once no falling word starts with it, " +
                  "so one stray key does not strand the player in an unmatchable buffer.")]
         [SerializeField] bool autoClearOnDeadBuffer = true;
@@ -205,6 +208,13 @@ namespace PawType
 
         void Update()
         {
+            // Polled rather than pushed. The meter moves from several places — a word
+            // landing, Fire burning the pile down over a second and a half, a level reset,
+            // Retry — and a flag read once a frame catches all of them without every one
+            // of those paths having to remember the mascot.
+            if (animal != null && meter != null && mascotPanicAt > 0f)
+                animal.SetPanic(_state == State.Playing && meter.Value >= mascotPanicAt);
+
             if (_state != State.Playing) return;
 
             if (_startCountdown > 0f)

@@ -15,8 +15,16 @@ namespace PawType
                  "lets this work on a UI Image or a parent holding several sprites.")]
         [SerializeField] bool useScaleFallback = true;
 
+        [Header("Reaction")]
+        [Tooltip("Normal face. Left empty, whatever the renderer starts with is used, so " +
+                 "wiring only the panic pose is enough.")]
+        [SerializeField] Sprite calmSprite;
+        [Tooltip("Shown while the mistake meter is high. Left empty, the face never changes.")]
+        [SerializeField] Sprite panicSprite;
+
         SpriteRenderer _sr;
         bool _resolved;
+        bool _panic;
 
         void Awake()
         {
@@ -27,6 +35,9 @@ namespace PawType
         {
             if (_resolved) return;
             _sr = target != null ? target : GetComponent<SpriteRenderer>();
+            // Whatever is already on the renderer is the calm face unless one was named,
+            // so the reaction works with only the panic pose wired.
+            if (calmSprite == null && _sr != null) calmSprite = _sr.sprite;
             _resolved = true;
         }
 
@@ -49,10 +60,26 @@ namespace PawType
             transform.localScale = s;
         }
 
+        /// <summary>
+        /// Swaps between the calm and worried faces. Cheap to call every frame: it only
+        /// touches the renderer when the state actually turns over.
+        /// </summary>
+        public void SetPanic(bool on)
+        {
+            Resolve();
+            if (_panic == on) return;
+            _panic = on;
+            if (_sr == null) return;
+
+            var want = on ? panicSprite : calmSprite;
+            if (want != null) _sr.sprite = want;
+        }
+
         /// <summary>Back to the original facing. Used when a run restarts.</summary>
         public void ResetFacing()
         {
             Resolve();
+            SetPanic(false);
 
             if (_sr != null) { _sr.flipX = false; return; }
             if (!useScaleFallback) return;
