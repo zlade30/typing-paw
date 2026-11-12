@@ -297,9 +297,13 @@ namespace PawType
                 amp *= 0.5f;
             }
 
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            // Mipmapped and trilinear on purpose. The burn samples this across roughly
+            // three repeats over a pile only ~170 device pixels wide, so it is minified
+            // about five times; without mips that minification is what makes the scorch
+            // look pixelated as it comes in.
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true)
             {
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Trilinear,
                 wrapMode = TextureWrapMode.Repeat,
                 name = "PawType_Noise"
             };
@@ -310,7 +314,7 @@ namespace PawType
                 px[i] = new Color32(v, v, v, 255);
             }
             tex.SetPixels32(px);
-            tex.Apply(false, false);
+            tex.Apply(true, false);
             _noise = tex;
             return _noise;
         }

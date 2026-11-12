@@ -23,6 +23,7 @@ Shader "PawType/BurntPaper"
 
         _Burn ("Burn", Range(0,1)) = 0.0
         _EdgeBias ("Front Sharpness", Range(0,1)) = 0.62
+        _BurnEnds ("Burn From Both Ends", Range(0,1)) = 1
         _CharWidth ("Char Width", Range(0.001,0.5)) = 0.05
         _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.07
         _CharColor ("Char Colour", Color) = (0.09,0.07,0.06,1)
@@ -118,6 +119,7 @@ Shader "PawType/BurntPaper"
             float4 _PileMap;
             float  _Burn;
             float  _EdgeBias;
+            float  _BurnEnds;
             float  _CharWidth;
             float  _ScorchWidth;
             fixed4 _CharColor;
@@ -147,7 +149,29 @@ Shader "PawType/BurntPaper"
             float BurnField(float2 puv)
             {
                 float n = tex2D(_NoiseTex, puv * _NoiseScale + _NoiseOffset.xy).r;
-                return n * (1.0 - _EdgeBias) + (1.0 - puv.y) * _EdgeBias;
+
+                // The field is lowest where the fire starts. Top-down puts that at the
+                // top; from both ends it is lowest at the top AND the bottom and highest
+                // in the middle, so two fronts travel inward and meet at the centre.
+                float fromTop  = 1.0 - puv.y;
+                float fromEnds = 1.0 - abs(puv.y - 0.5) * 2.0;
+                float start = lerp(fromTop, fromEnds, _BurnEnds);
+
+                return n * (1.0 - _EdgeBias) + start * _EdgeBias;
+            }
+
+            /// How much unburnt paper lies within reach along one direction. Positive
+            /// rise looks down, negative looks up.
+            float Lick(float2 puv, float b, float rise)
+            {
+                float lick = 0.0;
+                [unroll]
+                for (int k = 1; k <= 6; k++)
+                {
+                    float sd = BurnField(puv - float2(0.0, rise * (k / 6.0))) - b;
+                    lick += saturate(sd * 60.0) * (1.0 / 6.0);
+                }
+                return lick;
             }
 
             v2f vert(appdata_t v)
@@ -212,13 +236,11 @@ Shader "PawType/BurntPaper"
                 // Accumulated rather than taken as a hard nearest-hit: a yes/no test at
                 // six steps gives the flame six possible heights and it bands visibly.
                 // Softening each sample and summing them gives a continuous falloff.
-                float lick = 0.0;
-                [unroll]
-                for (int k = 1; k <= 6; k++)
-                {
-                    float sd = BurnField(puv - float2(0.0, rise * (k / 6.0))) - b;
-                    lick += saturate(sd * 60.0) * (1.0 / 6.0);
-                }
+                // Looked for in both directions. Fire burns upward, so a flame sits above
+                // the paper feeding it — but the front climbing from the bottom has its
+                // paper overhead, and searching only downward left that front with char
+                // and no flame at all.
+                float lick = max(Lick(puv, b, rise), Lick(puv, b, -rise));
 
                 float flame = lick * step(d, 0.0);        // only where the sheet is gone
                 flame *= 0.78 + 0.22 * sin(_Time.y * _Flicker + fn * 31.0);
