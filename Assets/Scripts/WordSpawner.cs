@@ -62,7 +62,14 @@ namespace PawType
         [Tooltip("Chance a spawning word is blue, then red. The rest are normal.")]
         [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.18f;
         [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.18f;
-        [SerializeField] Color wordTextColor = new Color(0.44f, 0.30f, 0.16f, 1f);
+        [Tooltip("Text on a plain parchment.")]
+        [SerializeField] Color wordTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
+        [Tooltip("Text on a blue parchment — the ones that bank a freeze.")]
+        [SerializeField] Color blueTextColor = new Color(0.11f, 0.29f, 0.56f, 1f);
+        [Tooltip("Text on a red parchment — the ones that bank a flame.")]
+        [SerializeField] Color redTextColor = new Color(0.60f, 0.15f, 0.08f, 1f);
+        [Tooltip("Letters already typed correctly, on every word the buffer still matches.")]
+        [SerializeField] Color matchTextColor = new Color(0.13f, 0.52f, 0.22f, 1f);
         [Tooltip("The scroll. Sliced, so the rolled ends stay put and only the parchment " +
                  "stretches as a word gets longer.")]
         [SerializeField] Sprite wordSprite;
@@ -117,6 +124,8 @@ namespace PawType
         [SerializeField, Range(0f, 1f)] float slowPulseMax = 0.55f;
 
         const string FrostShaderName = "PawType/FrostedPaper";
+        string _prefix = "";
+        string _matchHex;
         Shader _frostShader;
         float _freezeTimer;
         float _slowTimer;
@@ -179,6 +188,10 @@ namespace PawType
             // Resolved once. A miss leaves Frost null on every pill and the Ice power-up
             // still holds the words — it simply does not ice them — rather than rendering
             // the whole board magenta.
+            // Cached: the highlight tag is rebuilt on every keystroke, and this does not
+            // change between them.
+            _matchHex = ColorUtility.ToHtmlStringRGB(matchTextColor);
+
             _frostShader = Shader.Find(FrostShaderName);
             if (_frostShader == null)
                 Debug.LogWarning("[PawType] " + FrostShaderName + " not found; words will " +
@@ -441,9 +454,54 @@ namespace PawType
             float max = areaW - spawnSidePadding - halfW;
             float x = max <= min ? areaW * 0.5f : UnityEngine.Random.Range(min, max);
 
+            ApplyLabel(w);
+
             w.Rect.anchoredPosition = new Vector2(x, wordHeight * 0.5f);
             w.gameObject.SetActive(true);
             _active.Add(w);
+        }
+
+        Color TextColorFor(WordVariant v)
+        {
+            if (v == WordVariant.Blue) return blueTextColor;
+            if (v == WordVariant.Red) return redTextColor;
+            return wordTextColor;
+        }
+
+        /// <summary>
+        /// Colours a word for its variant and marks up the part of it already typed.
+        /// A rich-text span rather than a second label, so the highlighted letters stay in
+        /// the same text run and cannot drift out of line as the word grows.
+        /// </summary>
+        void ApplyLabel(FallingWord w)
+        {
+            if (w.Label == null || w.Upper == null) return;
+            w.Label.color = TextColorFor(w.Variant);
+
+            int n = _prefix.Length;
+            // A collecting word fades out as one piece; a coloured span inside it would
+            // keep its own alpha and hang there after the rest had gone.
+            if (n <= 0 || w.Collecting || n > w.Upper.Length
+                || !w.Word.StartsWith(_prefix, StringComparison.Ordinal))
+            {
+                w.Label.text = w.Upper;
+                return;
+            }
+
+            w.Label.text = "<color=#" + _matchHex + ">" + w.Upper.Substring(0, n)
+                           + "</color>" + w.Upper.Substring(n);
+        }
+
+        /// <summary>
+        /// Tells the board what has been typed so far, so every word the buffer still
+        /// matches shows which of its letters are already in.
+        /// </summary>
+        public void SetTypedPrefix(string prefix)
+        {
+            string p = prefix ?? "";
+            if (string.Equals(p, _prefix, StringComparison.Ordinal)) return;
+            _prefix = p;
+            for (int i = 0; i < _active.Count; i++) ApplyLabel(_active[i]);
         }
 
         /// <summary>Round-robins the list, skipping anything already on screen so a typed
@@ -474,6 +532,7 @@ namespace PawType
             if (target == null) return false;
             w.Collecting = true;
             w.CollectTime = 0f;
+            ApplyLabel(w);          // drops the highlight before the fade starts
             w.CollectFrom = w.Rect.position;
             w.CollectTo = target.position;
             w.CollectSize = w.Rect.sizeDelta;
@@ -492,14 +551,15 @@ namespace PawType
                 float k = t / g;
                 float s = 1f + 0.16f * Mathf.Sin(k * Mathf.PI);
                 w.Rect.localScale = new Vector3(s, s, 1f);
-                var lc = wordTextColor; lc.a = 1f - k; w.Label.color = lc;
+                var lc = TextColorFor(w.Variant); lc.a = 1f - k; w.Label.color = lc;
                 return;
             }
 
             float u = (t - g) / (1f - g);
 
             w.Rect.localScale = Vector3.one;
-            w.Label.color = new Color(wordTextColor.r, wordTextColor.g, wordTextColor.b, 0f);
+            var fade = TextColorFor(w.Variant); fade.a = 0f;
+            w.Label.color = fade;
             w.Background.sprite = UiFactory.Orb();
             w.Background.color = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
 
@@ -762,6 +822,7 @@ namespace PawType
             w.Background.sprite = wordSprite;
             w.Variant = WordVariant.Normal;
             w.Label.color = wordTextColor;
+            if (w.Label != null && w.Upper != null) w.Label.text = w.Upper;
             if (w.Frost != null) w.Frost.SetFloat("_Freeze", 0f);
             if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;

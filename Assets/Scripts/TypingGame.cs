@@ -242,6 +242,10 @@ namespace PawType
             {
                 buffer.Clear();
             }
+
+            // After the clearing, not before: the board should light up the letters that
+            // are still standing, which is only known once this keystroke has settled.
+            if (spawner != null) spawner.SetTypedPrefix(buffer.Value);
         }
 
         public void HandleBackspace()
@@ -249,6 +253,7 @@ namespace PawType
             if (_state != State.Playing || buffer == null) return;
             if (animal != null) animal.Flip();
             buffer.Backspace();
+            if (spawner != null) spawner.SetTypedPrefix(buffer.Value);
         }
 
         void OnWordCleared(WordVariant variant)
@@ -322,7 +327,7 @@ namespace PawType
             if (meter != null) meter.ResetMeter();
             if (slash != null) slash.StopAll();
             if (buffer != null) buffer.Clear();
-            if (spawner != null) spawner.ResetAll();
+            if (spawner != null) { spawner.SetTypedPrefix(""); spawner.ResetAll(); }
             if (animal != null) animal.ResetFacing();
             SetAllCharges();
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);

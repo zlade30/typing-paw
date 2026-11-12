@@ -25,6 +25,12 @@ namespace PawType
         /// <summary>The lowercase word this pill must be typed as.</summary>
         public string Word { get; private set; }
 
+        /// <summary>
+        /// What the label shows, before any highlight markup. Kept so the typed prefix can
+        /// be re-marked on every keystroke without upper-casing the word again.
+        /// </summary>
+        public string Upper { get; private set; }
+
         /// <summary>Blue banks a freeze, red banks a flame, normal banks nothing.</summary>
         public WordVariant Variant;
 
@@ -58,7 +64,8 @@ namespace PawType
         public void SetWord(string word, float padX, float height)
         {
             Word = word;
-            Label.text = word.ToUpperInvariant();
+            Upper = word.ToUpperInvariant();
+            Label.text = Upper;
             // GetPreferredValues is valid immediately after assigning .text — no layout
             // rebuild needed, so the pill can be sized and positioned in the same frame.
             float w = UiFactory.PreferredWidth(Label);
