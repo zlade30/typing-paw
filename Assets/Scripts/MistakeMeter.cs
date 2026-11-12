@@ -56,7 +56,7 @@ namespace PawType
         [SerializeField] bool burntPaper = true;
         [Tooltip("How many times the noise repeats across the stack. Higher is a finer, " +
                  "lacier fire line.")]
-        [SerializeField] float burnNoiseScale = 3f;
+        [SerializeField] float burnNoiseScale = 2.5f;
         [Tooltip("Seconds for the fire to travel the stack, top to bottom.")]
         [SerializeField] float burnAwayDuration = 1.2f;
 
