@@ -23,11 +23,16 @@ namespace PawType
         [SerializeField] float paperWidthScale = 1f;
         [Tooltip("Gap between sheets as a share of a sheet's own height. Below 1 they " +
                  "overlap, which is what makes it read as a stack rather than a ladder.")]
-        [SerializeField, Range(0.3f, 1.2f)] float sheetSpacing = 0.85f;
+        [SerializeField, Range(0.3f, 1.2f)] float sheetSpacing = 0.95f;
+        [Tooltip("Bottom share of the paper sprite used for the sheets below the top of " +
+                 "the stack. The sprite is itself a little stack — a pale top surface over " +
+                 "layered edges — and repeating the whole thing ten times reads as ten " +
+                 "copies of one object. Measured: the edges start 52% down.")]
+        [SerializeField, Range(0.1f, 1f)] float sheetSliceKeep = 0.48f;
         [Tooltip("Stretches each sheet vertically. The sheets are cut to the sign's width, " +
                  "so this is the only way to a taller pile that does not open gaps between " +
                  "them — it reads as thicker paper rather than as floating sheets.")]
-        [SerializeField, Range(0.5f, 3f)] float sheetHeightScale = 1.6f;
+        [SerializeField, Range(0.5f, 3f)] float sheetHeightScale = 2.5f;
 
         [Header("Limit sign")]
         [Tooltip("The gate the pile must not reach. Left empty, the old title pill is used.")]
@@ -75,6 +80,9 @@ namespace PawType
         float _value;
         int _maxLives = 10;
         float _signW, _signH, _pileH;
+        float _sheetW, _sliceH, _capH;
+        Image[] _paperImages;
+        Sprite _sliceSprite;
         TMP_Text _readout;
         RectTransform[] _papers;
         Material[] _paperMaterials;
@@ -258,6 +266,7 @@ namespace PawType
         {
             _papers = new RectTransform[Mathf.Max(1, paperCount)];
             _paperMaterials = new Material[_papers.Length];
+            _paperImages = new Image[_papers.Length];
 
             // Resolved once. Shader.Find returns null in a player if the shader is not in
             // Always Included Shaders, so a miss falls back to plain paper rather than
@@ -281,9 +290,17 @@ namespace PawType
             float aspect = (paperSprite != null && paperSprite.rect.width > 0f)
                 ? paperSprite.rect.height / paperSprite.rect.width
                 : 0.218f;
-            float h = w * aspect * Mathf.Max(0.05f, sheetHeightScale);
-            float step = h * Mathf.Max(0.05f, sheetSpacing);
-            _pileH = step * _papers.Length;
+            // Two heights: the top of the stack shows the whole sheet, everything under
+            // it shows only its edges, because that is all you would see of a sheet with
+            // another one lying on top.
+            _sheetW = w;
+            _capH = w * aspect * Mathf.Max(0.05f, sheetHeightScale);
+            _sliceH = _capH * Mathf.Clamp01(sheetSliceKeep);
+            _sliceSprite = BottomSlice(paperSprite, Mathf.Clamp01(sheetSliceKeep));
+
+            float step = _sliceH * Mathf.Max(0.05f, sheetSpacing);
+            // The pile grows by one slice per life, and is capped once by a whole sheet.
+            _pileH = step * (_papers.Length - 1) + _capH;
 
             // The column follows the stack. Sized from the track's own height instead, ten
             // narrow sheets would sit far apart up a mostly empty panel.
@@ -306,7 +323,8 @@ namespace PawType
                 prt.anchorMin = new Vector2(0.5f, 0f);
                 prt.anchorMax = new Vector2(0.5f, 0f);
                 prt.pivot = new Vector2(0.5f, 0f);
-                prt.sizeDelta = new Vector2(w, h);
+                prt.sizeDelta = new Vector2(w, _sliceH);
+                _paperImages[i] = img;
 
                 // Deterministic wobble: the pile looks hand-stacked but does not reshuffle
                 // every time the meter changes.
@@ -345,6 +363,25 @@ namespace PawType
             if (_paperMaterials == null) return;
             for (int i = 0; i < _paperMaterials.Length; i++)
                 if (_paperMaterials[i] != null) Destroy(_paperMaterials[i]);
+        }
+
+        /// <summary>
+        /// The bottom <paramref name="keep"/> of a sprite, as a sprite of its own. Only
+        /// the rect is different — it points at the same texture, so nothing is copied and
+        /// the texture does not need to be readable.
+        /// </summary>
+        static Sprite BottomSlice(Sprite src, float keep)
+        {
+            if (src == null || keep >= 0.999f) return src;
+            var r = src.rect;
+            // Sprite rects count upward from the texture's bottom, so the bottom slice
+            // starts where the sprite does.
+            var slice = Sprite.Create(src.texture,
+                                      new Rect(r.x, r.y, r.width, r.height * keep),
+                                      new Vector2(0.5f, 0.5f), src.pixelsPerUnit,
+                                      0, SpriteMeshType.FullRect);
+            slice.name = src.name + "_Edge";
+            return slice;
         }
 
         float SignAspect()
@@ -390,6 +427,17 @@ namespace PawType
                 {
                     bool on = i < shown;
                     if (_papers[i].gameObject.activeSelf != on) _papers[i].gameObject.SetActive(on);
+                    if (!on || _paperImages[i] == null) continue;
+
+                    // Whichever sheet is currently on top shows its whole self; the rest
+                    // show edges only. Which one that is moves as the pile grows.
+                    bool cap = i == shown - 1;
+                    var want = cap ? paperSprite : _sliceSprite;
+                    if (_paperImages[i].sprite != want)
+                    {
+                        _paperImages[i].sprite = want;
+                        _papers[i].sizeDelta = new Vector2(_sheetW, cap ? _capH : _sliceH);
+                    }
                 }
             }
             // Derived from the fill rather than stored, so the number always agrees with
