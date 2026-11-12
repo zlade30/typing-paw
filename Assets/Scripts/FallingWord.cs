@@ -18,17 +18,6 @@ namespace PawType
     public class FallingWord : MonoBehaviour
     {
         public RectTransform Rect;
-
-        /// <summary>
-        /// Soft dark shape behind and below the parchment. The background art is the same
-        /// warm cream as the parchment, so without this a falling word has no edge against
-        /// it; the shadow is what gives it one.
-        /// </summary>
-        public Image Shadow;
-
-        /// <summary>Warm halo behind the parchment, so it reads as lit rather than flat.</summary>
-        public Image Glow;
-
         public Image Background;
         public Image Border;
         public TMP_Text Label;

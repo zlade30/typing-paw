@@ -40,7 +40,6 @@ namespace PawType
         static Texture2D _noise;
         static Sprite _claw;
         static Sprite _solid;
-        static Sprite _glow;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
 
@@ -78,54 +77,6 @@ namespace PawType
         /// via <see cref="Image.color"/>. Static-cached so a domain reload leaks at most
         /// one small texture.
         /// </summary>
-        /// <summary>
-        /// A soft-edged blob: opaque in the middle, falling smoothly to nothing over
-        /// <paramref name="feather"/> pixels at the border. Nine-sliced on that feather, so
-        /// stretching it behind a long word keeps the softness the same width all the way
-        /// round instead of smearing it out sideways.
-        ///
-        /// Keep the feather at or below the padding it is drawn with. Feather wider than
-        /// padding puts most of the falloff behind whatever it is backing, and only the
-        /// faint tail of it shows.
-        /// </summary>
-        public static Sprite SoftGlow(int size = 96, int feather = 22)
-        {
-            if (_glow != null) return _glow;
-
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "PawType_SoftGlow"
-            };
-
-            var px = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    // Distance to the nearest edge, so the falloff follows the rectangle
-                    // rather than radiating from the centre — a radial gradient stretched
-                    // behind a wide pill goes blotchy in the middle.
-                    float dx = Mathf.Min(x + 0.5f, size - (x + 0.5f));
-                    float dy = Mathf.Min(y + 0.5f, size - (y + 0.5f));
-                    float d = Mathf.Min(dx, dy);
-                    float a = Mathf.Clamp01(d / feather);
-                    // Smooth at both ends: no hard line where the feather meets the core.
-                    a = a * a * (3f - 2f * a);
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
-                }
-            }
-
-            tex.SetPixels32(px);
-            tex.Apply(false, false);
-            _glow = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
-                                  100f, 0, SpriteMeshType.FullRect,
-                                  new Vector4(feather, feather, feather, feather));
-            _glow.name = "PawType_SoftGlow";
-            return _glow;
-        }
-
         public static Sprite RoundedRect(int size = 64, int radius = 20)
         {
             if (_rounded != null) return _rounded;
