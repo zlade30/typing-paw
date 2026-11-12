@@ -23,21 +23,27 @@ Shader "PawType/BurntPaper"
 
         _Burn ("Burn", Range(0,1)) = 0.0
         _EdgeBias ("Front Sharpness", Range(0,1)) = 0.62
-        _CharWidth ("Char Width", Range(0.001,0.5)) = 0.05
-        _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.11
+        _CharWidth ("Char Width", Range(0.001,0.5)) = 0.09
+        _ScorchWidth ("Scorch Width", Range(0.001,1.0)) = 0.18
         _CharColor ("Char Colour", Color) = (0.09,0.07,0.06,1)
         _ScorchColor ("Scorch Colour", Color) = (0.62,0.33,0.16,1)
         _ScorchStrength ("Scorch Strength", Range(0,1)) = 0.85
 
-        _EmberColor ("Flame Tip Colour", Color) = (1.0,0.35,0.06,1)
-        _HotColor ("Flame Base Colour", Color) = (1.0,0.80,0.30,1)
-        _FlameRise ("Flame Rise", Range(0.005,0.5)) = 0.05
+        _EmberColor ("Flame Tip Colour", Color) = (0.92,0.12,0.02,1)
+        _HotColor ("Flame Base Colour", Color) = (1.0,0.78,0.22,1)
+        _CoreColor ("Flame Core Colour", Color) = (1.0,0.98,0.88,1)
+        _FlameRise ("Flame Rise", Range(0.005,0.5)) = 0.13
         _FlameScale ("Flame Noise Scale", Float) = 3.5
         _FlameStretch ("Flame Noise Stretch", Range(0.05,1)) = 0.35
         _FlameSpeed ("Flame Speed", Float) = 0.9
-        _FlameStrength ("Flame Glow Strength", Range(0,4)) = 1.6
+        _FlameStrength ("Flame Glow Strength", Range(0,4)) = 2.2
         _FlameAlpha ("Flame Opacity", Range(0,1)) = 1.0
         _Flicker ("Flicker Speed", Float) = 9.0
+
+        _SmokeColor ("Smoke Colour", Color) = (0.26,0.23,0.22,1)
+        _SmokeDepth ("Smoke Depth", Range(0.01,0.6)) = 0.16
+        _SmokeStrength ("Smoke Strength", Range(0,1)) = 0.46
+        _SmokeScale ("Smoke Noise Scale", Float) = 2.2
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -125,6 +131,11 @@ Shader "PawType/BurntPaper"
             float  _ScorchStrength;
             fixed4 _EmberColor;
             fixed4 _HotColor;
+            fixed4 _CoreColor;
+            fixed4 _SmokeColor;
+            float  _SmokeDepth;
+            float  _SmokeStrength;
+            float  _SmokeScale;
             float  _FlameRise;
             float  _FlameScale;
             float  _FlameStretch;
@@ -224,20 +235,37 @@ Shader "PawType/BurntPaper"
                 flame *= 0.78 + 0.22 * sin(_Time.y * _Flicker + fn * 31.0);
                 flame = saturate(flame);
 
-                // Hot and yellow at the base, falling to deep red at the tip.
-                float3 flameRgb = lerp(_EmberColor.rgb, _HotColor.rgb,
-                                       saturate(flame * 1.8));
+                // Deep red at the tip, through yellow at the base, to white-hot where a
+                // tongue is thickest. Two stops read as a glowing crack; the third is what
+                // makes it look alight.
+                float3 flameRgb = lerp(_EmberColor.rgb, _HotColor.rgb, saturate(flame * 1.8));
+                flameRgb = lerp(flameRgb, _CoreColor.rgb, saturate((flame - 0.72) * 3.6));
                 // Alpha falls away faster than the colour does. A long tail held at
-                // middling alpha turns into a dark smear over the cream track behind the
-                // pile; fading it out instead keeps the tips reading as light.
-                float flameA = saturate(pow(flame, 1.5) * _FlameAlpha);
+                // middling alpha turns into a dark smear over what is behind the pile;
+                // fading it out instead keeps the tips reading as light.
+                float flameA = saturate(pow(flame, 1.4) * _FlameAlpha);
+
+                // Smoke standing above the fire and thinning as it rises. Taken from the
+                // field distance rather than a second march: a march saturates a few
+                // pixels up and lays a flat grey slab where a plume should be.
+                float sn = tex2D(_NoiseTex,
+                                 float2(puv.x * _SmokeScale + 0.5,
+                                        puv.y * _SmokeScale * 0.4 + 0.2
+                                        - _Time.y * _FlameSpeed * 1.7)).r;
+                float smoke = saturate(1.0 - (-d) / max(0.001, _SmokeDepth)) * step(d, 0.0);
+                smoke = pow(smoke, 1.5) * (1.0 - flame) * _SmokeStrength * (0.3 + sn);
+                smoke = saturate(smoke);
 
                 // ---- composite ----
-                // Where the sheet has burnt away the pixel is flame; where it survives the
+                // In the gap the flame sits over the smoke; where the sheet survives the
                 // flame lights it instead of replacing it.
-                float3 rgb = lerp(flameRgb, paper, paperA);
+                float gapA = max(flameA, smoke);
+                float3 gapRgb = lerp(_SmokeColor.rgb, flameRgb,
+                                     gapA > 0.0001 ? saturate(flameA / gapA) : 0.0);
+
+                float3 rgb = lerp(gapRgb, paper, paperA);
                 rgb += flameRgb * flame * _FlameStrength * paperA;
-                float a = max(paperA, flameA);
+                float a = max(paperA, gapA);
 
                 half4 col = half4(rgb, a);
 
