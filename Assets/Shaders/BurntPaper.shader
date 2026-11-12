@@ -29,8 +29,8 @@ Shader "PawType/BurntPaper"
         _ScorchColor ("Scorch Colour", Color) = (0.62,0.33,0.16,1)
         _ScorchStrength ("Scorch Strength", Range(0,1)) = 0.85
 
-        _EmberColor ("Flame Tip Colour", Color) = (1.0,0.35,0.06,1)
-        _HotColor ("Flame Base Colour", Color) = (1.0,0.80,0.30,1)
+        _EmberColor ("Flame Tip Colour", Color) = (0.70,0.07,0.03,1)
+        _HotColor ("Flame Base Colour", Color) = (0.97,0.22,0.08,1)
         _FlameRise ("Flame Rise", Range(0.005,0.5)) = 0.05
         _FlameScale ("Flame Noise Scale", Float) = 3.5
         _FlameStretch ("Flame Noise Stretch", Range(0.05,1)) = 0.35
