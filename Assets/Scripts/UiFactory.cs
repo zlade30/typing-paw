@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -41,7 +40,6 @@ namespace PawType
         static Texture2D _noise;
         static Sprite _claw;
         static Sprite _vignette;
-        static Sprite _ball;
         static Sprite _solid;
         static TMP_FontAsset _fontAsset;
         static bool _fontResolved;
@@ -624,130 +622,6 @@ namespace PawType
                                    100f, 0, SpriteMeshType.FullRect);
             _solid.name = "PawType_Solid";
             return _solid;
-        }
-
-        /// <summary>
-        /// A shaded football. The panel pattern is the spherical Voronoi of the twelve
-        /// icosahedron vertices and the twenty face centres — that tessellation *is* the
-        /// truncated icosahedron, so the pentagons and hexagons come out exactly right
-        /// without building the polyhedron, unwrapping it, or painting a texture.
-        ///
-        /// Thirty-two dot products a pixel, so it costs a few tens of milliseconds at
-        /// 256px. It is generated once and cached, like everything else here.
-        /// </summary>
-        public static Sprite SoccerBall(int size = 256)
-        {
-            if (_ball != null) return _ball;
-
-            // The twelve vertices of an icosahedron; each one will own a pentagon.
-            float phi = (1f + Mathf.Sqrt(5f)) * 0.5f;
-            var pts = new List<Vector3>(32);
-            for (int a = -1; a <= 1; a += 2)
-            {
-                for (int b = -1; b <= 1; b += 2)
-                {
-                    pts.Add(new Vector3(0f, a, b * phi).normalized);
-                    pts.Add(new Vector3(a, b * phi, 0f).normalized);
-                    pts.Add(new Vector3(a * phi, 0f, b).normalized);
-                }
-            }
-            int pentCount = pts.Count;          // 12
-
-            // The shortest vertex-to-vertex distance is an edge. Three mutually adjacent
-            // vertices make a face, and each face centre will own a hexagon.
-            float edge = float.MaxValue;
-            for (int i = 0; i < pentCount; i++)
-                for (int j = i + 1; j < pentCount; j++)
-                    edge = Mathf.Min(edge, Vector3.Distance(pts[i], pts[j]));
-            float adjacent = edge * 1.05f;
-
-            var faces = new List<Vector3>(20);
-            for (int i = 0; i < pentCount; i++)
-            {
-                for (int j = i + 1; j < pentCount; j++)
-                {
-                    if (Vector3.Distance(pts[i], pts[j]) > adjacent) continue;
-                    for (int k = j + 1; k < pentCount; k++)
-                    {
-                        if (Vector3.Distance(pts[i], pts[k]) > adjacent) continue;
-                        if (Vector3.Distance(pts[j], pts[k]) > adjacent) continue;
-                        faces.Add((pts[i] + pts[j] + pts[k]).normalized);
-                    }
-                }
-            }
-
-            // Turn the whole set so a pentagon faces front: that is the view everyone
-            // pictures when they picture a football.
-            float th = Mathf.Atan2(pts[0].y, pts[0].z);
-            float rc = Mathf.Cos(th), rs = Mathf.Sin(th);
-            for (int i = 0; i < pts.Count; i++) pts[i] = RotateX(pts[i], rc, rs);
-            for (int i = 0; i < faces.Count; i++) pts.Add(RotateX(faces[i], rc, rs));
-
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "PawType_SoccerBall"
-            };
-            var px = new Color32[size * size];
-
-            var light = new Vector3(-0.42f, 0.62f, 0.66f).normalized;
-            var half = (light + Vector3.forward).normalized;   // the camera looks down +Z
-            var dark = new Vector3(0.10f, 0.10f, 0.12f);
-            var pale = new Vector3(0.97f, 0.97f, 0.95f);
-            var seamCol = new Vector3(0.18f, 0.18f, 0.20f);
-            const float seam = 0.018f;
-            float pixel = 2f / size;
-
-            for (int y = 0; y < size; y++)
-            {
-                float ny = ((y + 0.5f) / size) * 2f - 1f;
-                for (int x = 0; x < size; x++)
-                {
-                    float nx = ((x + 0.5f) / size) * 2f - 1f;
-                    float r2 = nx * nx + ny * ny;
-                    if (r2 >= 1f) { px[y * size + x] = new Color32(255, 255, 255, 0); continue; }
-                    float nz = Mathf.Sqrt(1f - r2);
-
-                    // Nearest centre decides the panel; how close the runner-up is decides
-                    // whether this pixel is on the seam between two of them.
-                    float d1 = -2f, d2 = -2f;
-                    int best = 0;
-                    for (int i = 0; i < pts.Count; i++)
-                    {
-                        float d = nx * pts[i].x + ny * pts[i].y + nz * pts[i].z;
-                        if (d > d1) { d2 = d1; d1 = d; best = i; }
-                        else if (d > d2) d2 = d;
-                    }
-
-                    Vector3 c = best < pentCount ? dark : pale;
-                    if (d1 - d2 < seam) c = seamCol;
-
-                    float diff = Mathf.Max(0f, nx * light.x + ny * light.y + nz * light.z);
-                    float spec = Mathf.Pow(Mathf.Max(0f, nx * half.x + ny * half.y + nz * half.z),
-                                           42f) * 0.55f;
-                    float lit = 0.30f + 0.70f * diff;
-
-                    float a = Mathf.Clamp01((1f - Mathf.Sqrt(r2)) / pixel);
-                    px[y * size + x] = new Color32(
-                        (byte)Mathf.RoundToInt(Mathf.Clamp01(c.x * lit + spec) * 255f),
-                        (byte)Mathf.RoundToInt(Mathf.Clamp01(c.y * lit + spec) * 255f),
-                        (byte)Mathf.RoundToInt(Mathf.Clamp01(c.z * lit + spec) * 255f),
-                        (byte)Mathf.RoundToInt(a * 255f));
-                }
-            }
-
-            tex.SetPixels32(px);
-            tex.Apply(false, false);
-            _ball = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
-                                  100f, 0, SpriteMeshType.FullRect);
-            _ball.name = "PawType_SoccerBall";
-            return _ball;
-        }
-
-        static Vector3 RotateX(Vector3 v, float c, float s)
-        {
-            return new Vector3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
         }
 
         public static Sprite ClawSlash(int size = 128)
