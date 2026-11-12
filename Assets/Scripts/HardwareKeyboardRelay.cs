@@ -12,6 +12,9 @@ namespace PawType
     public class HardwareKeyboardRelay : MonoBehaviour
     {
         [SerializeField] TypingGame game;
+        [Tooltip("Optional. Only needed so a hardware capital can disarm an on-screen " +
+                 "Shift that was left armed.")]
+        [SerializeField] OnScreenKeyboard keyboard;
         [SerializeField] bool enableOnDesktopOnly = true;
 
         Keyboard _subscribed;
@@ -64,9 +67,15 @@ namespace PawType
         void OnChar(char c)
         {
             if (game == null) return;
+            // Passed through with its case intact: onTextInput already reports the real
+            // character, so a held physical Shift arrives as a capital on its own.
             char lower = char.ToLowerInvariant(c);
             if (lower < 'a' || lower > 'z') return;
-            game.HandleChar(lower);
+
+            // An armed on-screen Shift would otherwise apply to this keystroke as well
+            // and capitalise something the player typed in lower case.
+            if (keyboard != null) keyboard.SetShift(false);
+            game.HandleChar(c);
         }
     }
 }

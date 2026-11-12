@@ -10,6 +10,25 @@ namespace PawType
     /// Spawns, falls and recycles the word pills. Owns a fixed pool so nothing is
     /// allocated after startup.
     /// </summary>
+    /// <summary>One difficulty tier's worth of words. A class, not a bare string[], so
+    /// the tiers show as separate folds in the Inspector instead of one flat list.</summary>
+    [Serializable]
+    public class WordBank
+    {
+        public string[] words;
+    }
+
+    /// <summary>How a level dresses the words it spawns. The player types what they see.</summary>
+    public enum CaseStyle { Lower, Capital, Mixed }
+
+    /// <summary>What a cleared word was worth knowing about.</summary>
+    public struct ClearInfo
+    {
+        public WordVariant Variant;
+        /// <summary>0 just above the keyboard, 1 at the top of the play area.</summary>
+        public float Height01;
+    }
+
     public class WordSpawner : MonoBehaviour
     {
         public event Action<FallingWord> WordReachedFloor;
@@ -25,13 +44,21 @@ namespace PawType
         [SerializeField] RectTransform keyboardPanel;
 
         [Header("Words")]
-        [Tooltip("No word may be a prefix of another — typing the short one would clear it " +
-                 "and leave the long one untypable.")]
+        [Tooltip("Word banks by difficulty tier: 0 is shortest. A level draws from a range " +
+                 "of tiers. No word may be a prefix of another ACROSS ALL BANKS — typing " +
+                 "the short one would clear it and leave the long one untypable.")]
         [SerializeField]
-        string[] words =
+        WordBank[] banks =
         {
-            "daze", "odor", "give", "murk", "jade",
-            "clam", "dewy", "frost", "ember", "quilt"
+            new WordBank { words = new[] { "daze", "odor", "give", "murk", "jade", "clam",
+                                           "dewy", "frost", "ember", "quilt", "brisk",
+                                           "vouch", "nymph", "zesty" } },
+            new WordBank { words = new[] { "gallop", "timber", "hazard", "velvet", "jigsaw",
+                                           "plunge", "quartz", "rhythm", "sphinx", "wobble",
+                                           "cactus", "fondue", "muzzle", "oxygen" } },
+            new WordBank { words = new[] { "quagmire", "blizzard", "puzzling", "hazelnut",
+                                           "jubilant", "vexation", "windmill", "scramble",
+                                           "twilight", "firewood", "knapsack", "mosquito" } },
         };
 
         [Header("Difficulty")]
@@ -158,6 +185,10 @@ namespace PawType
         /// <summary>True while the Ice power-up is holding the words in place.</summary>
         public bool Frozen { get { return _freezeTimer > 0f; } }
 
+        readonly List<string> _pool = new List<string>();   // the tiers this level draws from
+        CaseStyle _caseStyle = CaseStyle.Lower;
+        float _caseChance;
+
         readonly Stack<FallingWord> _free = new Stack<FallingWord>();
         readonly List<FallingWord> _active = new List<FallingWord>();
 
@@ -214,6 +245,9 @@ namespace PawType
             }
 
             for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
+
+            // Tier 0 until a level says otherwise, so the spawner works standalone.
+            if (_pool.Count == 0) RebuildPool(0, 0);
         }
 
         /// <summary>
@@ -308,6 +342,43 @@ namespace PawType
             fw.Label = UiFactory.Label(rt, "Label", "", wordFontSize, wordTextColor);
 
             return fw;
+        }
+
+        /// <summary>
+        /// Everything a level changes about the board, pushed in one call so a level-up is
+        /// a single hand-off rather than six separate setters that could be half-applied.
+        /// </summary>
+        public void ApplyDifficulty(float fallSeconds, float spawnSeconds, int maxWords,
+                                    int minTier, int maxTier, CaseStyle style, float caseChance)
+        {
+            fallDurationSeconds = Mathf.Max(0.5f, fallSeconds);
+            spawnInterval = Mathf.Max(0.25f, spawnSeconds);
+            // Never past the pool: a word with no pill to live in would simply not spawn,
+            // and the level would quietly be easier than it was authored to be.
+            maxSimultaneousWords = Mathf.Clamp(maxWords, 1, poolSize);
+            _caseStyle = style;
+            _caseChance = Mathf.Clamp01(caseChance);
+            RebuildPool(minTier, maxTier);
+        }
+
+        void RebuildPool(int minTier, int maxTier)
+        {
+            _pool.Clear();
+            _next = 0;
+            if (banks == null || banks.Length == 0) return;
+
+            int lo = Mathf.Clamp(minTier, 0, banks.Length - 1);
+            int hi = Mathf.Clamp(maxTier, lo, banks.Length - 1);
+            for (int t = lo; t <= hi; t++)
+            {
+                if (banks[t] == null || banks[t].words == null) continue;
+                for (int i = 0; i < banks[t].words.Length; i++)
+                {
+                    string word = banks[t].words[i];
+                    // Banked lowercase; the case a word is shown in is decided per spawn.
+                    if (!string.IsNullOrEmpty(word)) _pool.Add(word.ToLowerInvariant());
+                }
+            }
         }
 
         /// <summary>Called by TypingGame when a run starts or restarts.</summary>
@@ -441,7 +512,7 @@ namespace PawType
         void Spawn()
         {
             if (_free.Count == 0 || _active.Count >= maxSimultaneousWords) return;
-            if (words == null || words.Length == 0) return;
+            if (_pool.Count == 0) return;
 
             string word = NextWord();
             if (word == null) return;
@@ -484,21 +555,21 @@ namespace PawType
         /// </summary>
         void ApplyLabel(FallingWord w)
         {
-            if (w.Label == null || w.Upper == null) return;
+            if (w.Label == null || w.Word == null) return;
             w.Label.color = TextColorFor(w.Variant);
 
             int n = _matchHex == null ? 0 : _prefix.Length;
             // A collecting word fades out as one piece; a coloured span inside it would
             // keep its own alpha and hang there after the rest had gone.
-            if (n <= 0 || w.Collecting || n > w.Upper.Length
+            if (n <= 0 || w.Collecting || n > w.Word.Length
                 || !w.Word.StartsWith(_prefix, StringComparison.Ordinal))
             {
-                w.Label.text = w.Upper;
+                w.Label.text = w.Word;
                 return;
             }
 
             w.Label.text = "<color=#" + _matchHex[(int)w.Variant] + ">"
-                           + w.Upper.Substring(0, n) + "</color>" + w.Upper.Substring(n);
+                           + w.Word.Substring(0, n) + "</color>" + w.Word.Substring(n);
         }
 
         /// <summary>
@@ -517,15 +588,53 @@ namespace PawType
         /// buffer never matches two pills at once.</summary>
         string NextWord()
         {
-            for (int attempt = 0; attempt < words.Length; attempt++)
+            if (_pool.Count == 0) return null;
+            for (int attempt = 0; attempt < _pool.Count; attempt++)
             {
-                string candidate = words[_next];
-                _next = (_next + 1) % words.Length;
-                if (string.IsNullOrEmpty(candidate)) continue;
+                string candidate = _pool[_next];
+                _next = (_next + 1) % _pool.Count;
                 if (IsActive(candidate)) continue;
-                return candidate.ToLowerInvariant();
+                return Cased(candidate);
             }
             return null;
+        }
+
+        /// <summary>
+        /// Dresses a banked lowercase word in this level's case. Rolled once, here, and
+        /// never again: a word whose capitals moved while it fell would be unplayable.
+        /// </summary>
+        string Cased(string word)
+        {
+            if (_caseStyle == CaseStyle.Lower || word.Length == 0) return word;
+            if (UnityEngine.Random.value >= _caseChance) return word;
+
+            if (_caseStyle == CaseStyle.Capital)
+                return char.ToUpperInvariant(word[0]) + word.Substring(1);
+
+            var chars = word.ToCharArray();
+            bool anyUpper = false, anyLower = false;
+            for (int i = 0; i < chars.Length; i++)
+            {
+                if (UnityEngine.Random.value < 0.5f)
+                {
+                    chars[i] = char.ToUpperInvariant(chars[i]);
+                    anyUpper = true;
+                }
+                else anyLower = true;
+            }
+            // A roll that came out all one case is not mixed, and the level would be
+            // quietly easier than it claims. Force the one that is missing.
+            if (!anyUpper)
+            {
+                int i = UnityEngine.Random.Range(0, chars.Length);
+                chars[i] = char.ToUpperInvariant(chars[i]);
+            }
+            else if (!anyLower)
+            {
+                int i = UnityEngine.Random.Range(0, chars.Length);
+                chars[i] = char.ToLowerInvariant(chars[i]);
+            }
+            return new string(chars);
         }
 
         bool IsActive(string word)
@@ -603,9 +712,9 @@ namespace PawType
         /// Clears the lowest matching word, if any. Reports which parchment it was so the
         /// caller can bank the matching charge.
         /// </summary>
-        public bool TryClear(string buffer, out WordVariant variant)
+        public bool TryClear(string buffer, out ClearInfo info)
         {
-            variant = WordVariant.Normal;
+            info = new ClearInfo();
             if (string.IsNullOrEmpty(buffer)) return false;
 
             FallingWord best = null;
@@ -620,13 +729,28 @@ namespace PawType
             }
 
             if (best == null) return false;
-            variant = best.Variant;
+            info.Variant = best.Variant;
+            info.Height01 = HeightOf(best);
 
             // A coloured word does not vanish — it glows, becomes an orb and flies to its
             // key, banking the charge when it lands. If there is no key to fly to, fall
             // back to clearing it outright rather than stranding it mid-animation.
-            if (variant == WordVariant.Normal || !StartCollect(best)) Release(best);
+            if (info.Variant == WordVariant.Normal || !StartCollect(best)) Release(best);
             return true;
+        }
+
+        /// <summary>
+        /// Where a word sits between the floor and the top of the play area, 0 to 1.
+        /// Measured in world space off the same floor the miss test uses, so "just above
+        /// the keyboard" means the same thing to the score as it does to the meter.
+        /// </summary>
+        float HeightOf(FallingWord w)
+        {
+            float floorY = FloorWorldY();
+            float topY = _area.TransformPoint(new Vector3(0f, _area.rect.yMax, 0f)).y;
+            float span = topY - floorY;
+            if (span <= 1f) return 0f;
+            return Mathf.Clamp01((w.Rect.position.y - floorY) / span);
         }
 
         public bool AnyActiveWordStartsWith(string prefix)
@@ -831,7 +955,7 @@ namespace PawType
             w.Background.sprite = wordSprite;
             w.Variant = WordVariant.Normal;
             w.Label.color = wordTextColor;
-            if (w.Label != null && w.Upper != null) w.Label.text = w.Upper;
+            if (w.Label != null && w.Word != null) w.Label.text = w.Word;
             if (w.Frost != null) w.Frost.SetFloat("_Freeze", 0f);
             if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;
@@ -844,7 +968,15 @@ namespace PawType
 #if UNITY_EDITOR
         void OnValidate()
         {
-            if (words == null) return;
+            if (banks == null) return;
+            var all = new List<string>();
+            for (int b = 0; b < banks.Length; b++)
+                if (banks[b] != null && banks[b].words != null)
+                    all.AddRange(banks[b].words);
+            var words = all.ToArray();
+
+            // Across every bank, not just within one: a level that draws two tiers at once
+            // would otherwise pair a short word with a long one that starts the same way.
             for (int i = 0; i < words.Length; i++)
             {
                 if (string.IsNullOrEmpty(words[i])) continue;

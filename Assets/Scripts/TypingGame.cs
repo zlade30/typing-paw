@@ -12,7 +12,27 @@ namespace PawType
     /// </summary>
     public class TypingGame : MonoBehaviour
     {
-        enum State { Idle, Playing, GameOver }
+        enum State { Idle, Playing, LevelUp, GameOver }
+
+        /// <summary>
+        /// Everything one level changes. A table rather than a curve so the early levels
+        /// can be tuned by hand where it matters most; levels past the end of the table
+        /// extrapolate from its last row, so a run never hits a wall.
+        /// </summary>
+        [Serializable]
+        public struct LevelSetup
+        {
+            [Tooltip("Score to earn WITHIN this level to advance.")]
+            public int goal;
+            public float fallSeconds;
+            public float spawnInterval;
+            public int maxWords;
+            [Tooltip("Word banks this level draws from, inclusive.")]
+            public int minTier, maxTier;
+            public CaseStyle caseStyle;
+            [Tooltip("Share of this level's words dressed in that case.")]
+            [Range(0f, 1f)] public float caseChance;
+        }
 
         [Header("Subsystems")]
         [SerializeField] OnScreenKeyboard keyboard;
@@ -27,6 +47,32 @@ namespace PawType
         [SerializeField] RectTransform scorePanel;
         [SerializeField] RectTransform hudButtons;
         [SerializeField] RectTransform gameOverPanel;
+        [Tooltip("Full-screen panel shown between levels. Authored inactive.")]
+        [SerializeField] RectTransform levelCardPanel;
+
+        [Header("Levels")]
+        [SerializeField]
+        LevelSetup[] levels =
+        {
+            new LevelSetup { goal =  600, fallSeconds = 7.0f, spawnInterval = 2.40f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower,   caseChance = 0f    },
+            new LevelSetup { goal =  900, fallSeconds = 6.4f, spawnInterval = 2.20f, maxWords = 3, minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower,   caseChance = 0f    },
+            new LevelSetup { goal = 1200, fallSeconds = 5.8f, spawnInterval = 2.00f, maxWords = 4, minTier = 0, maxTier = 1, caseStyle = CaseStyle.Capital, caseChance = 0.20f },
+            new LevelSetup { goal = 1500, fallSeconds = 5.2f, spawnInterval = 1.90f, maxWords = 4, minTier = 0, maxTier = 1, caseStyle = CaseStyle.Capital, caseChance = 0.35f },
+            new LevelSetup { goal = 1800, fallSeconds = 4.7f, spawnInterval = 1.75f, maxWords = 4, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed,   caseChance = 0.30f },
+            new LevelSetup { goal = 2200, fallSeconds = 4.3f, spawnInterval = 1.60f, maxWords = 5, minTier = 1, maxTier = 2, caseStyle = CaseStyle.Mixed,   caseChance = 0.40f },
+            new LevelSetup { goal = 2600, fallSeconds = 3.9f, spawnInterval = 1.50f, maxWords = 5, minTier = 1, maxTier = 2, caseStyle = CaseStyle.Mixed,   caseChance = 0.50f },
+        };
+
+        [Header("Scoring")]
+        [SerializeField] int scorePerWord = 100;
+        [Tooltip("Words cleared in a row per step up the multiplier.")]
+        [SerializeField] int comboStep = 5;
+        [Tooltip("Added to the multiplier per step.")]
+        [SerializeField] float comboBonus = 0.25f;
+        [SerializeField] float comboMax = 3f;
+        [Tooltip("Extra share of the score for clearing a word at the top of the play " +
+                 "area rather than just above the keyboard.")]
+        [SerializeField, Range(0f, 2f)] float heightBonus = 0.6f;
 
         [Header("Rules")]
         [Tooltip("Meter added each time a word reaches the keyboard. 0.2 = five drops ends the run.")]
@@ -90,6 +136,11 @@ namespace PawType
         readonly System.Collections.Generic.List<SlashCut> _cuts =
             new System.Collections.Generic.List<SlashCut>();
         int _level = 1;
+        int _levelScore;
+        int _goal;
+        int _combo;
+        int _cleared, _dropped, _keystrokes, _wrongKeys;
+        TMP_Text _cardTitle, _cardBody;
 
         void OnEnable()
         {
@@ -143,8 +194,10 @@ namespace PawType
 
             BuildHud();
             BuildGameOver();
+            BuildLevelCard();
 
             SetAllCharges();
+            BeginLevel(1);
 
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             StartRun();
@@ -202,8 +255,7 @@ namespace PawType
                 SetSlashCharges(_slashCharges - 1);
 
                 if (cut <= 0) return;
-                _score += cut * scorePerBurnedWord;
-                if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+                AddScore(cut * scorePerBurnedWord);
                 return;
             }
             if (string.Equals(powerUp, turtlePowerUpName, StringComparison.Ordinal))
@@ -227,20 +279,31 @@ namespace PawType
         public void HandleChar(char c)
         {
             if (_state != State.Playing || buffer == null) return;
-            if (c < 'a' || c > 'z') return;
+            // Either case now: the case is part of the word, so a capital is a real
+            // keystroke rather than something to normalise away.
+            if ((c < 'a' || c > 'z') && (c < 'A' || c > 'Z')) return;
 
             if (animal != null) animal.Flip();
+            _keystrokes++;
             buffer.Append(c);
 
-            WordVariant cleared;
+            ClearInfo cleared;
             if (spawner != null && spawner.TryClear(buffer.Value, out cleared))
             {
                 OnWordCleared(cleared);
                 buffer.Clear();
             }
-            else if (autoClearOnDeadBuffer && spawner != null && !spawner.AnyActiveWordStartsWith(buffer.Value))
+            else
             {
-                buffer.Clear();
+                // Counted wrong whether or not the buffer is set to clear itself, so the
+                // accuracy on the level card does not change meaning with a tunable.
+                bool dead = spawner != null && buffer.Value.Length > 0
+                            && !spawner.AnyActiveWordStartsWith(buffer.Value);
+                if (dead)
+                {
+                    _wrongKeys++;
+                    if (autoClearOnDeadBuffer) buffer.Clear();
+                }
             }
 
             // After the clearing, not before: the board should light up the letters that
@@ -256,14 +319,38 @@ namespace PawType
             if (spawner != null) spawner.SetTypedPrefix(buffer.Value);
         }
 
-        void OnWordCleared(WordVariant variant)
+        void OnWordCleared(ClearInfo info)
         {
-            _score += 100;
-            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+            _cleared++;
+            _combo++;
+
+            // Typed early and typed accurately both pay: height rewards reacting to a word
+            // near the top, the combo rewards not dropping any.
+            float points = scorePerWord * ComboMultiplier() * (1f + heightBonus * info.Height01);
+            AddScore(Mathf.RoundToInt(points));
 
             // The charge is NOT banked here. A coloured word turns into an orb and flies
             // to its key; WordSpawner raises OrbArrived when it lands, and the number ticks
             // up then, so the count matches what the player sees.
+        }
+
+        float ComboMultiplier()
+        {
+            if (comboStep <= 0) return 1f;
+            return Mathf.Min(comboMax, 1f + (_combo / comboStep) * comboBonus);
+        }
+
+        /// <summary>
+        /// The only place score moves. Level progress rides on the same call, so a level
+        /// cannot be advanced past without the score that earned it being counted.
+        /// </summary>
+        void AddScore(int points)
+        {
+            if (points <= 0) return;
+            _score += points;
+            _levelScore += points;
+            UpdateHud();
+            if (_state == State.Playing && _goal > 0 && _levelScore >= _goal) FinishLevel();
         }
 
         void OnOrbArrived(WordVariant variant)
@@ -311,6 +398,8 @@ namespace PawType
         void OnWordReachedFloor(FallingWord w)
         {
             if (_state != State.Playing || meter == null) return;
+            _dropped++;
+            _combo = 0;          // the whole point of a combo is that a drop costs it
             meter.Add(mistakePerWord);
             if (meter.IsFull) GameOver();
         }
@@ -324,6 +413,7 @@ namespace PawType
 
         public void Restart()
         {
+            if (levelCardPanel != null) levelCardPanel.gameObject.SetActive(false);
             if (meter != null) meter.ResetMeter();
             if (slash != null) slash.StopAll();
             if (buffer != null) buffer.Clear();
@@ -332,8 +422,99 @@ namespace PawType
             SetAllCharges();
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
-            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n0";
+            BeginLevel(1);
             StartRun();
+        }
+
+        /// <summary>
+        /// Reads a level's settings, extrapolating past the end of the authored table so
+        /// a good run never reaches a level that does not exist.
+        /// </summary>
+        LevelSetup SetupFor(int level)
+        {
+            if (levels == null || levels.Length == 0)
+            {
+                return new LevelSetup
+                {
+                    goal = 600, fallSeconds = 7f, spawnInterval = 2.4f, maxWords = 3,
+                    minTier = 0, maxTier = 0, caseStyle = CaseStyle.Lower, caseChance = 0f
+                };
+            }
+
+            if (level <= levels.Length) return levels[level - 1];
+
+            // A struct, so this is a copy and the authored last row is not written over.
+            LevelSetup t = levels[levels.Length - 1];
+            int extra = level - levels.Length;
+            t.goal += 400 * extra;
+            t.fallSeconds = Mathf.Max(2.6f, t.fallSeconds - 0.25f * extra);
+            t.spawnInterval = Mathf.Max(1.1f, t.spawnInterval - 0.05f * extra);
+            t.caseChance = Mathf.Min(0.65f, t.caseChance + 0.05f * extra);
+            return t;
+        }
+
+        /// <summary>
+        /// Puts the board into a level: pushes its difficulty, clears the meter and the
+        /// per-level tallies. Does not start the run — callers do, so this is equally
+        /// usable from a fresh start and from a level-up.
+        /// </summary>
+        void BeginLevel(int level)
+        {
+            _level = Mathf.Max(1, level);
+            var t = SetupFor(_level);
+            _goal = t.goal;
+            _levelScore = 0;
+            _combo = 0;
+            _cleared = _dropped = _keystrokes = _wrongKeys = 0;
+
+            if (spawner != null)
+                spawner.ApplyDifficulty(t.fallSeconds, t.spawnInterval, t.maxWords,
+                                        t.minTier, t.maxTier, t.caseStyle, t.caseChance);
+            if (meter != null) meter.ResetMeter();
+            if (keyboard != null) keyboard.SetShift(false);
+            UpdateHud();
+        }
+
+        void FinishLevel()
+        {
+            _state = State.LevelUp;
+            if (spawner != null) spawner.Running = false;
+            if (buffer != null) buffer.Clear();
+            if (spawner != null) spawner.SetTypedPrefix("");
+
+            if (_cardTitle != null) _cardTitle.text = "LEVEL " + _level + " CLEAR";
+            if (_cardBody != null)
+            {
+                var next = SetupFor(_level + 1);
+                int acc = _keystrokes > 0
+                    ? Mathf.RoundToInt(100f * (_keystrokes - _wrongKeys) / _keystrokes) : 100;
+                string line = "Cleared " + _cleared + "   Dropped " + _dropped
+                              + "   Accuracy " + acc + "%";
+                // The one change the player cannot see coming by looking at the board.
+                if (next.caseStyle != SetupFor(_level).caseStyle && next.caseChance > 0f)
+                    line += next.caseStyle == CaseStyle.Capital
+                        ? "\n\nSome words now start with a capital."
+                        : "\n\nSome words now mix upper and lower case.";
+                line += "\n\nNEXT: LEVEL " + (_level + 1) + " — " + next.goal.ToString("N0") + " points";
+                _cardBody.text = line;
+            }
+            if (levelCardPanel != null) levelCardPanel.gameObject.SetActive(true);
+        }
+
+        void NextLevel()
+        {
+            if (levelCardPanel != null) levelCardPanel.gameObject.SetActive(false);
+            if (spawner != null) spawner.ResetAll();
+            if (buffer != null) buffer.Clear();
+            BeginLevel(_level + 1);
+            StartRun();
+        }
+
+        void UpdateHud()
+        {
+            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
+            if (_levelLabel != null)
+                _levelLabel.text = "LEVEL " + _level + "\n" + _levelScore + "/" + _goal;
         }
 
         void BuildHud()
@@ -370,6 +551,58 @@ namespace PawType
                     rt.anchoredPosition = new Vector2(-fromRight * (hudButtonSize + hudButtonGap), 0f);
                 }
             }
+        }
+
+        /// <summary>
+        /// Between-level card. Same shape as the game-over card on purpose — the two are
+        /// read in the same place and mean the same kind of pause.
+        /// </summary>
+        void BuildLevelCard()
+        {
+            if (levelCardPanel == null) return;
+
+            var dim = levelCardPanel.GetComponent<Image>();
+            if (dim != null)
+            {
+                UiFactory.Dress(dim, dimColor);
+                dim.raycastTarget = true;   // swallows clicks on the keyboard underneath
+            }
+
+            var card = UiFactory.Panel(levelCardPanel, "Card", cardColor);
+            var crt = (RectTransform)card.transform;
+            crt.anchorMin = new Vector2(0.5f, 0.5f);
+            crt.anchorMax = new Vector2(0.5f, 0.5f);
+            crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(660f, 470f);
+            crt.anchoredPosition = Vector2.zero;
+
+            var titleRt = UiFactory.Rect(crt, "Title");
+            titleRt.anchorMin = new Vector2(0f, 1f);
+            titleRt.anchorMax = new Vector2(1f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.sizeDelta = new Vector2(0f, 90f);
+            titleRt.anchoredPosition = new Vector2(0f, -34f);
+            _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR", 46f, hudTextColor);
+
+            var bodyRt = UiFactory.Rect(crt, "Body");
+            bodyRt.anchorMin = new Vector2(0f, 0f);
+            bodyRt.anchorMax = new Vector2(1f, 1f);
+            bodyRt.offsetMin = new Vector2(40f, 170f);
+            bodyRt.offsetMax = new Vector2(-40f, -130f);
+            _cardBody = UiFactory.Label(bodyRt, "Label", "", 28f, hudTextColor);
+
+            var go = UiFactory.KeyButton(crt, "Continue", "CONTINUE", 36f,
+                                         new Color(0.44f, 0.68f, 0.38f, 1f), Color.white);
+            var grt = (RectTransform)go.transform;
+            grt.anchorMin = new Vector2(0.5f, 0f);
+            grt.anchorMax = new Vector2(0.5f, 0f);
+            grt.pivot = new Vector2(0.5f, 0f);
+            grt.sizeDelta = new Vector2(340f, 104f);
+            grt.anchoredPosition = new Vector2(0f, 44f);
+            UiFactory.AddBorder(grt);   // a panel button, not a keyboard key
+            go.onClick.AddListener(NextLevel);
+
+            levelCardPanel.gameObject.SetActive(false);
         }
 
         void BuildGameOver()

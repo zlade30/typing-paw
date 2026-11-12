@@ -22,14 +22,13 @@ namespace PawType
         public Image Border;
         public TMP_Text Label;
 
-        /// <summary>The lowercase word this pill must be typed as.</summary>
-        public string Word { get; private set; }
-
         /// <summary>
-        /// What the label shows, before any highlight markup. Kept so the typed prefix can
-        /// be re-marked on every keystroke without upper-casing the word again.
+        /// The word exactly as it must be typed, capitals and all, and exactly as the
+        /// label shows it. Display and required case were separate while every word drew
+        /// in capitals but cleared on lowercase; once the case has to be typed they cannot
+        /// disagree, so this is both.
         /// </summary>
-        public string Upper { get; private set; }
+        public string Word { get; private set; }
 
         /// <summary>Blue banks a freeze, red banks a flame, normal banks nothing.</summary>
         public WordVariant Variant;
@@ -64,8 +63,7 @@ namespace PawType
         public void SetWord(string word, float padX, float height)
         {
             Word = word;
-            Upper = word.ToUpperInvariant();
-            Label.text = Upper;
+            Label.text = word;
             // GetPreferredValues is valid immediately after assigning .text — no layout
             // rebuild needed, so the pill can be sized and positioned in the same frame.
             float w = UiFactory.PreferredWidth(Label);

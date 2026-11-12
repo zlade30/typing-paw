@@ -32,6 +32,18 @@ namespace PawType
         }
 
         public event Action<char> KeyPressed;
+
+        /// <summary>
+        /// One-shot Shift: armed by a tap, spent by the next letter. Caps lock is
+        /// deliberately absent — on a touch keyboard a sticky modifier you cannot see the
+        /// state of at a glance is how you end up typing a whole word in the wrong case.
+        /// </summary>
+        public bool ShiftArmed { get { return _shift; } }
+
+        bool _shift;
+        Button _shiftButton;
+        readonly List<TMPro.TMP_Text> _letterLabels = new List<TMPro.TMP_Text>();
+        readonly List<char> _letterChars = new List<char>();
         public event Action BackspacePressed;
         /// <summary>Raised with the power-up's name. Nothing listens yet.</summary>
         public event Action<string> PowerUpPressed;
@@ -43,6 +55,8 @@ namespace PawType
         [Tooltip("TMP's default font atlas is ASCII-only, so arrow/backspace symbols would " +
                  "render as missing-glyph boxes. Paste real glyphs once a font that has them is in.")]
         [SerializeField] string shiftGlyph = "shift";
+        [Tooltip("Shift key's colour while it is armed for the next letter.")]
+        [SerializeField] Color shiftArmedColor = new Color(0.98f, 0.84f, 0.45f, 1f);
         [SerializeField] string backspaceGlyph = "del";
         [SerializeField] string spaceGlyph = "space";
 
@@ -75,6 +89,32 @@ namespace PawType
         bool _built;
 
         /// <summary>Where a power-up key sits, so collected orbs know what to fly to.</summary>
+        /// <summary>
+        /// Arms or disarms Shift, and shows it: the key tints, and every letter cap
+        /// switches case. The caps matter — this game asks the player to type a case, so
+        /// a keyboard that always reads the same whatever the modifier is doing would be
+        /// hiding the one thing they need to see.
+        /// </summary>
+        public void SetShift(bool on)
+        {
+            if (_shift == on) return;
+            _shift = on;
+
+            for (int i = 0; i < _letterLabels.Count; i++)
+            {
+                if (_letterLabels[i] == null) continue;
+                _letterLabels[i].text = on
+                    ? char.ToUpperInvariant(_letterChars[i]).ToString()
+                    : _letterChars[i].ToString();
+            }
+
+            if (_shiftButton != null)
+            {
+                var img = _shiftButton.GetComponent<Image>();
+                if (img != null) img.color = on ? shiftArmedColor : specialKeyColor;
+            }
+        }
+
         public RectTransform GetPowerUpRect(string name)
         {
             Button b;
@@ -145,14 +185,21 @@ namespace PawType
         void AddLetter(RectTransform parent, char c, int row, int slot)
         {
             char lower = char.ToLowerInvariant(c);
-            var btn = UiFactory.KeyButton(parent, "Key_" + lower, lower.ToString().ToUpperInvariant(),
+            var btn = UiFactory.KeyButton(parent, "Key_" + lower, lower.ToString(),
                                           keyFontSize, letterKeyColor, keyTextColor, keySprite);
             char captured = lower;   // capture before the closure
             btn.onClick.AddListener(delegate
             {
+                // The keyboard applies the shift and emits the finished character, so
+                // everything downstream receives one char and never has to know about
+                // modifier state.
                 var h = KeyPressed;
-                if (h != null) h(captured);
+                if (h != null) h(_shift ? char.ToUpperInvariant(captured) : captured);
+                if (_shift) SetShift(false);
             });
+
+            var lbl = btn.GetComponentInChildren<TMPro.TMP_Text>();
+            if (lbl != null) { _letterLabels.Add(lbl); _letterChars.Add(lower); }
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = Kind.Letter, Row = row, Slot = slot });
         }
 
@@ -168,7 +215,12 @@ namespace PawType
                     if (h != null) h();
                 });
             }
-            // Shift and space are deliberately inert: they animate on press and do nothing.
+            if (kind == Kind.Shift)
+            {
+                _shiftButton = btn;
+                btn.onClick.AddListener(delegate { SetShift(!_shift); });
+            }
+            // Space is deliberately inert: it animates on press and does nothing.
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = row, Slot = slot });
         }
 
