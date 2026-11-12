@@ -68,8 +68,14 @@ namespace PawType
         [SerializeField] Color blueTextColor = new Color(0.11f, 0.29f, 0.56f, 1f);
         [Tooltip("Text on a red parchment — the ones that bank a flame.")]
         [SerializeField] Color redTextColor = new Color(0.60f, 0.15f, 0.08f, 1f);
-        [Tooltip("Letters already typed correctly, on every word the buffer still matches.")]
-        [SerializeField] Color matchTextColor = new Color(0.13f, 0.52f, 0.22f, 1f);
+        [Tooltip("Letters already typed, on a plain parchment. Each of these three is the " +
+                 "parchment's own hue at full strength, so the typed part lights up " +
+                 "without leaving the paper's palette.")]
+        [SerializeField] Color matchTextColor = new Color(0.79f, 0.53f, 0.05f, 1f);
+        [Tooltip("Letters already typed, on a blue parchment.")]
+        [SerializeField] Color matchBlueTextColor = new Color(0.02f, 0.43f, 0.82f, 1f);
+        [Tooltip("Letters already typed, on a red parchment.")]
+        [SerializeField] Color matchRedTextColor = new Color(0.82f, 0.27f, 0.02f, 1f);
         [Tooltip("The scroll. Sliced, so the rolled ends stay put and only the parchment " +
                  "stretches as a word gets longer.")]
         [SerializeField] Sprite wordSprite;
@@ -125,7 +131,7 @@ namespace PawType
 
         const string FrostShaderName = "PawType/FrostedPaper";
         string _prefix = "";
-        string _matchHex;
+        string[] _matchHex;     // indexed by WordVariant
         Shader _frostShader;
         float _freezeTimer;
         float _slowTimer;
@@ -188,9 +194,12 @@ namespace PawType
             // Resolved once. A miss leaves Frost null on every pill and the Ice power-up
             // still holds the words — it simply does not ice them — rather than rendering
             // the whole board magenta.
-            // Cached: the highlight tag is rebuilt on every keystroke, and this does not
+            // Cached: the highlight tag is rebuilt on every keystroke, and these do not
             // change between them.
-            _matchHex = ColorUtility.ToHtmlStringRGB(matchTextColor);
+            _matchHex = new string[3];
+            _matchHex[(int)WordVariant.Normal] = ColorUtility.ToHtmlStringRGB(matchTextColor);
+            _matchHex[(int)WordVariant.Blue] = ColorUtility.ToHtmlStringRGB(matchBlueTextColor);
+            _matchHex[(int)WordVariant.Red] = ColorUtility.ToHtmlStringRGB(matchRedTextColor);
 
             _frostShader = Shader.Find(FrostShaderName);
             if (_frostShader == null)
@@ -478,7 +487,7 @@ namespace PawType
             if (w.Label == null || w.Upper == null) return;
             w.Label.color = TextColorFor(w.Variant);
 
-            int n = _prefix.Length;
+            int n = _matchHex == null ? 0 : _prefix.Length;
             // A collecting word fades out as one piece; a coloured span inside it would
             // keep its own alpha and hang there after the rest had gone.
             if (n <= 0 || w.Collecting || n > w.Upper.Length
@@ -488,8 +497,8 @@ namespace PawType
                 return;
             }
 
-            w.Label.text = "<color=#" + _matchHex + ">" + w.Upper.Substring(0, n)
-                           + "</color>" + w.Upper.Substring(n);
+            w.Label.text = "<color=#" + _matchHex[(int)w.Variant] + ">"
+                           + w.Upper.Substring(0, n) + "</color>" + w.Upper.Substring(n);
         }
 
         /// <summary>
