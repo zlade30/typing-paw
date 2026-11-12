@@ -25,6 +25,7 @@ Shader "PawType/CampFire"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
 
+        _NoiseTex ("Warp Noise", 2D) = "gray" {}
         _Intensity ("Intensity", Range(0,1)) = 1
         _Aspect ("Quad Aspect (h/w)", Float) = 1.375
         _Speed ("Speed", Float) = 1
@@ -38,6 +39,16 @@ Shader "PawType/CampFire"
         _Narrow ("Narrowing", Range(0,1)) = 0.75
         _Wobble ("Wobble", Range(0,0.2)) = 0.030
         _WobbleFreq ("Wobble Speed", Float) = 2.1
+
+        // Churn. The sample point is swirled about the fire's base and then pushed
+        // around by scrolling noise, so a blob's outline is licked and lobed instead of
+        // perfectly round. It moves the lookup, never the blob centres -- deform the
+        // centres and the cluster drifts apart.
+        _TwirlStrength ("Warp Twirl", Range(0,8)) = 2.5
+        _DistortScale ("Warp Noise Scale", Float) = 2.2
+        _DistortStrength ("Warp Strength", Range(0,0.2)) = 0.025
+        _DistortScroll ("Warp Scroll", Float) = 0.35
+        _SmokeWarp ("Smoke Warp Share", Range(0,2)) = 0.6
         _BlobMin ("Blob Radius Min", Range(0.01,0.3)) = 0.070
         _BlobMax ("Blob Radius Max", Range(0.01,0.3)) = 0.105
         _BlobEdge ("Blob Edge Hardness", Range(0.3,0.99)) = 0.90
@@ -145,6 +156,7 @@ Shader "PawType/CampFire"
             };
 
             sampler2D _MainTex;
+            sampler2D _NoiseTex;
             float4 _MainTex_ST;
             fixed4 _Color;
             fixed4 _TextureSampleAdd;
@@ -161,6 +173,11 @@ Shader "PawType/CampFire"
             float  _Narrow;
             float  _Wobble;
             float  _WobbleFreq;
+            float  _TwirlStrength;
+            float  _DistortScale;
+            float  _DistortStrength;
+            float  _DistortScroll;
+            float  _SmokeWarp;
             float  _BlobMin;
             float  _BlobMax;
             float  _BlobEdge;
@@ -208,6 +225,28 @@ Shader "PawType/CampFire"
                 return 1.0 - smoothstep(r * hard, r, length(p));
             }
 
+            // Unity's Twirl, about a centre: rotate by an angle that grows with radius,
+            // so the middle barely turns and the outside sweeps round.
+            float2 Twirl(float2 uv, float2 centre, float strength)
+            {
+                float2 d = uv - centre;
+                float r = length(d);
+                float a = atan2(d.y, d.x) + strength * r;
+                return centre + float2(cos(a), sin(a)) * r;
+            }
+
+            // How far to push this pixel's lookup. Two noise reads off the twirled
+            // coordinate give an x and a y, scrolling down so the churn rises.
+            float2 Warp(float2 uv, float T)
+            {
+                float2 tw = Twirl(uv, float2(0.5, _BaseY), _TwirlStrength);
+                float2 scroll = float2(0.0, T * _DistortScroll);
+                float nx = tex2D(_NoiseTex, tw * _DistortScale - scroll).r;
+                float ny = tex2D(_NoiseTex, tw * _DistortScale * 1.7
+                                          + float2(0.37, 0.61) - scroll * 1.4).r;
+                return (float2(nx, ny) * 2.0 - 1.0) * _DistortStrength;
+            }
+
             // Cream only at the very base, then yellow, orange and a dark red tip.
             float3 FlameRamp(float t)
             {
@@ -234,6 +273,10 @@ Shader "PawType/CampFire"
                 float T = _Time.y * _Speed;
                 float ar = max(0.01, _Aspect);
 
+                float2 warp = Warp(uv, T);
+                float2 fuv = uv + warp;                   // flame
+                float2 suv = uv + warp * _SmokeWarp;      // smoke, churned less
+
                 // ---- smoke, behind everything, composited over itself ----
                 float sa = 0.0;
                 [unroll]
@@ -248,7 +291,7 @@ Shader "PawType/CampFire"
                             + 0.045 * sin((t * 1.6 + ph) * 6.2831853),
                         _SmokeY + t * _SmokeRise);
                     float r = lerp(_SmokeMin, _SmokeMax, t);
-                    float cov = Disc(uv, c, r, _SmokeEdge, ar);
+                    float cov = Disc(suv, c, r, _SmokeEdge, ar);
                     sa += (1.0 - sa) * cov * w * _SmokeAlpha;
                 }
                 float3 acc = _SmokeColor.rgb * sa;
@@ -275,7 +318,7 @@ Shader "PawType/CampFire"
                         _BaseY + t * _Rise);
                     float r = lerp(_BlobMin, _BlobMax, smoothstep(0.0, 0.4, t))
                             * (0.75 + 0.5 * Hash(k * 8.3 + 4.4));
-                    float f = Disc(uv, c, r, _BlobEdge, ar) * w;
+                    float f = Disc(fuv, c, r, _BlobEdge, ar) * w;
 
                     // Jittered per blob, so the cluster is not one flat ramp stop per
                     // height -- some sit back as dark red while their neighbours burn

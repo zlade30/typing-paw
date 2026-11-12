@@ -271,6 +271,9 @@ namespace PawType
             rt.anchoredPosition = new Vector2(0f, fireLift);
 
             _fireMat = new Material(shader);
+            // The warp reads the same tileable noise the burn uses. Without it the
+            // blobs stay perfect circles and the cluster reads as machinery.
+            _fireMat.SetTexture("_NoiseTex", UiFactory.Noise());
             // The shader works in UV space, which is square; without this the blobs come
             // out as ellipses on any quad that is not.
             _fireMat.SetFloat("_Aspect", fireAspect);
