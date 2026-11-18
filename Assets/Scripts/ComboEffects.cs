@@ -59,9 +59,14 @@ namespace PawType
         [SerializeField] float popRise = 90f;
         [SerializeField] float popDuration = 0.9f;
         [Tooltip("Points text size at the start of a streak; it grows with the streak.")]
-        [SerializeField] float popSize = 34f;
-        [SerializeField] float popSizePerCombo = 1f;
-        [SerializeField] float popMaxSize = 54f;
+        [SerializeField] float popSize = 48f;
+        [SerializeField] float popSizePerCombo = 1.2f;
+        [SerializeField] float popMaxSize = 72f;
+        [Tooltip("Thickness of the dark rim round the points, as a share of the glyph.")]
+        [SerializeField, Range(0f, 0.5f)] float popOutline = 0.3f;
+        [Tooltip("Size of the \"x1.5 SCORE!\" and \"+1 LIFE\" messages, which stay put " +
+                 "while the points grow.")]
+        [SerializeField] float labelSize = 34f;
         [SerializeField] Color lifeColor = new Color(1.00f, 0.42f, 0.48f, 1f);
 
         [Header("Step up")]
@@ -113,8 +118,10 @@ namespace PawType
             {
                 var t = UiFactory.Label(_layer, "Pop" + i, "", popSize, Color.white);
                 t.textWrappingMode = TextWrappingModes.NoWrap;
-                // A dark rim, so white and yellow points stay readable over cream paper.
-                t.outlineWidth = 0.22f;
+                // Bold, with a heavy dark rim: the points have to read at a glance over
+                // cream paper and moving words.
+                t.fontStyle = FontStyles.Bold;
+                t.outlineWidth = popOutline;
                 t.outlineColor = UiFactory.PackOutline;
                 var rt = (RectTransform)t.transform;
                 rt.anchorMin = rt.anchorMax = Vector2.zero;
@@ -231,14 +238,14 @@ namespace PawType
                 Spawn(TileCentreLocal() + new Vector2(0f, -tileSize.y * 0.5f - timerGap
                                                           - timerHeight - 30f),
                       "x" + multiplier.ToString("0.##") + " SCORE!", HeatColor(_heat),
-                      popSize, 40f, popDuration * 1.3f);
+                      labelSize, 40f, popDuration * 1.3f);
             }
         }
 
         /// <summary>A life came back from the streak. Popped over the lives meter.</summary>
         public void BonusLife(Vector3 worldPos)
         {
-            Spawn(ToLocal(worldPos), "+1 LIFE", lifeColor, popSize + 4f, popRise, popDuration * 1.4f);
+            Spawn(ToLocal(worldPos), "+1 LIFE", lifeColor, labelSize + 4f, popRise, popDuration * 1.4f);
         }
 
         /// <summary>

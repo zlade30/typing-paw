@@ -1690,9 +1690,11 @@ MonoBehaviour:
   timerWarnBelow: 0.3
   popRise: 90
   popDuration: 0.9
-  popSize: 34
-  popSizePerCombo: 1
-  popMaxSize: 54
+  popSize: 48
+  popSizePerCombo: 1.2
+  popMaxSize: 72
+  popOutline: 0.3
+  labelSize: 34
   lifeColor: {r: 1, g: 0.42, b: 0.48, a: 1}
   flashWhiten: 0.35
   flashDuration: 0.5
