@@ -57,9 +57,17 @@ namespace PawType
                  "keyboard draws over anything below the floor.")]
         [SerializeField] float counterHeight = 50f;
         [SerializeField] float counterGap = 6f;
+        [Tooltip("The number's size when it fits. A longer number shrinks to fit beside " +
+                 "the caption rather than running over it or out of the box.")]
         [SerializeField] float counterFontSize = 30f;
+        [Tooltip("The smallest the number will shrink to.")]
+        [SerializeField] float counterMinFontSize = 16f;
         [SerializeField] string counterCaption = "to go";
-        [SerializeField] float counterCaptionSize = 20f;
+        [SerializeField] float counterCaptionSize = 18f;
+        [Tooltip("Space kept clear inside each end of the box.")]
+        [SerializeField] float counterPadding = 12f;
+        [Tooltip("Space between the number and the caption.")]
+        [SerializeField] float counterSpacing = 5f;
 
         [Header("Backdrop")]
         [Tooltip("The same dark plate the lives meter stands on.")]
@@ -69,7 +77,8 @@ namespace PawType
         [SerializeField] Vector2 backdropPadding = new Vector2(14f, 10f);
 
         RectTransform _mask;
-        TMP_Text _counter;
+        TMP_Text _counter, _caption;
+        float _counterW;
         float _innerH;
         float _shown, _target;
         int _remaining = -1;
@@ -163,7 +172,12 @@ namespace PawType
             var countRt = (RectTransform)count.transform;
             Place(countRt, signW, counterHeight, height + counterGap);
             UiFactory.AddBorder(countRt);
-            _counter = UiFactory.Label(countRt, "Label", "", counterFontSize, signTextColor);
+            // Two labels, not one with a size tag: the number has to shrink on its own
+            // while the caption stays readable, and neither may run into the other.
+            _counterW = signW;
+            _counter = Inline(countRt, "Value", counterFontSize);
+            _caption = Inline(countRt, "Caption", counterCaptionSize);
+            _caption.text = counterCaption;
 
             _shown = _target = 0f;
             ApplyFill();
@@ -200,8 +214,54 @@ namespace PawType
         {
             if (_counter == null || points == _remaining) return;
             _remaining = points;
-            _counter.text = points.ToString("N0") + " <size=" + counterCaptionSize + ">"
-                            + counterCaption + "</size>";
+            _counter.text = points.ToString("N0");
+            LayOutCounter();
+        }
+
+        /// <summary>
+        /// Shrinks the number until it and the caption fit side by side inside the box,
+        /// then centres the pair. Measured from the font, so it holds for any number.
+        /// </summary>
+        void LayOutCounter()
+        {
+            _counter.fontSize = counterFontSize;
+            float numW = _counter.GetPreferredValues().x;
+            float capW = _caption.GetPreferredValues().x;
+            float room = _counterW - counterPadding * 2f - counterSpacing - capW;
+            if (numW > room && numW > 0f)
+            {
+                float size = Mathf.Max(counterMinFontSize, counterFontSize * room / numW);
+                _counter.fontSize = size;
+                numW *= size / counterFontSize;
+            }
+
+            // Both labels sit on one baseline, dropped so the number's digits are centred
+            // in the box whatever size it ended up.
+            float baseline = -_counter.fontSize * 0.3f;
+            float left = -(numW + counterSpacing + capW) * 0.5f;
+            PlaceInline((RectTransform)_counter.transform, left, numW, baseline);
+            PlaceInline((RectTransform)_caption.transform, left + numW + counterSpacing, capW, baseline);
+        }
+
+        TMP_Text Inline(RectTransform parent, string name, float size)
+        {
+            var t = UiFactory.Label(parent, name, "", size, signTextColor);
+            t.alignment = TextAlignmentOptions.BaselineLeft;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            var rt = (RectTransform)t.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            return t;
+        }
+
+        /// <summary>Puts a label's left edge at <paramref name="x"/> from the box's centre.</summary>
+        static void PlaceInline(RectTransform rt, float x, float w, float baseline)
+        {
+            // Generously tall: with baseline alignment the rect's middle is the baseline,
+            // and a rect shorter than the glyphs would only matter for clipping, which
+            // these labels do not do.
+            rt.sizeDelta = new Vector2(w + 2f, 80f);
+            rt.anchoredPosition = new Vector2(x, baseline);
         }
 
         /// <summary>Centred on the column, bottom-anchored at <paramref name="y"/>.</summary>

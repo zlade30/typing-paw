@@ -1608,8 +1608,11 @@ MonoBehaviour:
   counterHeight: 50
   counterGap: 6
   counterFontSize: 30
+  counterMinFontSize: 16
   counterCaption: to go
-  counterCaptionSize: 20
+  counterCaptionSize: 18
+  counterPadding: 12
+  counterSpacing: 5
   backdrop: 1
   backdropColor: {r: 0.09, g: 0.07, b: 0.12, a: 0.58}
   backdropPadding: {x: 14, y: 10}
