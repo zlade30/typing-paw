@@ -146,6 +146,15 @@ namespace PawType
         [Header("Look")]
         [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [SerializeField] Color hudTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
+        [Tooltip("The darker strip along the bottom of the level and score tiles, the " +
+                 "same lip the HUD buttons are drawn with.")]
+        [SerializeField] Color hudLipColor = new Color(0.87f, 0.79f, 0.68f, 1f);
+        [SerializeField] float hudLipHeight = 8f;
+        [Tooltip("The small LEVEL / SCORE words above each number.")]
+        [SerializeField] Color hudCaptionColor = new Color(0.45f, 0.33f, 0.44f, 1f);
+        [SerializeField] float hudCaptionSize = 18f;
+        [SerializeField] float hudLevelSize = 40f;
+        [SerializeField] float hudScoreSize = 36f;
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
         [Tooltip("Icon names, left to right. Any icon in Resources/Icons works.")]
         [SerializeField] string[] hudIcons = { "Sound", "NoteON1", "Settings" };
@@ -623,28 +632,47 @@ namespace PawType
 
         void UpdateHud()
         {
-            if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
-            if (_levelLabel != null)
-                _levelLabel.text = "LEVEL " + _level + "\n" + _levelScore + "/" + _goal;
+            // Just the numbers: the captions are their own labels, and the points still
+            // needed this level are on the GOAL bar.
+            if (_scoreLabel != null) _scoreLabel.text = _score.ToString("N0");
+            if (_levelLabel != null) _levelLabel.text = _level.ToString();
             if (goalMeter != null) goalMeter.SetProgress(_levelScore, _goal);
+        }
+
+        /// <summary>
+        /// A level or score tile, drawn like the HUD buttons beside it: a cream face on a
+        /// darker lip inside the pack's outline. A small caption over a big number, as
+        /// two labels, so neither has to share a line height with the other.
+        /// </summary>
+        TMP_Text HudTile(RectTransform panel, string caption, float valueSize)
+        {
+            var img = panel.GetComponent<Image>();
+            if (img != null) UiFactory.Dress(img, hudLipColor);
+
+            var face = UiFactory.Panel(panel, "Face", hudPanelColor);
+            var faceRt = (RectTransform)face.transform;
+            faceRt.offsetMin = new Vector2(0f, hudLipHeight);
+            UiFactory.AddBorder(panel);
+
+            var cap = UiFactory.Label(faceRt, "Caption", caption, hudCaptionSize, hudCaptionColor);
+            var capRt = (RectTransform)cap.transform;
+            capRt.anchorMin = new Vector2(0f, 0.60f);
+            capRt.anchorMax = new Vector2(1f, 1f);
+            capRt.offsetMin = new Vector2(0f, 0f);
+            capRt.offsetMax = new Vector2(0f, -3f);
+            cap.characterSpacing = 6f;
+
+            var val = UiFactory.Label(faceRt, "Value", "", valueSize, hudTextColor);
+            var valRt = (RectTransform)val.transform;
+            valRt.anchorMin = new Vector2(0f, 0f);
+            valRt.anchorMax = new Vector2(1f, 0.68f);
+            return val;
         }
 
         void BuildHud()
         {
-            if (levelPanel != null)
-            {
-                var img = levelPanel.GetComponent<Image>();
-                if (img != null) UiFactory.Dress(img, hudPanelColor);
-                UiFactory.AddBorder(levelPanel);
-                _levelLabel = UiFactory.Label(levelPanel, "Label", "LEVEL\n" + _level, 26f, hudTextColor);
-            }
-            if (scorePanel != null)
-            {
-                var img = scorePanel.GetComponent<Image>();
-                if (img != null) UiFactory.Dress(img, hudPanelColor);
-                UiFactory.AddBorder(scorePanel);
-                _scoreLabel = UiFactory.Label(scorePanel, "Label", "SCORE\n" + _score.ToString("N0"), 26f, hudTextColor);
-            }
+            if (levelPanel != null) _levelLabel = HudTile(levelPanel, "LEVEL", hudLevelSize);
+            if (scorePanel != null) _scoreLabel = HudTile(scorePanel, "SCORE", hudScoreSize);
             if (hudButtons != null)
             {
                 for (int i = 0; i < hudIcons.Length; i++)
