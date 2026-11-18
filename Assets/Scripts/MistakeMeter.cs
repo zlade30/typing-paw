@@ -85,8 +85,9 @@ namespace PawType
 
         [Header("Backdrop")]
         [Tooltip("A dark plate behind the paper, so the pile reads against whatever the " +
-                 "background happens to be. It grows and shrinks with the stack and is " +
-                 "not there at all with no paper; the LIMIT sign stands clear of it.")]
+                 "background happens to be. It grows and shrinks with the stack, and with " +
+                 "no paper it stays as a base the pile will stand on. The LIMIT sign " +
+                 "stands clear of it.")]
         [SerializeField] bool backdrop = true;
         [Tooltip("Low alpha: it is there to sit the pile on, not to box it in.")]
         [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.58f);
@@ -269,28 +270,23 @@ namespace PawType
             rt.sizeDelta = new Vector2(_pileW + backdropPadding.x * 2f, 0f);
             rt.anchoredPosition = new Vector2(0f, -backdropPadding.y);
             rt.SetAsFirstSibling();
-            _plate.gameObject.SetActive(false);
+            SizePlate(EmptyStackHeight);
         }
 
-        /// <summary>Fits the plate to a stack of <paramref name="bands"/> middle bands.</summary>
-        void FitPlate(int bands)
+        /// <summary>
+        /// The base and the top sheet with nothing between them: the smallest stack
+        /// there is. The plate never goes below it, so with no paper yet it is still
+        /// there, marking where the pile will stand.
+        /// </summary>
+        float EmptyStackHeight { get { return _botH + _topH; } }
+
+        /// <summary>Fits the plate behind paper <paramref name="paperH"/> tall.</summary>
+        void SizePlate(float paperH)
         {
             if (_plate == null) return;
-            bool any = bands > 0;
-            if (_plate.gameObject.activeSelf != any) _plate.gameObject.SetActive(any);
-            if (!any) return;
             var rt = (RectTransform)_plate.transform;
             rt.sizeDelta = new Vector2(rt.sizeDelta.x,
-                                       _botH + bands * _midH + _topH + backdropPadding.y * 2f);
-        }
-
-        /// <summary>The plate at <paramref name="a"/> of its own colour's alpha.</summary>
-        void FadePlate(float a)
-        {
-            if (_plate == null) return;
-            var c = backdropColor;
-            c.a *= a;
-            _plate.color = c;
+                Mathf.Max(paperH, EmptyStackHeight) + backdropPadding.y * 2f);
         }
 
         /// <summary>
@@ -401,10 +397,7 @@ namespace PawType
                 for (int i = 0; i < _mids.Length; i++)
                     Tint(_mids[i], Unburnt(paperFront, _botH + (i + 1) * _midH, len));
             // The top sheet rides on the stack, so its top edge is the stack's.
-            float top = Unburnt(paperFront, _burnH, len);
-            if (_top != null) Tint(_top, top);
-            // The top sheet goes last, so the shadow lasts exactly as long as any paper.
-            FadePlate(top);
+            if (_top != null) Tint(_top, Unburnt(paperFront, _burnH, len));
         }
 
         static float Unburnt(float front, float top, float len)
@@ -418,7 +411,6 @@ namespace PawType
             if (_mids != null)
                 for (int i = 0; i < _mids.Length; i++) Tint(_mids[i], a);
             if (_top != null) Tint(_top, a);
-            FadePlate(a);
         }
 
         static void Tint(Image img, float a)
@@ -564,6 +556,9 @@ namespace PawType
             float front = climb * (_burnH + lead + Mathf.Max(1f, paperFadeLength));
             SetFire(t, front, true);
             FadePile(front - lead);
+            // Down to an empty stack's base while the fire is still at full strength
+            // and standing over it, so the plate never visibly snaps when it dies.
+            SizePlate(Mathf.Lerp(_burnH, EmptyStackHeight, climb));
 
             // Lives climb back as the stack goes, so the number matches the picture.
             if (_readout != null)
@@ -604,7 +599,7 @@ namespace PawType
                                         * Mathf.Max(1, layersPerLife), 0, _mids.Length);
                 bool any = bands > 0;
 
-                FitPlate(bands);
+                SizePlate(_botH + bands * _midH + _topH);
                 if (_bottom != null) _bottom.gameObject.SetActive(any);
                 for (int i = 0; i < _mids.Length; i++)
                     if (_mids[i] != null) _mids[i].gameObject.SetActive(i < bands);
