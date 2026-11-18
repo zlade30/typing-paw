@@ -1386,9 +1386,9 @@ MonoBehaviour:
   slowPulseMin: 0.14
   slowPulseMax: 0.55
   collectDuration: 0.6
-  streamDrops: 36
   streamTravel: 0.45
-  streamDropSize: 30
+  streamWidth: 34
+  streamTipWidth: 14
   streamArc: 60
   keyGlow: 0.55
   blueOrbColor: {r: 0.45, g: 0.72, b: 1, a: 1}
