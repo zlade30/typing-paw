@@ -45,6 +45,8 @@ namespace PawType
         [SerializeField] TypedBuffer buffer;
         [SerializeField] WordSpawner spawner;
         [SerializeField] MistakeMeter meter;
+        [Tooltip("The green bar opposite the lives meter: points still needed this level.")]
+        [SerializeField] GoalMeter goalMeter;
         [Tooltip("Mascot that mirrors on every keypress. Optional.")]
         [SerializeField] AnimalFlipper animal;
 
@@ -221,6 +223,8 @@ namespace PawType
             if (buffer != null) buffer.Build();
             if (spawner != null) spawner.Build();
             if (meter != null) meter.Build();
+            // After the meter: it stands as tall as the meter does.
+            if (goalMeter != null) goalMeter.Build();
             if (slash != null) slash.Build();
             // Keys exist only after keyboard.Build(), so the orb targets are resolved here.
             if (spawner != null && keyboard != null)
@@ -622,6 +626,7 @@ namespace PawType
             if (_scoreLabel != null) _scoreLabel.text = "SCORE\n" + _score.ToString("N0");
             if (_levelLabel != null)
                 _levelLabel.text = "LEVEL " + _level + "\n" + _levelScore + "/" + _goal;
+            if (goalMeter != null) goalMeter.SetProgress(_levelScore, _goal);
         }
 
         void BuildHud()

@@ -123,6 +123,19 @@ namespace PawType
         public bool IsFull { get { return _value >= 1f - 1e-4f; } }
         public bool IsBurningAway { get { return _burningAway; } }
 
+        /// <summary>
+        /// How far above its floor the meter reaches -- the top of the LIMIT sign, or of
+        /// a full pile without one. Zero until Build. GoalMeter stands this tall too.
+        /// </summary>
+        public float StandHeight
+        {
+            get
+            {
+                return limitSprite != null ? _pileH + _signH * signUnderside + signLift
+                                           : _pileH;
+            }
+        }
+
         public void Build()
         {
             var rt = (RectTransform)transform;
@@ -247,9 +260,7 @@ namespace PawType
         /// </summary>
         void BuildBackdrop(RectTransform track)
         {
-            float top = limitSprite != null
-                ? _pileH + _signH * signUnderside + signLift
-                : _pileH;
+            float top = StandHeight;
 
             var img = UiFactory.Panel(track, "Backdrop", backdropColor);
             var rt = (RectTransform)img.transform;
