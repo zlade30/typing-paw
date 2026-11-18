@@ -84,13 +84,13 @@ namespace PawType
         [SerializeField] float paperFadeLength = 70f;
 
         [Header("Backdrop")]
-        [Tooltip("A dark plate behind the pile and the LIMIT sign, so both read against " +
-                 "whatever the background happens to be.")]
+        [Tooltip("A dark plate behind the paper, so the pile reads against whatever the " +
+                 "background happens to be. It grows and shrinks with the stack and is " +
+                 "not there at all with no paper; the LIMIT sign stands clear of it.")]
         [SerializeField] bool backdrop = true;
-        [Tooltip("Low alpha: it is there to sit the pile and the sign on, not to box " +
-                 "them in.")]
+        [Tooltip("Low alpha: it is there to sit the pile on, not to box it in.")]
         [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.58f);
-        [Tooltip("Margin around the pile and sign, x then y.")]
+        [Tooltip("Margin around the paper, x then y.")]
         [SerializeField] Vector2 backdropPadding = new Vector2(16f, 10f);
 
         [Header("Look")]
@@ -109,6 +109,7 @@ namespace PawType
         float _signW, _signH, _pileW, _pileH;
         float _topH, _midH, _botH;
         Image _top, _bottom;
+        Image _plate;
         Image[] _mids;
         Image _fire;
         Material _fireMat;
@@ -254,26 +255,42 @@ namespace PawType
         }
 
         /// <summary>
-        /// A dark plate behind the pile and the sign. Both are bottom-anchored to the
-        /// track, so one rect from the floor to the top of the sign covers them.
-        ///
-        /// Not the old track Image switched back on: that was a slot the width of the
-        /// column with the pile sitting inside it, which boxed the stack in. This is
-        /// wider than both and sits behind them.
+        /// A dark plate behind the paper. Its width is fixed here; Apply sizes its
+        /// height to the stack, so it is a shadow of the paper rather than a slot the
+        /// paper sits in -- that slot was the old track Image, and it boxed the stack in.
         /// </summary>
         void BuildBackdrop(RectTransform track)
         {
-            float top = StandHeight;
-
-            var img = UiFactory.Panel(track, "Backdrop", backdropColor);
-            var rt = (RectTransform)img.transform;
+            _plate = UiFactory.Panel(track, "Backdrop", backdropColor);
+            var rt = (RectTransform)_plate.transform;
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(Mathf.Max(_pileW, _signW) + backdropPadding.x * 2f,
-                                       top + backdropPadding.y * 2f);
+            rt.sizeDelta = new Vector2(_pileW + backdropPadding.x * 2f, 0f);
             rt.anchoredPosition = new Vector2(0f, -backdropPadding.y);
             rt.SetAsFirstSibling();
+            _plate.gameObject.SetActive(false);
+        }
+
+        /// <summary>Fits the plate to a stack of <paramref name="bands"/> middle bands.</summary>
+        void FitPlate(int bands)
+        {
+            if (_plate == null) return;
+            bool any = bands > 0;
+            if (_plate.gameObject.activeSelf != any) _plate.gameObject.SetActive(any);
+            if (!any) return;
+            var rt = (RectTransform)_plate.transform;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x,
+                                       _botH + bands * _midH + _topH + backdropPadding.y * 2f);
+        }
+
+        /// <summary>The plate at <paramref name="a"/> of its own colour's alpha.</summary>
+        void FadePlate(float a)
+        {
+            if (_plate == null) return;
+            var c = backdropColor;
+            c.a *= a;
+            _plate.color = c;
         }
 
         /// <summary>
@@ -384,7 +401,10 @@ namespace PawType
                 for (int i = 0; i < _mids.Length; i++)
                     Tint(_mids[i], Unburnt(paperFront, _botH + (i + 1) * _midH, len));
             // The top sheet rides on the stack, so its top edge is the stack's.
-            if (_top != null) Tint(_top, Unburnt(paperFront, _burnH, len));
+            float top = Unburnt(paperFront, _burnH, len);
+            if (_top != null) Tint(_top, top);
+            // The top sheet goes last, so the shadow lasts exactly as long as any paper.
+            FadePlate(top);
         }
 
         static float Unburnt(float front, float top, float len)
@@ -398,6 +418,7 @@ namespace PawType
             if (_mids != null)
                 for (int i = 0; i < _mids.Length; i++) Tint(_mids[i], a);
             if (_top != null) Tint(_top, a);
+            FadePlate(a);
         }
 
         static void Tint(Image img, float a)
@@ -583,6 +604,7 @@ namespace PawType
                                         * Mathf.Max(1, layersPerLife), 0, _mids.Length);
                 bool any = bands > 0;
 
+                FitPlate(bands);
                 if (_bottom != null) _bottom.gameObject.SetActive(any);
                 for (int i = 0; i < _mids.Length; i++)
                     if (_mids[i] != null) _mids[i].gameObject.SetActive(i < bands);
