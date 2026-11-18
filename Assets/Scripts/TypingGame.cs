@@ -111,7 +111,7 @@ namespace PawType
         [Tooltip("Seconds a streak survives without a clear. Each clear refills it; it " +
                  "only runs down while there is a word on screen to type. 0 turns the " +
                  "time limit off.")]
-        [SerializeField] float comboWindow = 1.5f;
+        [SerializeField] float comboWindow = 3f;
         [Tooltip("A wrong key always breaks the combo. This decides whether it also throws " +
                  "away the letters already typed.")]
         [SerializeField] WrongKeyBehaviour wrongKey = WrongKeyBehaviour.ResetWord;
