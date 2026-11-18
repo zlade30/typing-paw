@@ -7,9 +7,10 @@ namespace PawType
     /// <summary>
     /// What a combo looks like. Every cleared word throws its points up from where it
     /// was; a COMBO tile joins the HUD row once a streak gets going, punches on every
-    /// clear and heats from cream to red as the multiplier climbs; each step up the
-    /// multiplier flashes a ring and says so; a bonus life pops over the lives meter;
-    /// and a broken streak shakes the tile, greys it and drops it away.
+    /// clear and steps through yellow, green, magenta and purple as the multiplier
+    /// climbs; each step up the multiplier flashes a ring and says so; a bonus life
+    /// pops over the lives meter; and a broken streak shakes the tile, turns it red
+    /// and drops it away.
     ///
     /// Display only, and all of it generated: TypingGame owns the combo and calls in.
     /// Lives on a full-screen layer drawn over the words, the meters and the HUD, but
@@ -25,14 +26,22 @@ namespace PawType
         [Tooltip("The streak at which the tile appears. One word is not a combo.")]
         [SerializeField] int showFrom = 2;
         [SerializeField] float lipHeight = 8f;
-        [Tooltip("Tile colour at no bonus, at half the maximum multiplier, and at the " +
-                 "maximum.")]
-        [SerializeField] Color coolColor = new Color(0.98f, 0.94f, 0.86f, 1f);
-        [SerializeField] Color warmColor = new Color(1.00f, 0.74f, 0.33f, 1f);
-        [SerializeField] Color hotColor = new Color(0.96f, 0.40f, 0.32f, 1f);
+        [Tooltip("The tile and the points step through these as the multiplier climbs, " +
+                 "an equal share of the way to the maximum each; the last is the maximum. " +
+                 "Steps, not a blend: halfway between two of these is mud.")]
+        [SerializeField] Color[] heatColors =
+        {
+            new Color(1.00f, 0.84f, 0.24f, 1f),   // yellow
+            new Color(0.42f, 0.80f, 0.36f, 1f),   // green
+            new Color(0.93f, 0.34f, 0.74f, 1f),   // magenta
+            new Color(0.58f, 0.37f, 0.88f, 1f),   // purple
+        };
+        [Tooltip("From this step on the tile's text is white rather than dark.")]
+        [SerializeField] int lightTextFrom = 2;
         [SerializeField] Color darkTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
         [SerializeField] Color captionColor = new Color(0.45f, 0.33f, 0.44f, 1f);
-        [SerializeField] Color brokenColor = new Color(0.62f, 0.60f, 0.62f, 1f);
+        [Tooltip("The colour the tile turns as a streak breaks.")]
+        [SerializeField] Color brokenColor = new Color(0.90f, 0.22f, 0.24f, 1f);
         [SerializeField] float captionSize = 18f;
         [SerializeField] float valueSize = 40f;
         [Tooltip("How much bigger the tile jumps on a clear, and on a step up.")]
@@ -127,8 +136,8 @@ namespace PawType
             _halo = Behind("Halo", Halo(), 1f);
             _flash = Behind("Flash", UiFactory.Orb(), 1f);
 
-            _lip = UiFactory.Panel(_tile, "Lip", coolColor);
-            var face = UiFactory.Panel(_tile, "Face", coolColor);
+            _lip = UiFactory.Panel(_tile, "Lip", Color.white);
+            var face = UiFactory.Panel(_tile, "Face", Color.white);
             _face = face;
             ((RectTransform)face.transform).offsetMin = new Vector2(0f, lipHeight);
             UiFactory.AddBorder(_tile);
@@ -168,7 +177,7 @@ namespace PawType
             _heat = Mathf.Clamp01(heat);
 
             float size = Mathf.Min(popMaxSize, popSize + popSizePerCombo * Mathf.Max(0, combo - 1));
-            Spawn(ToLocal(worldPos), "+" + points.ToString("N0"), HeatColor(_heat, true),
+            Spawn(ToLocal(worldPos), "+" + points.ToString("N0"), HeatColor(_heat),
                   size, popRise, popDuration);
 
             if (combo < showFrom) return;
@@ -189,7 +198,7 @@ namespace PawType
             {
                 _flashAge = 0f;
                 Spawn(TileCentreLocal() + new Vector2(0f, -tileSize.y * 0.5f - 34f),
-                      "x" + multiplier.ToString("0.##") + " SCORE!", HeatColor(_heat, true),
+                      "x" + multiplier.ToString("0.##") + " SCORE!", HeatColor(_heat),
                       popSize, 40f, popDuration * 1.3f);
             }
         }
@@ -276,7 +285,7 @@ namespace PawType
             // At the top multiplier the tile glows and keeps glowing.
             float glow = _heat >= 0.999f && _breakAge < 0f
                 ? 0.26f + 0.14f * Mathf.Sin(_time * 6f) : 0f;
-            var gc = hotColor;
+            var gc = HeatColor(1f);
             gc.a = glow;
             _glow.color = gc;
         }
@@ -291,21 +300,28 @@ namespace PawType
 
         void Recolour(float heat, float broken = 0f)
         {
-            var face = Color.Lerp(HeatColor(heat, false), brokenColor, broken);
+            var face = Color.Lerp(HeatColor(heat), brokenColor, broken);
             _face.color = face;
-            _lip.color = new Color(face.r * 0.84f, face.g * 0.80f, face.b * 0.76f, 1f);
-            // Dark text on the cream end, white once the tile has gone orange.
-            float light = Mathf.Clamp01((heat - 0.35f) / 0.3f) * (1f - broken);
+            _lip.color = new Color(face.r * 0.80f, face.g * 0.78f, face.b * 0.80f, 1f);
+            // Dark text on yellow and green, white on magenta, purple and red.
+            float light = Step(heat) >= lightTextFrom ? 1f : broken;
             _value.color = Color.Lerp(darkTextColor, Color.white, light);
             _caption.color = Color.Lerp(captionColor, Color.white, light);
         }
 
-        Color HeatColor(float heat, bool forText)
+        int Step(float heat)
         {
-            // Points start white rather than cream: cream on cream paper disappears.
-            var cool = forText ? Color.white : coolColor;
-            return heat < 0.5f ? Color.Lerp(cool, warmColor, heat * 2f)
-                               : Color.Lerp(warmColor, hotColor, (heat - 0.5f) * 2f);
+            int n = heatColors != null ? heatColors.Length : 0;
+            if (n == 0) return 0;
+            // The maximum is the last colour alone; everything below shares the rest.
+            if (heat >= 0.999f) return n - 1;
+            return Mathf.Clamp(Mathf.FloorToInt(heat * (n - 1)), 0, n - 2);
+        }
+
+        Color HeatColor(float heat)
+        {
+            if (heatColors == null || heatColors.Length == 0) return Color.white;
+            return heatColors[Step(heat)];
         }
 
         void Spawn(Vector2 at, string text, Color color, float size, float rise, float life)

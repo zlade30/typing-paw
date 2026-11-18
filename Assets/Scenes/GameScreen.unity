@@ -1670,12 +1670,15 @@ MonoBehaviour:
   tileSize: {x: 140, y: 80}
   showFrom: 2
   lipHeight: 8
-  coolColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
-  warmColor: {r: 1, g: 0.74, b: 0.33, a: 1}
-  hotColor: {r: 0.96, g: 0.4, b: 0.32, a: 1}
+  heatColors:
+  - {r: 1, g: 0.84, b: 0.24, a: 1}
+  - {r: 0.42, g: 0.8, b: 0.36, a: 1}
+  - {r: 0.93, g: 0.34, b: 0.74, a: 1}
+  - {r: 0.58, g: 0.37, b: 0.88, a: 1}
+  lightTextFrom: 2
   darkTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
   captionColor: {r: 0.45, g: 0.33, b: 0.44, a: 1}
-  brokenColor: {r: 0.62, g: 0.6, b: 0.62, a: 1}
+  brokenColor: {r: 0.9, g: 0.22, b: 0.24, a: 1}
   captionSize: 18
   valueSize: 40
   punch: 0.22
