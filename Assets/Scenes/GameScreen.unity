@@ -1172,6 +1172,7 @@ MonoBehaviour:
   mascotPanicAt: 0.6
   livesPerLevel: 10
   comboLifeEvery: 15
+  comboWindow: 5
   wrongKey: 0
   startDelay: 1
   autoClearOnDeadBuffer: 1
@@ -1683,6 +1684,11 @@ MonoBehaviour:
   valueSize: 40
   punch: 0.22
   milestonePunch: 0.45
+  timerGap: 6
+  timerHeight: 10
+  timerInset: 8
+  timerBackColor: {r: 0.12, g: 0.1, b: 0.16, a: 0.55}
+  timerWarnBelow: 0.3
   popRise: 90
   popDuration: 0.9
   popSize: 34

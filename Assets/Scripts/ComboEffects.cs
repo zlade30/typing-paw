@@ -8,7 +8,7 @@ namespace PawType
     /// What a combo looks like. Every cleared word throws its points up from where it
     /// was; a COMBO tile joins the HUD row once a streak gets going, punches on every
     /// clear and steps through yellow, green, magenta and purple as the multiplier
-    /// climbs; each step up the multiplier flashes a ring and says so; a bonus life
+    /// climbs, with a bar under it draining towards the streak running out; each step up the multiplier flashes a ring and says so; a bonus life
     /// pops over the lives meter; and a broken streak shakes the tile, turns it red
     /// and drops it away.
     ///
@@ -48,6 +48,16 @@ namespace PawType
         [SerializeField] float punch = 0.22f;
         [SerializeField] float milestonePunch = 0.45f;
 
+        [Header("Timer bar")]
+        [Tooltip("Under the tile: how far below it, how tall, and how far in from its " +
+                 "sides.")]
+        [SerializeField] float timerGap = 6f;
+        [SerializeField] float timerHeight = 10f;
+        [SerializeField] float timerInset = 8f;
+        [SerializeField] Color timerBackColor = new Color(0.12f, 0.10f, 0.16f, 0.55f);
+        [Tooltip("Below this share of the time left the bar flashes red.")]
+        [SerializeField, Range(0f, 1f)] float timerWarnBelow = 0.3f;
+
         [Header("Points")]
         [SerializeField] float popRise = 90f;
         [SerializeField] float popDuration = 0.9f;
@@ -83,6 +93,9 @@ namespace PawType
         CanvasGroup _tileGroup;
         Image _lip, _face, _glow, _halo, _flash;
         TMP_Text _caption, _value;
+        RectTransform _timerFill;
+        Image _timerFillImg;
+        float _timer, _timerShown;
         readonly Pop[] _pops = new Pop[PoolSize];
         int _next;
 
@@ -153,6 +166,32 @@ namespace PawType
 
             _value = UiFactory.Label(faceRt, "Value", "", valueSize, darkTextColor);
             ((RectTransform)_value.transform).anchorMax = new Vector2(1f, 0.68f);
+
+            // The streak's clock, under the tile and part of it, so it punches, shakes
+            // and fades with it.
+            var back = UiFactory.Panel(_tile, "Timer", timerBackColor);
+            back.pixelsPerUnitMultiplier = 40f / Mathf.Max(2f, timerHeight);
+            var backRt = (RectTransform)back.transform;
+            backRt.anchorMin = new Vector2(0f, 0f);
+            backRt.anchorMax = new Vector2(1f, 0f);
+            backRt.pivot = new Vector2(0.5f, 1f);
+            backRt.offsetMin = new Vector2(timerInset, -timerGap - timerHeight);
+            backRt.offsetMax = new Vector2(-timerInset, -timerGap);
+
+            _timerFillImg = UiFactory.Panel(backRt, "Fill", Color.white);
+            _timerFillImg.pixelsPerUnitMultiplier = 40f / Mathf.Max(2f, timerHeight - 4f);
+            _timerFill = (RectTransform)_timerFillImg.transform;
+            _timerFill.offsetMin = new Vector2(2f, 2f);
+            _timerFill.offsetMax = new Vector2(-2f, -2f);
+        }
+
+        /// <summary>
+        /// How much of the streak's time is left, 0 to 1. Pushed every frame; the bar
+        /// drains with it and refills quickly rather than snapping when a word clears.
+        /// </summary>
+        public void SetTimer(float fraction)
+        {
+            _timer = Mathf.Clamp01(fraction);
         }
 
         Image Behind(string name, Sprite sprite, float scale)
@@ -189,6 +228,7 @@ namespace PawType
             {
                 _shown = true;
                 _appearAge = 0f;
+                _timerShown = 0f;
                 _tile.gameObject.SetActive(true);
             }
             _value.text = combo.ToString();
@@ -199,7 +239,9 @@ namespace PawType
             if (stepUp)
             {
                 _flashAge = 0f;
-                Spawn(TileCentreLocal() + new Vector2(0f, -tileSize.y * 0.5f - 34f),
+                // Below the timer bar, not over it.
+                Spawn(TileCentreLocal() + new Vector2(0f, -tileSize.y * 0.5f - timerGap
+                                                          - timerHeight - 30f),
                       "x" + multiplier.ToString("0.##") + " SCORE!", HeatColor(_heat),
                       popSize, 40f, popDuration * 1.3f);
             }
@@ -237,7 +279,7 @@ namespace PawType
             _time += dt;
 
             for (int i = 0; i < _pops.Length; i++) StepPop(_pops[i], dt);
-            if (_shown) StepTile(dt);
+            if (_shown) { StepTile(dt); StepTimer(dt); }
         }
 
         void StepTile(float dt)
@@ -292,6 +334,24 @@ namespace PawType
             var gc = HeatColor(1f);
             gc.a = glow;
             _glow.color = gc;
+        }
+
+        void StepTimer(float dt)
+        {
+            // Frozen at whatever it showed while the tile breaks: it ran out, or a key
+            // broke it, and either way the bar should say where it stopped.
+            if (_breakAge >= 0f) return;
+            _timerShown = _timer > _timerShown
+                ? Mathf.MoveTowards(_timerShown, _timer, dt * 5f)
+                : _timer;
+            _timerFill.anchorMax = new Vector2(_timerShown, 1f);
+            // A sliver narrower than its rounded ends would draw as a blob; hide it.
+            _timerFillImg.enabled = _timerShown * (_tile.rect.width - timerInset * 2f) > 6f;
+
+            var c = HeatColor(_heat);
+            if (_timerShown < timerWarnBelow)
+                c = Color.Lerp(c, brokenColor, 0.5f + 0.5f * Mathf.Sin(_time * 18f));
+            _timerFillImg.color = c;
         }
 
         void SetBurst(Image img, Color c, bool on, float scale, float a)

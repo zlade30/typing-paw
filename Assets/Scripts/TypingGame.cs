@@ -108,6 +108,10 @@ namespace PawType
         [Tooltip("Consecutive clears without a miss or a wrong key per bonus life. Capped " +
                  "at the level's starting lives.")]
         [SerializeField] int comboLifeEvery = 15;
+        [Tooltip("Seconds a streak survives without a clear. Each clear refills it; it " +
+                 "only runs down while there is a word on screen to type. 0 turns the " +
+                 "time limit off.")]
+        [SerializeField] float comboWindow = 5f;
         [Tooltip("A wrong key always breaks the combo. This decides whether it also throws " +
                  "away the letters already typed.")]
         [SerializeField] WrongKeyBehaviour wrongKey = WrongKeyBehaviour.ResetWord;
@@ -185,6 +189,7 @@ namespace PawType
         int _levelScore;
         int _goal;
         int _combo;
+        float _comboTimer;
         int _cleared, _dropped, _keystrokes, _wrongKeys;
         int _lives;
         bool _wasBurning;
@@ -279,6 +284,8 @@ namespace PawType
                 _startCountdown -= Time.deltaTime;
                 if (_startCountdown <= 0f && spawner != null) spawner.Running = true;
             }
+
+            TickCombo();
 
         }
 
@@ -415,6 +422,7 @@ namespace PawType
 
             float before = ComboMultiplier();
             _combo++;
+            _comboTimer = comboWindow;
             float multiplier = ComboMultiplier();
             // Every 15th in a row buys a life back, never above the level's starting ten.
             bool life = comboLifeEvery > 0 && _combo % comboLifeEvery == 0 && GainLife();
@@ -457,6 +465,22 @@ namespace PawType
             _lives++;
             PushLives();
             return true;
+        }
+
+        /// <summary>
+        /// Runs the streak's clock down and breaks it at zero. Paused while nothing can be
+        /// typed -- between spawns, say -- since a streak cannot be kept up then.
+        /// </summary>
+        void TickCombo()
+        {
+            bool timed = comboWindow > 0f;
+            if (_combo > 0 && timed && (spawner == null || spawner.AnyTypeable))
+            {
+                _comboTimer -= Time.deltaTime;
+                if (_comboTimer <= 0f) BreakCombo();
+            }
+            if (comboFx != null)
+                comboFx.SetTimer(_combo <= 0 ? 0f : timed ? _comboTimer / comboWindow : 1f);
         }
 
         void BreakCombo()

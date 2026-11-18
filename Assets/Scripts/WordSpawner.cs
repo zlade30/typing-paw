@@ -229,6 +229,20 @@ namespace PawType
         /// <summary>True while the Ice power-up is holding the words in place.</summary>
         public bool Frozen { get { return _freezeTimer > 0f; } }
 
+        /// <summary>
+        /// Whether anything on the board can be typed right now -- a word that is falling
+        /// rather than already cleared and flying off.
+        /// </summary>
+        public bool AnyTypeable
+        {
+            get
+            {
+                for (int i = 0; i < _active.Count; i++)
+                    if (!_active[i].Collecting) return true;
+                return false;
+            }
+        }
+
         readonly List<string> _pool = new List<string>();   // the tiers this level draws from
         CaseStyle _caseStyle = CaseStyle.Lower;
         float _caseChance;
