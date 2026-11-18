@@ -58,7 +58,9 @@ namespace PawType
         [SerializeField] Color lifeColor = new Color(1.00f, 0.42f, 0.48f, 1f);
 
         [Header("Step up")]
-        [SerializeField] Color flashColor = new Color(1.00f, 0.86f, 0.42f, 1f);
+        [Tooltip("The ring is the combo's own colour. The flash inside it is that colour " +
+                 "taken this far towards white, so it still reads as light.")]
+        [SerializeField, Range(0f, 1f)] float flashWhiten = 0.35f;
         [SerializeField] float flashDuration = 0.5f;
 
         [Header("Break")]
@@ -279,8 +281,10 @@ namespace PawType
             // The step-up burst: a ring racing out and a flash, both gone in half a second.
             float f = Mathf.Clamp01(_flashAge / Mathf.Max(0.05f, flashDuration));
             bool flashing = f < 1f && _breakAge < 0f;
-            SetBurst(_halo, flashing, 0.7f + 1.5f * Ease(f), (1f - f) * 0.9f);
-            SetBurst(_flash, flashing, 0.8f + 0.9f * Ease(f), (1f - f) * (1f - f) * 0.8f);
+            var ring = HeatColor(_heat);
+            SetBurst(_halo, ring, flashing, 0.7f + 1.5f * Ease(f), (1f - f) * 0.9f);
+            SetBurst(_flash, Color.Lerp(ring, Color.white, flashWhiten), flashing,
+                     0.8f + 0.9f * Ease(f), (1f - f) * (1f - f) * 0.8f);
 
             // At the top multiplier the tile glows and keeps glowing.
             float glow = _heat >= 0.999f && _breakAge < 0f
@@ -290,9 +294,8 @@ namespace PawType
             _glow.color = gc;
         }
 
-        void SetBurst(Image img, bool on, float scale, float a)
+        void SetBurst(Image img, Color c, bool on, float scale, float a)
         {
-            var c = flashColor;
             c.a = on ? a : 0f;
             img.color = c;
             img.rectTransform.localScale = new Vector3(scale, scale, 1f);
