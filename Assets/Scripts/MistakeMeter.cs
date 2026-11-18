@@ -85,9 +85,9 @@ namespace PawType
 
         [Header("Backdrop")]
         [Tooltip("A dark plate behind the paper, so the pile reads against whatever the " +
-                 "background happens to be. It grows and shrinks with the stack, and with " +
-                 "no paper it stays as a base the pile will stand on. The LIMIT sign " +
-                 "stands clear of it.")]
+                 "background happens to be. As wide as the paper, and from the floor up " +
+                 "to the LIMIT sign whatever the stack is, so it shows how far the pile " +
+                 "has left to go.")]
         [SerializeField] bool backdrop = true;
         [Tooltip("Low alpha: it is there to sit the pile on, not to box it in.")]
         [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.58f);
@@ -110,7 +110,6 @@ namespace PawType
         float _signW, _signH, _pileW, _pileH;
         float _topH, _midH, _botH;
         Image _top, _bottom;
-        Image _plate;
         Image[] _mids;
         Image _fire;
         Material _fireMat;
@@ -256,37 +255,22 @@ namespace PawType
         }
 
         /// <summary>
-        /// A dark plate behind the paper. Its width is fixed here; Apply sizes its
-        /// height to the stack, so it is a shadow of the paper rather than a slot the
-        /// paper sits in -- that slot was the old track Image, and it boxed the stack in.
+        /// A dark plate behind the paper, from the floor up to where a full pile meets
+        /// the LIMIT sign. It ends behind the sign's board, so the sign caps it the same
+        /// way it caps a full pile. Only as wide as the paper: the sign itself stands
+        /// clear of it.
         /// </summary>
         void BuildBackdrop(RectTransform track)
         {
-            _plate = UiFactory.Panel(track, "Backdrop", backdropColor);
-            var rt = (RectTransform)_plate.transform;
+            var img = UiFactory.Panel(track, "Backdrop", backdropColor);
+            var rt = (RectTransform)img.transform;
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(_pileW + backdropPadding.x * 2f, 0f);
+            rt.sizeDelta = new Vector2(_pileW + backdropPadding.x * 2f,
+                                       _pileH + backdropPadding.y * 2f);
             rt.anchoredPosition = new Vector2(0f, -backdropPadding.y);
             rt.SetAsFirstSibling();
-            SizePlate(EmptyStackHeight);
-        }
-
-        /// <summary>
-        /// The base and the top sheet with nothing between them: the smallest stack
-        /// there is. The plate never goes below it, so with no paper yet it is still
-        /// there, marking where the pile will stand.
-        /// </summary>
-        float EmptyStackHeight { get { return _botH + _topH; } }
-
-        /// <summary>Fits the plate behind paper <paramref name="paperH"/> tall.</summary>
-        void SizePlate(float paperH)
-        {
-            if (_plate == null) return;
-            var rt = (RectTransform)_plate.transform;
-            rt.sizeDelta = new Vector2(rt.sizeDelta.x,
-                Mathf.Max(paperH, EmptyStackHeight) + backdropPadding.y * 2f);
         }
 
         /// <summary>
@@ -556,9 +540,6 @@ namespace PawType
             float front = climb * (_burnH + lead + Mathf.Max(1f, paperFadeLength));
             SetFire(t, front, true);
             FadePile(front - lead);
-            // Down to an empty stack's base while the fire is still at full strength
-            // and standing over it, so the plate never visibly snaps when it dies.
-            SizePlate(Mathf.Lerp(_burnH, EmptyStackHeight, climb));
 
             // Lives climb back as the stack goes, so the number matches the picture.
             if (_readout != null)
@@ -599,7 +580,6 @@ namespace PawType
                                         * Mathf.Max(1, layersPerLife), 0, _mids.Length);
                 bool any = bands > 0;
 
-                SizePlate(_botH + bands * _midH + _topH);
                 if (_bottom != null) _bottom.gameObject.SetActive(any);
                 for (int i = 0; i < _mids.Length; i++)
                     if (_mids[i] != null) _mids[i].gameObject.SetActive(i < bands);
