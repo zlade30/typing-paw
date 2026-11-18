@@ -6,11 +6,10 @@ namespace PawType
 {
     /// <summary>
     /// What a combo looks like. Every cleared word throws its points up from where it
-    /// was; a COMBO tile joins the HUD row once a streak gets going, punches on every
-    /// clear and steps through yellow, green, magenta and purple as the multiplier
+    /// was; a COMBO tile in the HUD row counts the streak, punches on every clear and steps through yellow, green, magenta and purple as the multiplier
     /// climbs, with a bar under it draining towards the streak running out; each step up the multiplier flashes a ring and says so; a bonus life
-    /// pops over the lives meter; and a broken streak shakes the tile, turns it red
-    /// and drops it away.
+    /// pops over the lives meter; and a broken streak shakes the tile red, then lets
+    /// it settle back to its starting colour at zero.
     ///
     /// Display only, and all of it generated: TypingGame owns the combo and calls in.
     /// Lives on a full-screen layer drawn over the words, the meters and the HUD, but
@@ -23,8 +22,6 @@ namespace PawType
                  "and score tiles.")]
         [SerializeField] Vector2 tileCentre = new Vector2(426f, -64f);
         [SerializeField] Vector2 tileSize = new Vector2(140f, 80f);
-        [Tooltip("The streak at which the tile appears. One word is not a combo.")]
-        [SerializeField] int showFrom = 2;
         [SerializeField] float lipHeight = 8f;
         [Tooltip("The tile and the points step through these as the multiplier climbs, " +
                  "an equal share of the way to the maximum each; the last is the maximum. " +
@@ -74,7 +71,9 @@ namespace PawType
         [SerializeField] float flashDuration = 0.5f;
 
         [Header("Break")]
-        [SerializeField] float breakDuration = 0.65f;
+        [Tooltip("Seconds the tile shakes red for, then the same again settling back to " +
+                 "its starting colour.")]
+        [SerializeField] float breakDuration = 0.35f;
 
         const int PoolSize = 10;
 
@@ -102,10 +101,8 @@ namespace PawType
         int _combo;
         float _heat;
         float _punchAge = 99f, _punchAmp;
-        float _appearAge = 99f;
         float _flashAge = 99f;
         float _breakAge = -1f;
-        bool _shown;
         float _time;
 
         public void Build()
@@ -221,16 +218,7 @@ namespace PawType
             Spawn(ToLocal(worldPos), "+" + points.ToString("N0"), HeatColor(_heat),
                   size, popRise, popDuration);
 
-            if (combo < showFrom) return;
-
             _breakAge = -1f;
-            if (!_shown)
-            {
-                _shown = true;
-                _appearAge = 0f;
-                _timerShown = 0f;
-                _tile.gameObject.SetActive(true);
-            }
             _value.text = combo.ToString();
             _punchAge = 0f;
             _punchAmp = stepUp ? milestonePunch : punch;
@@ -253,12 +241,16 @@ namespace PawType
             Spawn(ToLocal(worldPos), "+1 LIFE", lifeColor, popSize + 4f, popRise, popDuration * 1.4f);
         }
 
-        /// <summary>The streak is over: shake the tile, grey it, drop it away.</summary>
+        /// <summary>
+        /// The streak is over: the tile shakes red with the count it reached, then
+        /// settles back to its starting colour at zero.
+        /// </summary>
         public void Broke()
         {
             _combo = 0;
-            if (!_shown || _breakAge >= 0f) return;
+            if (_tile == null || _breakAge >= 0f) return;
             _breakAge = 0f;
+            _flashAge = 99f;
         }
 
         /// <summary>Quietly back to no streak, as at the start of a level.</summary>
@@ -266,10 +258,14 @@ namespace PawType
         {
             _combo = 0;
             _heat = 0f;
-            _shown = false;
             _breakAge = -1f;
-            _flashAge = _punchAge = _appearAge = 99f;
-            if (_tile != null) _tile.gameObject.SetActive(false);
+            _flashAge = _punchAge = 99f;
+            _timer = _timerShown = 0f;
+            if (_tile == null) return;
+            _value.text = "0";
+            Recolour(0f);
+            _tile.anchoredPosition = tileCentre;
+            _tile.localScale = Vector3.one;
         }
 
         void Update()
@@ -279,46 +275,36 @@ namespace PawType
             _time += dt;
 
             for (int i = 0; i < _pops.Length; i++) StepPop(_pops[i], dt);
-            if (_shown) { StepTile(dt); StepTimer(dt); }
+            if (_tile != null) { StepTile(dt); StepTimer(dt); }
         }
 
         void StepTile(float dt)
         {
             _punchAge += dt;
-            _appearAge += dt;
             _flashAge += dt;
 
-            // Pops in with an overshoot, then jumps on every clear.
-            float appear = _appearAge < 0.22f ? Overshoot(_appearAge / 0.22f) : 1f;
+            // Jumps on every clear.
             float k = Mathf.Clamp01(_punchAge / 0.25f);
-            float s = appear * (1f + _punchAmp * (1f - k) * (1f - k));
+            float s = 1f + _punchAmp * (1f - k) * (1f - k);
             Vector2 pos = tileCentre;
-            float alpha = 1f;
 
             if (_breakAge >= 0f)
             {
                 _breakAge += dt;
-                float b = _breakAge / Mathf.Max(0.05f, breakDuration);
-                // Shakes for the first half, then sinks and fades.
-                float shake = Mathf.Clamp01(1f - b * 2f);
-                pos.x += Mathf.Sin(_breakAge * 70f) * 9f * shake;
-                Recolour(_heat, Mathf.Clamp01(b * 3f));
-                float drop = Mathf.Clamp01((b - 0.45f) / 0.55f);
-                pos.y -= drop * drop * 30f;
-                s *= 1f - 0.25f * drop;
-                alpha = 1f - drop;
-                if (b >= 1f)
-                {
-                    _shown = false;
-                    _breakAge = -1f;
-                    _tile.gameObject.SetActive(false);
-                    return;
-                }
+                float shakeFor = Mathf.Max(0.05f, breakDuration);
+                // Red at once, shaking with the count it reached; then the shake dies,
+                // the count drops to zero, and the red eases back to the starting colour.
+                float b = _breakAge / shakeFor;
+                float shake = Mathf.Clamp01(1f - b);
+                pos.x += Mathf.Sin(_breakAge * 70f) * 10f * shake;
+                if (b >= 1f) _value.text = "0";
+                _heat = 0f;
+                Recolour(0f, b < 1f ? 1f : Mathf.Clamp01(2f - b));
+                if (b >= 2f) _breakAge = -1f;
             }
 
             _tile.anchoredPosition = pos;
             _tile.localScale = new Vector3(s, s, 1f);
-            _tileGroup.alpha = alpha;
 
             // The step-up burst: a ring racing out and a flash, both gone in half a second.
             float f = Mathf.Clamp01(_flashAge / Mathf.Max(0.05f, flashDuration));
@@ -442,14 +428,6 @@ namespace PawType
         {
             t = Mathf.Clamp01(t);
             return 1f - (1f - t) * (1f - t) * (1f - t);
-        }
-
-        static float Overshoot(float t)
-        {
-            t = Mathf.Clamp01(t);
-            const float c = 1.9f;
-            float u = t - 1f;
-            return 1f + (c + 1f) * u * u * u + c * u * u;
         }
 
         static Sprite _haloSprite;
