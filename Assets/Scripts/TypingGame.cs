@@ -47,6 +47,8 @@ namespace PawType
         [SerializeField] MistakeMeter meter;
         [Tooltip("The green bar opposite the lives meter: points still needed this level.")]
         [SerializeField] GoalMeter goalMeter;
+        [Tooltip("Points pops, the COMBO tile and its bursts. Optional.")]
+        [SerializeField] ComboEffects comboFx;
         [Tooltip("Mascot that mirrors on every keypress. Optional.")]
         [SerializeField] AnimalFlipper animal;
 
@@ -234,6 +236,7 @@ namespace PawType
             if (meter != null) meter.Build();
             // After the meter: it stands as tall as the meter does.
             if (goalMeter != null) goalMeter.Build();
+            if (comboFx != null) comboFx.Build();
             if (slash != null) slash.Build();
             // Keys exist only after keyboard.Build(), so the orb targets are resolved here.
             if (spawner != null && keyboard != null)
@@ -377,7 +380,7 @@ namespace PawType
                 if (dead)
                 {
                     _wrongKeys++;
-                    _combo = 0;         // the spec breaks the combo on incorrect input
+                    BreakCombo();       // the spec breaks the combo on incorrect input
                     if (wrongKey == WrongKeyBehaviour.ResetWord || autoClearOnDeadBuffer)
                         buffer.Clear();
                 }
@@ -405,19 +408,35 @@ namespace PawType
             // Never happens under the default policy, where any word may be cleared.
             if (!info.WasPriority)
             {
-                _combo = 0;
+                BreakCombo();
                 LoseLife();
                 return;
             }
 
+            float before = ComboMultiplier();
             _combo++;
+            float multiplier = ComboMultiplier();
             // Every 15th in a row buys a life back, never above the level's starting ten.
-            if (comboLifeEvery > 0 && _combo % comboLifeEvery == 0) GainLife();
+            bool life = comboLifeEvery > 0 && _combo % comboLifeEvery == 0 && GainLife();
 
             // Typed early and typed accurately both pay: height rewards reacting to a word
             // near the top, the combo rewards not dropping any.
-            float points = scorePerWord * ComboMultiplier() * (1f + heightBonus * info.Height01);
-            AddScore(Mathf.RoundToInt(points));
+            int points = Mathf.RoundToInt(
+                scorePerWord * multiplier * (1f + heightBonus * info.Height01));
+
+            // Before AddScore: reaching the goal there puts the level card up, and the
+            // points that got there should still be seen going in.
+            if (comboFx != null)
+            {
+                float heat = comboMax > 1f ? Mathf.Clamp01((multiplier - 1f) / (comboMax - 1f)) : 0f;
+                comboFx.Cleared(info.WorldPos, points, _combo, heat, multiplier > before, multiplier);
+                if (life && meter != null)
+                {
+                    var mrt = (RectTransform)meter.transform;
+                    comboFx.BonusLife(mrt.TransformPoint(mrt.rect.center));
+                }
+            }
+            AddScore(points);
 
             // The charge is NOT banked here. A coloured word turns into an orb and flies
             // to its key; WordSpawner raises OrbArrived when it lands, and the number ticks
@@ -431,11 +450,19 @@ namespace PawType
             if (_lives <= 0) GameOver();
         }
 
-        void GainLife()
+        /// <summary>True when a life was actually given back, rather than capped.</summary>
+        bool GainLife()
         {
-            if (_lives >= livesPerLevel) return;
+            if (_lives >= livesPerLevel) return false;
             _lives++;
             PushLives();
+            return true;
+        }
+
+        void BreakCombo()
+        {
+            if (_combo > 0 && comboFx != null) comboFx.Broke();
+            _combo = 0;
         }
 
         void PushLives()
@@ -508,7 +535,7 @@ namespace PawType
         {
             if (_state != State.Playing || meter == null) return;
             _dropped++;
-            _combo = 0;          // the whole point of a combo is that a drop costs it
+            BreakCombo();        // the whole point of a combo is that a drop costs it
             LoseLife();
         }
 
@@ -581,6 +608,8 @@ namespace PawType
             _goal = t.goal;
             _levelScore = 0;
             _combo = 0;
+            // A new level starts a new streak without the old one visibly breaking.
+            if (comboFx != null) comboFx.ResetCombo();
             _cleared = _dropped = _keystrokes = _wrongKeys = 0;
 
             if (spawner != null)

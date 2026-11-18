@@ -45,6 +45,8 @@ namespace PawType
         public bool WasPriority;
         /// <summary>0 just above the keyboard, 1 at the top of the play area.</summary>
         public float Height01;
+        /// <summary>Where the word was, in world space, for effects to start from.</summary>
+        public Vector3 WorldPos;
     }
 
     public class WordSpawner : MonoBehaviour
@@ -903,6 +905,7 @@ namespace PawType
             info.Variant = best.Variant;
             info.WasPriority = best.IsPriority;
             info.Height01 = HeightOf(best);
+            info.WorldPos = best.Rect.TransformPoint(best.Rect.rect.center);
 
             // A coloured word does not vanish — it glows, becomes an orb and flies to its
             // key, banking the charge when it lands. If there is no key to fly to, fall
