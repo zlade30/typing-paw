@@ -1385,10 +1385,12 @@ MonoBehaviour:
   slowPulseRate: 1.6
   slowPulseMin: 0.14
   slowPulseMax: 0.55
-  collectDuration: 0.7
-  collectGlowFraction: 0.28
-  orbSize: 64
-  orbArc: 90
+  collectDuration: 0.6
+  streamDrops: 36
+  streamTravel: 0.45
+  streamDropSize: 30
+  streamArc: 60
+  keyGlow: 0.55
   blueOrbColor: {r: 0.45, g: 0.72, b: 1, a: 1}
   redOrbColor: {r: 1, g: 0.46, b: 0.33, a: 1}
 --- !u!1 &2000001030

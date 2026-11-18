@@ -179,13 +179,22 @@ namespace PawType
         [SerializeField] float freezeSpreadSeconds = 0.55f;
 
         [Header("Collect (coloured words)")]
-        [Tooltip("Glow, collapse to an orb and fly to the key. The charge lands at the end.")]
-        [SerializeField] float collectDuration = 0.7f;
-        [Tooltip("Fraction spent glowing in place before it becomes an orb and sets off.")]
-        [SerializeField, Range(0.05f, 0.6f)] float collectGlowFraction = 0.28f;
-        [SerializeField] float orbSize = 64f;
-        [Tooltip("How far the orb bows sideways on its way, in reference units.")]
-        [SerializeField] float orbArc = 90f;
+        [Tooltip("Seconds a coloured word takes to drain away into its power-up key. The " +
+                 "charge lands with the last drop, a moment after.")]
+        [SerializeField] float collectDuration = 0.6f;
+        [Tooltip("Drops in the stream from one word.")]
+        [SerializeField] int streamDrops = 36;
+        [Tooltip("Seconds each drop takes from the word to the key.")]
+        [SerializeField] float streamTravel = 0.45f;
+        [SerializeField] float streamDropSize = 30f;
+        [Tooltip("How far the stream curves out sideways on its way to the key, in " +
+                 "reference units. Each drop strays a little from the curve, so it " +
+                 "ripples rather than running as a ruled line.")]
+        [SerializeField] float streamArc = 60f;
+        [Tooltip("How brightly the ring round the key lights up as drops land in it. The " +
+                 "last drop, which banks the charge, lights it fully.")]
+        [SerializeField, Range(0f, 1f)] float keyGlow = 0.55f;
+        [Tooltip("Colour of the stream from a blue word and from a red one.")]
         [SerializeField] Color blueOrbColor = new Color(0.45f, 0.72f, 1f, 1f);
         [SerializeField] Color redOrbColor = new Color(1f, 0.46f, 0.33f, 1f);
 
@@ -218,6 +227,31 @@ namespace PawType
             return true;
         }
         RectTransform _fireTarget, _iceTarget;
+
+        /// <summary>One drop of a coloured word draining into its key.</summary>
+        class Drop
+        {
+            public RectTransform Rt;
+            public Image Img;
+            public RectTransform Target;
+            public Vector3 From, Bend;
+            public float Age, Size;
+            public WordVariant Variant;
+            public bool Live, Banks;
+        }
+
+        readonly List<Drop> _drops = new List<Drop>();
+        RectTransform _dropLayer;
+
+        /// <summary>The light on a power-up key while drops land in it.</summary>
+        class KeyGlow
+        {
+            public Image Img;
+            public float Age = 99f, Peak;
+            public Color Color;
+        }
+
+        readonly KeyGlow _fireGlow = new KeyGlow(), _iceGlow = new KeyGlow();
 
         /// <summary>Where collected orbs fly to. Set by TypingGame once the keyboard exists.</summary>
         public void SetCollectTargets(RectTransform fire, RectTransform ice)
@@ -326,6 +360,8 @@ namespace PawType
             }
 
             for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
+
+            BuildDropLayer();
 
             // Tier 0 until a level says otherwise, so the spawner works standalone.
             if (_pool.Count == 0) RebuildPool(0, 0);
@@ -476,6 +512,7 @@ namespace PawType
             for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
             _active.Clear();
             ClearShards();
+            ClearDrops();
             _timer = 0f;
             _freezeTimer = 0f;
             _slowTimer = 0f;
@@ -487,6 +524,9 @@ namespace PawType
             // Ahead of the Running check on purpose: a slash landing on the same frame the
             // run ends should still finish falling apart rather than freezing mid-air.
             if (_liveShards.Count > 0) StepShards(Time.deltaTime);
+            // Also ahead of it: the drops are carrying a charge, and clearing the level's
+            // last word with a coloured one should still bank it.
+            StepDrops(Time.deltaTime);
 
             if (!Running || _area == null) return;
 
@@ -834,58 +874,265 @@ namespace PawType
         bool StartCollect(FallingWord w)
         {
             var target = w.Variant == WordVariant.Red ? _fireTarget : _iceTarget;
-            if (target == null) return false;
+            if (target == null || _dropLayer == null) return false;
             w.Collecting = true;
             w.CollectTime = 0f;
             ApplyLabel(w);          // drops the highlight before the fade starts
             w.CollectFrom = w.Rect.position;
-            w.CollectTo = target.position;
+            w.CollectTo = Centre(target);
             w.CollectSize = w.Rect.sizeDelta;
+            PourStream(w, target);
             return true;
         }
 
-        /// <summary>Glow in place, then morph to an orb and lob across to the key.</summary>
+        /// <summary>How far a word has drained, 0 to 1, at <paramref name="t"/> of the way.</summary>
+        static float Drained(float t)
+        {
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 1f, t));
+        }
+
+        /// <summary>
+        /// Queues the whole stream at once, each drop with its own start delay, so it runs
+        /// to the end -- and banks the charge -- whatever happens to the word meanwhile.
+        /// Each leaves from somewhere across what is left of the word when it goes.
+        /// </summary>
+        void PourStream(FallingWord w, RectTransform target)
+        {
+            int n = Mathf.Max(1, streamDrops);
+            float scale = _area.lossyScale.x;
+            float span = Mathf.Max(0.05f, collectDuration) * 0.85f;
+            Vector3 to = Centre(target);
+            Vector3 dir = to - w.CollectFrom;
+            Vector3 side = new Vector3(-dir.y, dir.x, 0f).normalized;
+            // One curve for the whole stream, bowed away from the screen's middle so it
+            // swings out and round rather than cutting across the board.
+            float bow = Mathf.Sign(Vector3.Dot(side, w.CollectFrom - _area.position));
+            if (bow == 0f) bow = 1f;
+            var color = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
+
+            for (int i = 0; i < n; i++)
+            {
+                float when = n == 1 ? 0f : span * i / (n - 1);
+                float e = Drained(when / Mathf.Max(0.05f, collectDuration));
+                float left = 1f - 0.85f * e;
+
+                var d = TakeDrop();
+                Vector3 at = w.CollectFrom + dir * (0.08f * e);
+                d.From = at + new Vector3(
+                    UnityEngine.Random.Range(-1f, 1f) * w.CollectSize.x * 0.42f * left,
+                    UnityEngine.Random.Range(-1f, 1f) * w.CollectSize.y * 0.22f * left,
+                    0f) * scale;
+                d.Bend = Vector3.Lerp(d.From, to, 0.5f)
+                         + side * ((bow + UnityEngine.Random.Range(-0.25f, 0.25f)) * streamArc * scale);
+                d.Target = target;
+                d.Age = -when;
+                d.Size = streamDropSize * UnityEngine.Random.Range(0.7f, 1.15f);
+                d.Variant = w.Variant;
+                d.Banks = i == n - 1;
+                d.Live = true;
+                d.Img.color = color;
+                d.Img.enabled = false;
+            }
+        }
+
+        /// <summary>
+        /// The word empties into its stream: a quick swell, then it shrinks away, leaning a
+        /// little towards the key, while the drops leave it.
+        /// </summary>
         void StepCollect(FallingWord w)
         {
             w.CollectTime += Time.deltaTime;
-            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.01f, collectDuration));
-            float g = Mathf.Max(0.01f, collectGlowFraction);
+            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, collectDuration));
+            float e = Drained(t);
+            float swell = 1f + 0.1f * (t < 0.24f ? Mathf.Sin(t / 0.24f * Mathf.PI) : 0f);
 
-            if (t < g)
+            w.Rect.localScale = new Vector3(swell * Mathf.Lerp(1f, 0.1f, e),
+                                            swell * Mathf.Lerp(1f, 0.35f, e), 1f);
+            w.Rect.position = w.CollectFrom + (w.CollectTo - w.CollectFrom) * (0.08f * e);
+
+            var lc = TextColorFor(w.Variant);
+            lc.a = 1f - Mathf.Clamp01(t / 0.3f);
+            w.Label.color = lc;
+            var bc = wordColor;
+            bc.a *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 1f, t));
+            w.Background.color = bc;
+
+            if (t >= 1f) Release(w);
+        }
+
+        /// <summary>
+        /// Above the keyboard, so the stream is seen arriving in its key rather than
+        /// disappearing under the keyboard's panel on the way.
+        /// </summary>
+        void BuildDropLayer()
+        {
+            var parent = keyboardPanel != null ? keyboardPanel.parent as RectTransform
+                                               : _area.parent as RectTransform;
+            if (parent == null) return;
+            _dropLayer = UiFactory.Rect(parent, "DrainLayer");
+            if (keyboardPanel != null && keyboardPanel.parent == parent)
+                _dropLayer.SetSiblingIndex(keyboardPanel.GetSiblingIndex() + 1);
+            else
+                _dropLayer.SetAsLastSibling();
+
+            // First, so the drops land on top of the light rather than under it.
+            _fireGlow.Img = GlowImage("FireGlow");
+            _fireGlow.Color = redOrbColor;
+            _iceGlow.Img = GlowImage("IceGlow");
+            _iceGlow.Color = blueOrbColor;
+        }
+
+        Image GlowImage(string name)
+        {
+            var img = UiFactory.Panel(_dropLayer, name, Color.clear, GlowRing());
+            img.type = Image.Type.Simple;
+            img.raycastTarget = false;
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            img.enabled = false;
+            return img;
+        }
+
+        static Sprite _glowRing;
+
+        /// <summary>A soft ring, bright on its line and fading either side of it.</summary>
+        static Sprite GlowRing()
+        {
+            if (_glowRing != null) return _glowRing;
+            const int size = 128;
+            const float radius = size * 0.36f, soft = size * 0.11f;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                float k = t / g;
-                float s = 1f + 0.16f * Mathf.Sin(k * Mathf.PI);
-                w.Rect.localScale = new Vector3(s, s, 1f);
-                var lc = TextColorFor(w.Variant); lc.a = 1f - k; w.Label.color = lc;
-                return;
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_GlowRing"
+            };
+            var px = new Color32[size * size];
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - c, dy = y + 0.5f - c;
+                    float d = (Mathf.Sqrt(dx * dx + dy * dy) - radius) / soft;
+                    float a = Mathf.Exp(-d * d * 2f);
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            _glowRing = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                      100f, 0, SpriteMeshType.FullRect);
+            _glowRing.name = "PawType_GlowRing";
+            return _glowRing;
+        }
+
+        /// <summary>
+        /// A key's centre in world space. The keyboard places its keys by their top-left
+        /// corner, so the transform's own position is that corner, not the key.
+        /// </summary>
+        static Vector3 Centre(RectTransform rt)
+        {
+            return rt.TransformPoint(rt.rect.center);
+        }
+
+        Drop TakeDrop()
+        {
+            for (int i = 0; i < _drops.Count; i++)
+                if (!_drops[i].Live) return _drops[i];
+
+            var img = UiFactory.Panel(_dropLayer, "Drop" + _drops.Count, Color.white, UiFactory.Orb());
+            img.type = Image.Type.Simple;
+            img.raycastTarget = false;
+            var rt = (RectTransform)img.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            var d = new Drop { Rt = rt, Img = img };
+            _drops.Add(d);
+            return d;
+        }
+
+        void StepDrops(float dt)
+        {
+            float travel = Mathf.Max(0.05f, streamTravel);
+            for (int i = 0; i < _drops.Count; i++)
+            {
+                var d = _drops[i];
+                if (!d.Live) continue;
+                d.Age += dt;
+                if (d.Age < 0f) continue;
+
+                float u = d.Age / travel;
+                if (u >= 1f || d.Target == null)
+                {
+                    d.Live = false;
+                    d.Img.enabled = false;
+                    Light(d.Target, d.Banks ? 1f : keyGlow);
+                    if (d.Banks)
+                    {
+                        var h = OrbArrived;
+                        if (h != null) h(d.Variant);
+                    }
+                    continue;
+                }
+
+                // Picks up speed all the way, as if pulled in by the key -- but not so
+                // much that the stream breaks into dots near the end.
+                float k = u * (0.35f + 0.65f * u);
+                Vector3 to = Centre(d.Target);
+                Vector3 a = Vector3.Lerp(d.From, d.Bend, k);
+                Vector3 b = Vector3.Lerp(d.Bend, to, k);
+                d.Rt.position = Vector3.Lerp(a, b, k);
+                float sz = Mathf.Lerp(d.Size, d.Size * 0.55f, k);
+                d.Rt.sizeDelta = new Vector2(sz, sz);
+                var c = d.Img.color;
+                c.a = Mathf.Clamp01(u / 0.12f);
+                d.Img.color = c;
+                d.Img.enabled = true;
             }
 
-            float u = (t - g) / (1f - g);
+            StepGlow(_fireGlow, _fireTarget, dt);
+            StepGlow(_iceGlow, _iceTarget, dt);
+        }
 
-            w.Rect.localScale = Vector3.one;
-            var fade = TextColorFor(w.Variant); fade.a = 0f;
-            w.Label.color = fade;
-            w.Background.sprite = UiFactory.Orb();
-            w.Background.color = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
+        void Light(RectTransform key, float peak)
+        {
+            var g = key == _fireTarget ? _fireGlow : key == _iceTarget ? _iceGlow : null;
+            if (g == null || g.Img == null) return;
+            // A light still fresh keeps the brighter of the two, so the last drop's flash
+            // is not cut short by an ordinary drop landing right behind it.
+            g.Peak = g.Age < 0.1f ? Mathf.Max(peak, g.Peak) : peak;
+            g.Age = 0f;
+        }
 
-            // Collapse to the orb quickly, then spend the rest of the time travelling.
-            float from = Mathf.Min(w.CollectSize.x, w.CollectSize.y);
-            float sz = Mathf.Lerp(from, orbSize, Mathf.Clamp01(u * 3f));
-            w.Rect.sizeDelta = new Vector2(sz, sz);
+        void StepGlow(KeyGlow g, RectTransform key, float dt)
+        {
+            if (g.Img == null) return;
+            if (key == null || g.Age > 0.35f) { g.Img.enabled = false; return; }
+            g.Age += dt;
+            float k = Mathf.Clamp01(g.Age / 0.35f);
+            // A ring round the key rather than a light over it, so the icon stays in
+            // view; it ripples outward as it fades, like the key taking a gulp.
+            float size = Mathf.Max(key.rect.width, key.rect.height) * (1.15f + 0.4f * k);
+            g.Img.rectTransform.position = Centre(key);
+            g.Img.rectTransform.sizeDelta = new Vector2(size, size);
+            var c = g.Color;
+            c.a = g.Peak * (1f - k) * (1f - k);
+            g.Img.color = c;
+            g.Img.enabled = true;
+        }
 
-            // Lob it: ease along the straight line, bowed upward. The arc is authored in
-            // reference units, so scale it by the canvas to stay the same on any device.
-            Vector3 p = Vector3.Lerp(w.CollectFrom, w.CollectTo, Mathf.SmoothStep(0f, 1f, u));
-            p.y += Mathf.Sin(u * Mathf.PI) * orbArc * _area.lossyScale.y;
-            w.Rect.position = p;
-
-            if (t >= 1f)
+        void ClearDrops()
+        {
+            for (int i = 0; i < _drops.Count; i++)
             {
-                var variant = w.Variant;
-                Release(w);
-                var h = OrbArrived;
-                if (h != null) h(variant);
+                _drops[i].Live = false;
+                _drops[i].Img.enabled = false;
             }
+            _fireGlow.Age = _iceGlow.Age = 99f;
+            if (_fireGlow.Img != null) _fireGlow.Img.enabled = false;
+            if (_iceGlow.Img != null) _iceGlow.Img.enabled = false;
         }
 
         Sprite SpriteFor(WordVariant v)

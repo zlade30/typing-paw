@@ -56,8 +56,8 @@ namespace PawType
         public bool IsPriority;
 
         /// <summary>
-        /// Set when a coloured word is typed correctly: it glows, collapses into an orb and
-        /// flies to its power-up key, which is where the charge is actually banked.
+        /// Set when a coloured word is typed correctly: it drains away in a stream of drops
+        /// into its power-up key, and the charge is banked when the last drop lands.
         /// WordSpawner drives it; this is only the state.
         /// </summary>
         public bool Collecting;
