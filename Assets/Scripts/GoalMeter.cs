@@ -6,8 +6,9 @@ namespace PawType
 {
     /// <summary>
     /// The level goal, on the other side of the screen from the lives pile: a green bar
-    /// that fills as the level's score climbs, under a GOAL sign that counts down the
-    /// points still needed. Full bar, zero on the sign, next level.
+    /// that fills as the level's score climbs, standing under the GOAL mushroom the way
+    /// the pile stands under the LIMIT one, with the points still needed shown above
+    /// it. Full bar, zero to go, next level.
     ///
     /// Stands at the same height as the lives meter and on the same floor, so the two
     /// read as a pair framing the play area -- what you are working towards on the left,
@@ -37,15 +38,28 @@ namespace PawType
         [SerializeField] float fillSpeed = 8f;
 
         [Header("Sign")]
-        [SerializeField] string signText = "GOAL";
-        [Tooltip("Wider than the bar, so it caps it the way the LIMIT sign caps the pile.")]
-        [SerializeField] Vector2 signSize = new Vector2(104f, 82f);
-        [Tooltip("How far the sign comes down over the top of the bar.")]
-        [SerializeField] float signOverlap = 14f;
+        [Tooltip("The GOAL mushroom. Left empty, a lettered pill stands in for it.")]
+        [SerializeField] Sprite goalSprite;
+        [Tooltip("Sign width when there is no meter to match. Otherwise it is as wide " +
+                 "as the LIMIT sign.")]
+        [SerializeField] float fallbackSignWidth = 140f;
+        [Tooltip("Where the board's underside sits in the sprite, from its top. The bar " +
+                 "runs up behind the sign's base to here, so it reads as the sign's post.")]
+        [SerializeField, Range(0.1f, 0.95f)] float signUnderside = 0.8f;
+        [Tooltip("Nudge the sign up or down once you can see it.")]
+        [SerializeField] float signLift;
+        [Tooltip("The pill used when there is no sprite, and the points counter.")]
         [SerializeField] Color signColor = new Color(0.27f, 0.58f, 0.26f, 1f);
         [SerializeField] Color signTextColor = Color.white;
-        [SerializeField] float signTitleSize = 22f;
-        [SerializeField] float signNumberSize = 32f;
+
+        [Header("Points to go")]
+        [Tooltip("Above the sign, rather than under the bar like the lives count: the " +
+                 "keyboard draws over anything below the floor.")]
+        [SerializeField] float counterHeight = 50f;
+        [SerializeField] float counterGap = 6f;
+        [SerializeField] float counterFontSize = 30f;
+        [SerializeField] string counterCaption = "to go";
+        [SerializeField] float counterCaptionSize = 20f;
 
         [Header("Backdrop")]
         [Tooltip("The same dark plate the lives meter stands on.")]
@@ -55,7 +69,7 @@ namespace PawType
         [SerializeField] Vector2 backdropPadding = new Vector2(14f, 10f);
 
         RectTransform _mask;
-        TMP_Text _label;
+        TMP_Text _counter;
         float _innerH;
         float _shown, _target;
         int _remaining = -1;
@@ -63,10 +77,25 @@ namespace PawType
         public void Build()
         {
             var rt = (RectTransform)transform;
-            float height = matchHeightOf != null && matchHeightOf.StandHeight > 0f
-                ? matchHeightOf.StandHeight : fallbackHeight;
+            bool matched = matchHeightOf != null && matchHeightOf.StandHeight > 0f;
+            float height = matched ? matchHeightOf.StandHeight : fallbackHeight;
 
-            float barTop = Mathf.Max(barWidth, height - signSize.y + signOverlap);
+            // The same width as the LIMIT sign, and its top at the same height, so the
+            // two mushrooms face each other across the play area as a pair.
+            float signW = matched && matchHeightOf.SignWidth > 0f
+                ? matchHeightOf.SignWidth : fallbackSignWidth;
+            float signH = goalSprite != null && goalSprite.rect.width > 0f
+                ? signW * goalSprite.rect.height / goalSprite.rect.width
+                : signW * 0.6f;
+            float signY = height - signH + signLift;
+
+            // The bar runs on up behind the sign's base, so it reads as the post the
+            // sign stands on. Its fill stops where the base starts: anything above that
+            // is hidden, and the last points of a level have to be seen going in.
+            float barTop = Mathf.Max(barWidth, goalSprite != null
+                ? signY + signH * (1f - signUnderside)
+                : signY + signH * 0.5f);
+            float fillTop = Mathf.Clamp(signY, barWidth, barTop);
 
             if (backdrop)
             {
@@ -82,7 +111,7 @@ namespace PawType
             // The fill is the full height of the bar all the time, and a mask over it
             // grows from the bottom. Resizing the fill itself would squash its rounded
             // ends into a smear while it is short.
-            _innerH = Mathf.Max(0f, barTop - fillInset * 2f);
+            _innerH = Mathf.Max(0f, fillTop - fillInset);
             _mask = UiFactory.Rect(trackRt, "FillMask");
             _mask.anchorMin = new Vector2(0f, 0f);
             _mask.anchorMax = new Vector2(1f, 0f);
@@ -113,13 +142,28 @@ namespace PawType
 
             UiFactory.AddBorder(trackRt);
 
-            // Last, so it draws over the top of the bar it caps.
-            var sign = UiFactory.Panel(rt, "GoalSign", signColor);
-            var signRt = (RectTransform)sign.transform;
-            Place(signRt, signSize.x, signSize.y, height - signSize.y);
-            UiFactory.AddBorder(signRt);
-            _label = UiFactory.Label(signRt, "Label", "", signNumberSize, signTextColor);
-            _label.lineSpacing = -18f;
+            // After the bar, so its base covers the top of it.
+            if (goalSprite != null)
+            {
+                var img = UiFactory.Panel(rt, "GoalSign", Color.white, goalSprite);
+                img.type = Image.Type.Simple;
+                img.preserveAspect = true;
+                Place((RectTransform)img.transform, signW, signH, signY);
+            }
+            else
+            {
+                var pill = UiFactory.Panel(rt, "GoalSign", signColor);
+                var pillRt = (RectTransform)pill.transform;
+                Place(pillRt, signW, signH, signY);
+                UiFactory.AddBorder(pillRt);
+                UiFactory.Label(pillRt, "Label", "GOAL", 30f, signTextColor);
+            }
+
+            var count = UiFactory.Panel(rt, "PointsToGo", signColor);
+            var countRt = (RectTransform)count.transform;
+            Place(countRt, signW, counterHeight, height + counterGap);
+            UiFactory.AddBorder(countRt);
+            _counter = UiFactory.Label(countRt, "Label", "", counterFontSize, signTextColor);
 
             _shown = _target = 0f;
             ApplyFill();
@@ -154,10 +198,10 @@ namespace PawType
 
         void ShowRemaining(int points)
         {
-            if (_label == null || points == _remaining) return;
+            if (_counter == null || points == _remaining) return;
             _remaining = points;
-            _label.text = "<size=" + signTitleSize + ">" + signText + "</size>\n"
-                          + points.ToString("N0");
+            _counter.text = points.ToString("N0") + " <size=" + counterCaptionSize + ">"
+                            + counterCaption + "</size>";
         }
 
         /// <summary>Centred on the column, bottom-anchored at <paramref name="y"/>.</summary>

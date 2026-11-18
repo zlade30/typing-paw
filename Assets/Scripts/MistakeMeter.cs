@@ -123,6 +123,9 @@ namespace PawType
         public bool IsFull { get { return _value >= 1f - 1e-4f; } }
         public bool IsBurningAway { get { return _burningAway; } }
 
+        /// <summary>Width of the LIMIT sign. Zero until Build.</summary>
+        public float SignWidth { get { return _signW; } }
+
         /// <summary>
         /// How far above its floor the meter reaches -- the top of the LIMIT sign, or of
         /// a full pile without one. Zero until Build. GoalMeter stands this tall too.

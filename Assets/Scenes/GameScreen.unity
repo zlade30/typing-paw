@@ -1593,13 +1593,17 @@ MonoBehaviour:
   shineColor: {r: 1, g: 1, b: 1, a: 0.28}
   fillInset: 7
   fillSpeed: 8
-  signText: GOAL
-  signSize: {x: 104, y: 82}
-  signOverlap: 14
+  goalSprite: {fileID: 21300000, guid: 063a99edfc1449b8bed06d6f4e4417fc, type: 3}
+  fallbackSignWidth: 140
+  signUnderside: 0.8
+  signLift: 0
   signColor: {r: 0.27, g: 0.58, b: 0.26, a: 1}
   signTextColor: {r: 1, g: 1, b: 1, a: 1}
-  signTitleSize: 22
-  signNumberSize: 32
+  counterHeight: 50
+  counterGap: 6
+  counterFontSize: 30
+  counterCaption: to go
+  counterCaptionSize: 20
   backdrop: 1
   backdropColor: {r: 0.09, g: 0.07, b: 0.12, a: 0.58}
   backdropPadding: {x: 14, y: 10}
