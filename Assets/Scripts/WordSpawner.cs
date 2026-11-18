@@ -25,17 +25,23 @@ namespace PawType
     public enum SpeedTier { Slow, Normal, Fast }
 
     /// <summary>
-    /// Which falling word the player is meant to clear next. OldestSpawned is the
-    /// confirmed rule; NearestDangerLine is the alternative the spec asks to be kept
-    /// available rather than swapped in silently.
+    /// Which falling word the player is meant to clear next. AnyWord, the default, has
+    /// no such word: every word on screen can be typed in any order at no cost. The
+    /// other two make one word the one to clear and charge a life for clearing any
+    /// other; they are kept from the spec but are not in use.
     /// </summary>
-    public enum PriorityPolicy { OldestSpawned, NearestDangerLine }
+    // AnyWord is last so the values already serialized for the other two keep meaning
+    // what they did.
+    public enum PriorityPolicy { OldestSpawned, NearestDangerLine, AnyWord }
 
     /// <summary>What a cleared word was worth knowing about.</summary>
     public struct ClearInfo
     {
         public WordVariant Variant;
-        /// <summary>False when the player cleared a word that was not the one to clear.</summary>
+        /// <summary>
+        /// False when the player cleared a word that was not the one to clear. Always
+        /// true under <see cref="PriorityPolicy.AnyWord"/>, where every word is.
+        /// </summary>
         public bool WasPriority;
         /// <summary>0 just above the keyboard, 1 at the top of the play area.</summary>
         public float Height01;
@@ -88,10 +94,12 @@ namespace PawType
         [SerializeField] float slowTierMul = 1.45f;
         [SerializeField] float normalTierMul = 1f;
         [SerializeField] float fastTierMul = 0.68f;
-        [Tooltip("Which word counts as the one to clear. Oldest-first is the confirmed " +
-                 "rule; the other is kept available but is not the default.")]
-        [SerializeField] PriorityPolicy priorityPolicy = PriorityPolicy.OldestSpawned;
-        [Tooltip("How much a word that is NOT the priority one is dimmed.")]
+        [Tooltip("Which word counts as the one to clear. Any Word lets the player type " +
+                 "whatever is on screen in any order. The other two single out one word, " +
+                 "dim the rest, and charge a life for clearing out of turn.")]
+        [SerializeField] PriorityPolicy priorityPolicy = PriorityPolicy.AnyWord;
+        [Tooltip("How much a word that is NOT the priority one is dimmed. Unused under " +
+                 "Any Word, where nothing is dimmed.")]
         [SerializeField, Range(0.2f, 1f)] float nonPriorityDim = 0.55f;
 
         [Header("Danger line")]
@@ -226,7 +234,10 @@ namespace PawType
         RectTransform _dangerLine;
         int _seq;
 
-        /// <summary>The word the player is meant to clear. Null when nothing is falling.</summary>
+        /// <summary>
+        /// The word the player is meant to clear. Null when nothing is falling, and always
+        /// null under <see cref="PriorityPolicy.AnyWord"/>.
+        /// </summary>
         public FallingWord Priority { get; private set; }
 
         readonly Stack<FallingWord> _free = new Stack<FallingWord>();
@@ -707,11 +718,15 @@ namespace PawType
         /// </summary>
         void ResolvePriority()
         {
+            // No word singled out: all of them count as the one to clear, so none is
+            // dimmed and clearing any of them is never out of turn.
+            bool any = priorityPolicy == PriorityPolicy.AnyWord;
+
             FallingWord best = null;
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
-                if (w.Collecting) continue;      // already cleared and on its way out
+                if (any || w.Collecting) continue;   // Collecting: cleared, on its way out
                 if (best == null) { best = w; continue; }
 
                 bool better;
@@ -732,7 +747,7 @@ namespace PawType
             for (int i = 0; i < _active.Count; i++)
             {
                 var w = _active[i];
-                bool on = w == best;
+                bool on = any || w == best;
                 if (w.IsPriority == on) continue;
                 w.IsPriority = on;
                 SetDim(w, !on);

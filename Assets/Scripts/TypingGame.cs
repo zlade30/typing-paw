@@ -101,8 +101,8 @@ namespace PawType
         [Header("Rules")]
         [Tooltip("Lives at the start of every level. A full pile is none left.")]
         [SerializeField] int livesPerLevel = 10;
-        [Tooltip("Consecutive priority clears per bonus life. The bonus is capped at the " +
-                 "level's starting lives.")]
+        [Tooltip("Consecutive clears without a miss or a wrong key per bonus life. Capped " +
+                 "at the level's starting lives.")]
         [SerializeField] int comboLifeEvery = 15;
         [Tooltip("A wrong key always breaks the combo. This decides whether it also throws " +
                  "away the letters already typed.")]
@@ -389,6 +389,7 @@ namespace PawType
 
             // Out of order: the word was not the one marked to clear. It costs a life and
             // the combo, and scores nothing — clearing the wrong word should not pay.
+            // Never happens under the default policy, where any word may be cleared.
             if (!info.WasPriority)
             {
                 _combo = 0;

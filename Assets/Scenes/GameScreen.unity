@@ -1333,7 +1333,7 @@ MonoBehaviour:
   slowTierMul: 1.45
   normalTierMul: 1
   fastTierMul: 0.68
-  priorityPolicy: 0
+  priorityPolicy: 2
   nonPriorityDim: 0.55
   showDangerLine: 1
   dangerLineColor: {r: 0.86, g: 0.26, b: 0.22, a: 0.75}
