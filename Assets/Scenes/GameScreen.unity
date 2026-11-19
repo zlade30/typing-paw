@@ -1538,10 +1538,9 @@ MonoBehaviour:
   fireClimb: 0.6
   paperLead: 36
   paperFadeLength: 70
-  backdrop: 1
-  backdropColor: {r: 0.09, g: 0.07, b: 0.12, a: 0.58}
-  backdropPadding: {x: 16, y: 10}
-  backdropWidth: 74
+  bar: 1
+  barColor: {r: 0.24, g: 0.09, b: 0.09, a: 0.85}
+  barInset: 7
   titleText: LIVES
   titleFontSize: 30
   readoutFontSize: 28
@@ -1619,9 +1618,6 @@ MonoBehaviour:
   counterCaptionSize: 18
   counterPadding: 12
   counterSpacing: 5
-  backdrop: 1
-  backdropColor: {r: 0.09, g: 0.07, b: 0.12, a: 0.58}
-  backdropPadding: {x: 14, y: 10}
 --- !u!1 &2000001410
 GameObject:
   m_ObjectHideFlags: 0

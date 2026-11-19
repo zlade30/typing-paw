@@ -69,13 +69,6 @@ namespace PawType
         [Tooltip("Space between the number and the caption.")]
         [SerializeField] float counterSpacing = 5f;
 
-        [Header("Backdrop")]
-        [Tooltip("The same dark plate the lives meter stands on.")]
-        [SerializeField] bool backdrop = true;
-        [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.58f);
-        [Tooltip("Margin around the bar, x then y. The sign overhangs it on purpose.")]
-        [SerializeField] Vector2 backdropPadding = new Vector2(14f, 10f);
-
         RectTransform _mask;
         TMP_Text _counter, _caption;
         float _counterW;
@@ -106,21 +99,16 @@ namespace PawType
                 : signY + signH * 0.5f);
             float fillTop = Mathf.Clamp(signY, barWidth, barTop);
 
-            if (backdrop)
-            {
-                var plate = UiFactory.Panel(rt, "Backdrop", backdropColor);
-                Place((RectTransform)plate.transform, barWidth + backdropPadding.x * 2f,
-                      height + backdropPadding.y * 2f, -backdropPadding.y);
-            }
-
+            // Sunk into the floor by its inset, so the fill starts on the floor itself --
+            // the line the paper stands on in the LIMIT bar opposite.
             var track = UiFactory.Panel(rt, "Bar", trackColor);
             var trackRt = (RectTransform)track.transform;
-            Place(trackRt, barWidth, barTop, 0f);
+            Place(trackRt, barWidth, barTop + fillInset, -fillInset);
 
             // The fill is the full height of the bar all the time, and a mask over it
             // grows from the bottom. Resizing the fill itself would squash its rounded
             // ends into a smear while it is short.
-            _innerH = Mathf.Max(0f, fillTop - fillInset);
+            _innerH = Mathf.Max(0f, fillTop);
             _mask = UiFactory.Rect(trackRt, "FillMask");
             _mask.anchorMin = new Vector2(0f, 0f);
             _mask.anchorMax = new Vector2(1f, 0f);

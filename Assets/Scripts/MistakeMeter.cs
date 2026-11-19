@@ -83,21 +83,16 @@ namespace PawType
         [Tooltip("Height of paper that is part-faded behind the fire's leading edge.")]
         [SerializeField] float paperFadeLength = 70f;
 
-        [Header("Backdrop")]
-        [Tooltip("A dark plate behind the paper, so the pile reads against whatever the " +
-                 "background happens to be. As wide as the paper, and from the floor up " +
-                 "to the LIMIT sign whatever the stack is, so it shows how far the pile " +
-                 "has left to go.")]
-        [SerializeField] bool backdrop = true;
-        [Tooltip("Low alpha: it is there to sit the pile on, not to box it in.")]
-        [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.58f);
-        [Tooltip("Margin around the paper, x then y. The x is only used when the width " +
-                 "below is 0.")]
-        [SerializeField] Vector2 backdropPadding = new Vector2(16f, 10f);
-        [Tooltip("The plate's width. Set to match the GOAL bar's plate opposite (its bar " +
-                 "plus padding), so the two columns read as a pair. 0 fits it to the " +
-                 "paper instead.")]
-        [SerializeField] float backdropWidth = 74f;
+        [Header("Bar")]
+        [Tooltip("A bar like the GOAL bar's opposite -- the same rounded track and " +
+                 "outline -- with the paper stack as its fill, rising from the floor to " +
+                 "the LIMIT sign as lives are lost.")]
+        [SerializeField] bool bar = true;
+        [Tooltip("The empty part of the bar. Dark red, as the GOAL bar's is dark green.")]
+        [SerializeField] Color barColor = new Color(0.24f, 0.09f, 0.09f, 0.85f);
+        [Tooltip("Gap between the bar's outline and the paper, the same as the GOAL " +
+                 "bar's between its outline and its fill.")]
+        [SerializeField] float barInset = 7f;
 
         [Header("Look")]
         [SerializeField] string titleText = "LIVES";
@@ -159,8 +154,8 @@ namespace PawType
             if (limitSprite != null) BuildSign(rt); else BuildTitle(rt);
             BuildReadout(rt);
             // Built here because it is sized from BuildPile's measurements, then sent to
-            // the back of the track so it draws behind everything it is backing.
-            if (backdrop) BuildBackdrop(rt);
+            // the back of the track so it draws behind the paper it holds.
+            if (bar) BuildBar(rt);
             // Last, so the flame draws over the pile and the sign both.
             if (campFire) BuildFire(rt);
 
@@ -260,21 +255,22 @@ namespace PawType
         }
 
         /// <summary>
-        /// A dark plate behind the paper, from the floor up to where a full pile meets
-        /// the LIMIT sign. It ends behind the sign's board, so the sign caps it the same
-        /// way it caps a full pile. Only as wide as the paper: the sign itself stands
-        /// clear of it.
+        /// The bar the paper fills: the GOAL bar's track and outline, as wide as the
+        /// paper plus its inset and sunk into the floor by the same, so the paper stands
+        /// on the floor inside it. It runs up to where a full pile meets the LIMIT sign,
+        /// so the sign caps it the way it caps a full pile, and the empty part above the
+        /// paper is how far the pile has left to go.
         /// </summary>
-        void BuildBackdrop(RectTransform track)
+        void BuildBar(RectTransform track)
         {
-            var img = UiFactory.Panel(track, "Backdrop", backdropColor);
+            var img = UiFactory.Panel(track, "Bar", barColor);
             var rt = (RectTransform)img.transform;
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            float width = backdropWidth > 0f ? backdropWidth : _pileW + backdropPadding.x * 2f;
-            rt.sizeDelta = new Vector2(width, _pileH + backdropPadding.y * 2f);
-            rt.anchoredPosition = new Vector2(0f, -backdropPadding.y);
+            rt.sizeDelta = new Vector2(_pileW + barInset * 2f, _pileH + barInset);
+            rt.anchoredPosition = new Vector2(0f, -barInset);
+            UiFactory.AddBorder(rt);
             rt.SetAsFirstSibling();
         }
 
