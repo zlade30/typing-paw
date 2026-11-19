@@ -183,10 +183,19 @@ namespace PawType
         [SerializeField] Sprite cardRibbonSprite;
         [Tooltip("The gold star and its rays, over the banner.")]
         [SerializeField] Sprite cardStarSprite;
-        [Tooltip("One row of stats. Sliced across its width.")]
-        [SerializeField] Sprite cardPillSprite;
-        [Tooltip("The paper stack sitting in the bushes at the card's bottom corner.")]
+        [Tooltip("A stat tile. Nine-sliced.")]
+        [SerializeField] Sprite cardTileSprite;
+        [Tooltip("The paper stack: the Cleared tile's icon, and sitting in the bushes at " +
+                 "the card's bottom corner.")]
         [SerializeField] Sprite cardPaperSprite;
+        [Tooltip("The Score tile's icon.")]
+        [SerializeField] Sprite cardSmallStarSprite;
+        [Tooltip("The next-level banner: hills, a path and a flag.")]
+        [SerializeField] Sprite cardNextSprite;
+        [Tooltip("The NEXT LEVEL tab over the banner.")]
+        [SerializeField] Color cardTabColor = new Color(1f, 0.62f, 0.13f, 1f);
+        [Tooltip("The dark rim round the white title on the ribbon.")]
+        [SerializeField] Color cardTitleRimColor = new Color(0.20f, 0.42f, 0.08f, 1f);
         [Tooltip("The title on the ribbon and the words of the stats.")]
         [SerializeField] Color cardTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [Tooltip("The numbers in the stats.")]
@@ -213,13 +222,13 @@ namespace PawType
         int _cleared, _dropped, _keystrokes, _wrongKeys;
         int _lives;
         bool _wasBurning;
-        TMP_Text _cardTitle, _statCleared, _statAccuracy, _statNext, _statPoints, _cardNote;
+        TMP_Text _cardTitle, _statCleared, _statAccuracy, _statScore, _nextLevel, _cardNote;
         RectTransform _cardRoot, _cardStar, _cardButton;
         float _cardAge;
 
         // Measured off the ribbon art: the arc its band follows, as a share of the
         // sprite's width, and how far up the sprite the band's middle runs.
-        const float RibbonArc = 1.24f, RibbonMidline = 0.69f;
+        const float RibbonArc = 2.05f, RibbonMidline = 0.66f;
 
         void OnEnable()
         {
@@ -686,11 +695,10 @@ namespace PawType
             int acc = _keystrokes > 0
                 ? Mathf.RoundToInt(100f * (_keystrokes - _wrongKeys) / _keystrokes) : 100;
             if (_statCleared != null)
-                _statCleared.text = "Cleared: " + CardValue(_cleared.ToString())
-                                    + (_cleared == 1 ? " word" : " words");
-            if (_statAccuracy != null) _statAccuracy.text = "Accuracy: " + CardValue(acc + "%");
-            if (_statNext != null) _statNext.text = "Next Level: " + CardValue((_level + 1).ToString());
-            if (_statPoints != null) _statPoints.text = CardValue(next.goal.ToString("N0")) + " points";
+                _statCleared.text = _cleared + Unit(_cleared == 1 ? "word" : "words");
+            if (_statAccuracy != null) _statAccuracy.text = acc + "%";
+            if (_statScore != null) _statScore.text = _levelScore.ToString("N0") + Unit("pts");
+            if (_nextLevel != null) _nextLevel.text = "Level " + (_level + 1);
             if (_cardNote != null)
             {
                 // The one change the player cannot see coming by looking at the board.
@@ -816,56 +824,84 @@ namespace PawType
 
             // Everything on one root, so the card can pop in as one piece.
             _cardRoot = UiFactory.Rect(levelCardPanel, "Card");
-            Place(_cardRoot, new Vector2(700f, 640f), Vector2.zero);
+            Place(_cardRoot, new Vector2(700f, 870f), new Vector2(0f, -40f));
 
-            var body = Art(_cardRoot, "Body", cardSprite, new Vector2(700f, 640f), Vector2.zero);
+            var body = Art(_cardRoot, "Body", cardSprite, new Vector2(700f, 870f), Vector2.zero);
             if (body != null) body.type = Image.Type.Sliced;
             else UiFactory.Dress(UiFactory.Panel(_cardRoot, "Body", cardColor), cardColor);
 
-            Art(_cardRoot, "Paper", cardPaperSprite, new Vector2(130f, 82f), new Vector2(-278f, -246f));
+            Art(_cardRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f), new Vector2(-272f, -352f));
 
-            // The ribbon across the top, the title bent to follow it.
-            const float ribbonW = 600f;
-            float ribbonH = cardRibbonSprite != null
-                ? ribbonW * cardRibbonSprite.rect.height / cardRibbonSprite.rect.width : 190f;
-            var ribbon = Art(_cardRoot, "Ribbon", cardRibbonSprite, new Vector2(ribbonW, ribbonH),
-                             new Vector2(0f, 214f));
-            var titleParent = ribbon != null ? ribbon.rectTransform : _cardRoot;
-            var titleRt = UiFactory.Rect(titleParent, "Title");
+            // The ribbon across the top, the white title bent to follow it.
+            const float ribbonW = 640f;
+            var ribbon = Art(_cardRoot, "Ribbon", cardRibbonSprite,
+                             new Vector2(ribbonW, Height(cardRibbonSprite, ribbonW, 182f)),
+                             new Vector2(0f, 362f));
+            var titleRt = UiFactory.Rect(ribbon != null ? ribbon.rectTransform : _cardRoot, "Title");
             titleRt.anchorMin = new Vector2(0f, RibbonMidline);
             titleRt.anchorMax = new Vector2(1f, RibbonMidline);
             titleRt.sizeDelta = new Vector2(0f, 100f);
-            _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR!", 54f, cardTextColor);
+            _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR!", 56f, Color.white);
             _cardTitle.fontStyle = FontStyles.Bold;
             _cardTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            _cardTitle.outlineWidth = 0.22f;
+            _cardTitle.outlineColor = cardTitleRimColor;
             _cardTitle.gameObject.AddComponent<CurvedText>().radius = RibbonArc * ribbonW;
 
             // The star, with its rays, over the ribbon.
-            float starW = 340f;
-            float starH = cardStarSprite != null
-                ? starW * cardStarSprite.rect.height / cardStarSprite.rect.width : 130f;
-            var star = Art(_cardRoot, "Star", cardStarSprite, new Vector2(starW, starH),
-                           new Vector2(0f, 352f));
+            var star = Art(_cardRoot, "Star", cardStarSprite,
+                           new Vector2(290f, Height(cardStarSprite, 290f, 152f)), new Vector2(0f, 500f));
             _cardStar = star != null ? star.rectTransform : UiFactory.Rect(_cardRoot, "Star");
 
-            // The stats: two pills, each split in two by a thin line.
-            StatPill(new Vector2(0f, 55f), out _statCleared, out _statAccuracy);
-            StatPill(new Vector2(0f, -45f), out _statNext, out _statPoints);
+            // The stats: three tiles, each an icon over a caption over the number.
+            _statCleared = StatTile(new Vector2(-225f, 158f), "Cleared",
+                                    Icon(cardPaperSprite, new Vector2(110f, 82f)));
+            _statAccuracy = StatTile(new Vector2(0f, 158f), "Accuracy",
+                                     Icon(CardArt.Target(), new Vector2(88f, 88f)));
+            _statScore = StatTile(new Vector2(225f, 158f), "Score",
+                                  Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
+
+            // The next level: the banner of hills and a flag, an orange tab over it.
+            const float nextW = 620f;
+            var next = Art(_cardRoot, "Next", cardNextSprite,
+                           new Vector2(nextW, Height(cardNextSprite, nextW, 174f)), new Vector2(0f, -72f));
+            var nextParent = next != null ? next.rectTransform : _cardRoot;
+            var nlRt = UiFactory.Rect(nextParent, "Level");
+            nlRt.anchorMin = new Vector2(0.18f, 0.12f);
+            nlRt.anchorMax = new Vector2(0.92f, 0.78f);
+            _nextLevel = UiFactory.Label(nlRt, "Label", "Level 2", 54f, cardValueColor);
+            _nextLevel.fontStyle = FontStyles.Bold;
+            _nextLevel.outlineWidth = 0.18f;
+            _nextLevel.outlineColor = Color.white;
+            Sparkle(nextParent, new Vector2(0.80f, 0.48f));
+
+            var tab = UiFactory.Panel(_cardRoot, "Tab", cardTabColor);
+            Rounded(tab, 27f);
+            Place(tab.rectTransform, new Vector2(250f, 54f), new Vector2(0f, 11f));
+            var tabShine = UiFactory.Panel(tab.rectTransform, "Shine", new Color(1f, 1f, 1f, 0.22f));
+            Rounded(tabShine, 20f);
+            tabShine.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            tabShine.rectTransform.offsetMin = new Vector2(8f, 0f);
+            tabShine.rectTransform.offsetMax = new Vector2(-8f, -5f);
+            var tabText = UiFactory.Label(tab.rectTransform, "Label", "NEXT LEVEL", 30f, Color.white);
+            tabText.fontStyle = FontStyles.Bold;
+            tabText.characterSpacing = 4f;
+
             var noteRt = UiFactory.Rect(_cardRoot, "Note");
-            Place(noteRt, new Vector2(600f, 40f), new Vector2(0f, -110f));
+            Place(noteRt, new Vector2(620f, 40f), new Vector2(0f, -180f));
             _cardNote = UiFactory.Label(noteRt, "Label", "", 24f, cardTextColor);
 
             // CONTINUE: a green pill on a darker lip, inside a paler rim, with a play mark.
             var lip = UiFactory.Panel(_cardRoot, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
             Rounded(lip, 52f);
-            Place(lip.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -213f));
+            Place(lip.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -256f));
             var rim = UiFactory.Panel(_cardRoot, "ButtonRim", new Color(0.70f, 0.87f, 0.45f, 1f));
             Rounded(rim, 56f);
-            Place(rim.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -205f));
+            Place(rim.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -248f));
             var face = UiFactory.Panel(_cardRoot, "Continue", cardButtonColor);
             Rounded(face, 48f);
             _cardButton = face.rectTransform;
-            Place(_cardButton, new Vector2(384f, 96f), new Vector2(0f, -205f));
+            Place(_cardButton, new Vector2(384f, 96f), new Vector2(0f, -248f));
             face.raycastTarget = true;
             var btn = face.gameObject.AddComponent<Button>();
             btn.targetGraphic = face;
@@ -892,6 +928,67 @@ namespace PawType
                   new Vector2(total * 0.5f - playSize * 0.5f, 0f));
 
             levelCardPanel.gameObject.SetActive(false);
+        }
+
+        static float Height(Sprite s, float width, float fallback)
+        {
+            return s != null ? width * s.rect.height / s.rect.width : fallback;
+        }
+
+        struct TileIcon { public Sprite Sprite; public Vector2 Size; }
+
+        static TileIcon Icon(Sprite s, Vector2 size) { return new TileIcon { Sprite = s, Size = size }; }
+
+        /// <summary>
+        /// A stat tile: its icon at the top, a brown caption, and the number under it in
+        /// green. Returns the number's label; a unit after it goes in at a smaller size.
+        /// </summary>
+        TMP_Text StatTile(Vector2 at, string caption, TileIcon icon)
+        {
+            var tile = cardTileSprite != null
+                ? UiFactory.Panel(_cardRoot, caption, Color.white, cardTileSprite)
+                : UiFactory.Panel(_cardRoot, caption, new Color(0.99f, 0.93f, 0.85f, 1f));
+            tile.type = Image.Type.Sliced;
+            tile.raycastTarget = false;
+            if (cardTileSprite == null) Rounded(tile, 30f);
+            Place(tile.rectTransform, new Vector2(200f, 206f), at);
+
+            if (icon.Sprite != null) Art(tile.rectTransform, "Icon", icon.Sprite, icon.Size, new Vector2(0f, 48f));
+
+            var capRt = UiFactory.Rect(tile.rectTransform, "Caption");
+            Place(capRt, new Vector2(190f, 40f), new Vector2(0f, -10f));
+            var cap = UiFactory.Label(capRt, "Label", caption, 30f, cardTextColor);
+            cap.fontStyle = FontStyles.Bold;
+
+            var valRt = UiFactory.Rect(tile.rectTransform, "Value");
+            Place(valRt, new Vector2(190f, 64f), new Vector2(0f, -60f));
+            var val = UiFactory.Label(valRt, "Label", "", 54f, cardValueColor);
+            val.fontStyle = FontStyles.Bold;
+            val.textWrappingMode = TextWrappingModes.NoWrap;
+            return val;
+        }
+
+        static string Unit(string unit)
+        {
+            return " <size=60%>" + unit + "</size>";
+        }
+
+        /// <summary>Three short yellow strokes fanning out, as a sparkle.</summary>
+        static void Sparkle(RectTransform parent, Vector2 anchor)
+        {
+            float[] angles = { 30f, 0f, -30f };
+            for (int i = 0; i < 3; i++)
+            {
+                var s = UiFactory.Panel(parent, "Sparkle", new Color(1f, 0.82f, 0.18f, 1f));
+                Rounded(s, 5f);
+                var rt = s.rectTransform;
+                rt.anchorMin = rt.anchorMax = anchor;
+                rt.pivot = new Vector2(0f, 0.5f);
+                rt.sizeDelta = new Vector2(24f, 9f);
+                float a = angles[i] * Mathf.Deg2Rad;
+                rt.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 14f;
+                rt.localRotation = Quaternion.Euler(0f, 0f, angles[i]);
+            }
         }
 
         /// <summary>A piece of card art, or nothing when the sprite is missing.</summary>
@@ -932,39 +1029,6 @@ namespace PawType
             float k = t - 1f;
             float e = 1f + (c + 1f) * k * k * k + c * k * k;
             return Mathf.LerpUnclamped(from, 1f, e);
-        }
-
-        string CardValue(string v)
-        {
-            return "<size=42><color=#" + ColorUtility.ToHtmlStringRGB(cardValueColor) + ">"
-                   + v + "</color></size>";
-        }
-
-        void StatPill(Vector2 at, out TMP_Text left, out TMP_Text right)
-        {
-            var pill = cardPillSprite != null
-                ? UiFactory.Panel(_cardRoot, "Stats", Color.white, cardPillSprite)
-                : UiFactory.Panel(_cardRoot, "Stats", new Color(0.97f, 0.88f, 0.78f, 1f));
-            pill.type = Image.Type.Sliced;
-            pill.raycastTarget = false;
-            if (cardPillSprite == null) Rounded(pill, 42f);
-            Place(pill.rectTransform, new Vector2(600f, 84f), at);
-            var line = UiFactory.Panel(pill.rectTransform, "Divider", new Color(0.85f, 0.68f, 0.52f, 1f),
-                                       UiFactory.SolidRect());
-            line.type = Image.Type.Simple;
-            Place(line.rectTransform, new Vector2(3f, 44f), Vector2.zero);
-            left = StatLabel(pill.rectTransform, 0f, 0.5f);
-            right = StatLabel(pill.rectTransform, 0.5f, 1f);
-        }
-
-        TMP_Text StatLabel(RectTransform pill, float from, float to)
-        {
-            var rt = UiFactory.Rect(pill, "Stat");
-            rt.anchorMin = new Vector2(from, 0f);
-            rt.anchorMax = new Vector2(to, 1f);
-            var t = UiFactory.Label(rt, "Label", "", 30f, cardTextColor);
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            return t;
         }
 
         /// <summary>Centred on its parent's middle, <paramref name="size"/> big, at <paramref name="at"/>.</summary>

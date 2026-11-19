@@ -4,12 +4,13 @@ namespace PawType
 {
     /// <summary>
     /// Shapes the level-clear card draws itself rather than taking from the card art: a
-    /// rounded play triangle for the CONTINUE button. Drawn once from a signed distance,
-    /// so its edges come out anti-aliased at any size, and kept.
+    /// rounded play triangle for the CONTINUE button, and a target with an arrow in it
+    /// for the Accuracy tile. Drawn once from signed distances, so their edges come out
+    /// anti-aliased at any size, and kept.
     /// </summary>
     public static class CardArt
     {
-        static Sprite _triangle;
+        static Sprite _triangle, _target;
 
         /// <summary>A rounded play triangle pointing right, white.</summary>
         public static Sprite Triangle()
@@ -37,6 +38,78 @@ namespace PawType
                                       0, SpriteMeshType.FullRect);
             _triangle.name = "PawType_Triangle";
             return _triangle;
+        }
+
+        /// <summary>
+        /// A red and white target with an arrow stuck in its middle, flights up to the
+        /// right -- the Accuracy tile's icon, drawn to sit with the card art's soft style.
+        /// </summary>
+        public static Sprite Target()
+        {
+            if (_target != null) return _target;
+            const int n = 160;
+            var red = new Color(0.93f, 0.30f, 0.30f, 1f);
+            var redDark = new Color(0.78f, 0.20f, 0.22f, 1f);
+            var white = new Color(1f, 0.97f, 0.93f, 1f);
+            var shaft = new Color(0.45f, 0.30f, 0.24f, 1f);
+            var c0 = new Vector2(72f, 72f);
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    float r = Vector2.Distance(p, c0);
+                    var c = Color.clear;
+                    c = Over(c, redDark, Cov(r - 64f));
+                    c = Over(c, red, Cov(r - 59f));
+                    c = Over(c, white, Cov(r - 46f));
+                    c = Over(c, red, Cov(r - 34f));
+                    c = Over(c, white, Cov(r - 22f));
+                    c = Over(c, red, Cov(r - 11f));
+
+                    // The arrow: a shaft from the middle out to the upper right, and its
+                    // flights, two red vanes either side of the shaft's end.
+                    Vector2 a = c0, b = new Vector2(138f, 138f);
+                    Vector2 ab = b - a, ap = p - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(ap, ab) / ab.sqrMagnitude);
+                    float ds = Vector2.Distance(p, a + ab * t) - 4.5f;
+                    c = Over(c, shaft, Cov(ds));
+                    var tail = new Vector2(138f, 138f);
+                    var vane1 = new[] { tail + new Vector2(-24f, -6f), tail + new Vector2(-4f, -4f),
+                                        tail + new Vector2(10f, -20f), tail + new Vector2(-12f, -24f) };
+                    var vane2 = new[] { tail + new Vector2(-6f, -24f), tail + new Vector2(-4f, -4f),
+                                        tail + new Vector2(-20f, 10f), tail + new Vector2(-24f, -12f) };
+                    float dv = Mathf.Min(Polygon(p, vane1), Polygon(p, vane2)) - 3f;
+                    c = Over(c, red, Cov(dv));
+                    px[y * n + x] = c;
+                }
+            return _target = Make(px, n, "PawType_Target");
+        }
+
+        static float Cov(float d) { return Mathf.Clamp01(0.5f - d); }
+
+        static Color Over(Color under, Color c, float a)
+        {
+            float outA = a + under.a * (1f - a);
+            if (outA <= 1e-5f) return Color.clear;
+            var rgb = ((Vector4)c * a + (Vector4)under * under.a * (1f - a)) / outA;
+            return new Color(rgb.x, rgb.y, rgb.z, outA);
+        }
+
+        static Sprite Make(Color32[] px, int n, string name)
+        {
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = name
+            };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            var sp = Sprite.Create(tex, new Rect(0f, 0f, n, n), new Vector2(0.5f, 0.5f), 100f,
+                                   0, SpriteMeshType.FullRect);
+            sp.name = name;
+            return sp;
         }
 
         /// <summary>Signed distance to a simple polygon: negative inside.</summary>
