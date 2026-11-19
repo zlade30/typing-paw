@@ -1385,14 +1385,13 @@ MonoBehaviour:
   slowPulseRate: 1.6
   slowPulseMin: 0.14
   slowPulseMax: 0.55
-  collectDuration: 0.6
-  streamTravel: 0.45
-  streamWidth: 34
-  streamTipWidth: 14
-  streamArc: 60
+  collectDuration: 0.55
+  igniteTime: 0.16
+  flameSize: {x: 84, y: 168}
+  flameArc: 80
   keyGlow: 0.55
-  blueOrbColor: {r: 0.45, g: 0.72, b: 1, a: 1}
-  redOrbColor: {r: 1, g: 0.46, b: 0.33, a: 1}
+  blueOrbColor: {r: 0.3, g: 0.8, b: 1, a: 1}
+  redOrbColor: {r: 1, g: 0.55, b: 0.2, a: 1}
 --- !u!1 &2000001030
 GameObject:
   m_ObjectHideFlags: 0

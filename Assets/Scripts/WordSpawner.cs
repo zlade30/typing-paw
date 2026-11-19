@@ -179,25 +179,22 @@ namespace PawType
         [SerializeField] float freezeSpreadSeconds = 0.55f;
 
         [Header("Collect (coloured words)")]
-        [Tooltip("Seconds a coloured word takes to drain away into its stream. The " +
-                 "stream then runs on into the key, and the charge lands as it ends.")]
-        [SerializeField] float collectDuration = 0.6f;
-        [Tooltip("Seconds the front of the stream takes to reach the key, and the back " +
-                 "of it to follow once the word is empty.")]
-        [SerializeField] float streamTravel = 0.45f;
-        [Tooltip("Stream width where it leaves the word, and where it meets the key. " +
-                 "Reference units.")]
-        [SerializeField] float streamWidth = 34f;
-        [SerializeField] float streamTipWidth = 14f;
-        [Tooltip("How far the stream curves out sideways on its way to the key, in " +
+        [Tooltip("Seconds the spirit flame takes to fly from the word to its power-up " +
+                 "key. The charge lands as it does.")]
+        [SerializeField] float collectDuration = 0.55f;
+        [Tooltip("Seconds the flame takes to flare up out of the word before it sets off.")]
+        [SerializeField] float igniteTime = 0.16f;
+        [Tooltip("The flame's width and length, in reference units.")]
+        [SerializeField] Vector2 flameSize = new Vector2(84f, 168f);
+        [Tooltip("How far the flame's path curves out sideways on its way to the key, in " +
                  "reference units.")]
-        [SerializeField] float streamArc = 60f;
-        [Tooltip("How brightly the key's icon glows while the stream pours into it. The " +
-                 "end of the stream, which banks the charge, flares it fully.")]
+        [SerializeField] float flameArc = 80f;
+        [Tooltip("How brightly the key's icon glows as the flame comes in. The flame " +
+                 "landing, which banks the charge, flares it fully.")]
         [SerializeField, Range(0f, 1f)] float keyGlow = 0.55f;
-        [Tooltip("Colour of the stream and the glow, from a blue word and from a red one.")]
-        [SerializeField] Color blueOrbColor = new Color(0.45f, 0.72f, 1f, 1f);
-        [SerializeField] Color redOrbColor = new Color(1f, 0.46f, 0.33f, 1f);
+        [Tooltip("Colour of the flame and the glow, from a blue word and from a red one.")]
+        [SerializeField] Color blueOrbColor = new Color(0.30f, 0.80f, 1f, 1f);
+        [SerializeField] Color redOrbColor = new Color(1f, 0.55f, 0.20f, 1f);
 
         [Header("Slow (Turtle power-up)")]
         [Tooltip("How long the fall stays slowed.")]
@@ -229,23 +226,25 @@ namespace PawType
         }
         RectTransform _fireTarget, _iceTarget;
 
-        const string StreamShaderName = "PawType/DrainStream";
+        const string FlameShaderName = "PawType/SpiritFlame";
         const string GlowShaderName = "PawType/IconGlow";
 
-        /// <summary>One coloured word's stream, from the moment it clears to the charge.</summary>
-        class Pour
+        /// <summary>One coloured word's flame, from the moment it clears to the charge.</summary>
+        class Wisp
         {
-            public DrainStream Ribbon;
+            public Image Img;
+            public Material Mat;
             public RectTransform Target;
-            public Vector3 From, Dir;
+            public Vector3 From;
             public float Age;
             public WordVariant Variant;
             public bool Live;
         }
 
-        readonly List<Pour> _pours = new List<Pour>();
-        RectTransform _streamLayer;
-        Material _streamMat, _glowMat;
+        readonly List<Wisp> _wisps = new List<Wisp>();
+        RectTransform _flameLayer;
+        Shader _flameShader;
+        Material _glowMat;
 
         /// <summary>The light on a power-up key's icon while a stream pours into it.</summary>
         class KeyGlow
@@ -367,7 +366,7 @@ namespace PawType
 
             for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
 
-            BuildStreamLayer();
+            BuildFlameLayer();
 
             // Tier 0 until a level says otherwise, so the spawner works standalone.
             if (_pool.Count == 0) RebuildPool(0, 0);
@@ -518,7 +517,7 @@ namespace PawType
             for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
             _active.Clear();
             ClearShards();
-            ClearStreams();
+            ClearFlames();
             _timer = 0f;
             _freezeTimer = 0f;
             _slowTimer = 0f;
@@ -530,9 +529,9 @@ namespace PawType
             // Ahead of the Running check on purpose: a slash landing on the same frame the
             // run ends should still finish falling apart rather than freezing mid-air.
             if (_liveShards.Count > 0) StepShards(Time.deltaTime);
-            // Also ahead of it: a stream is carrying a charge, and clearing the level's
+            // Also ahead of it: a flame is carrying a charge, and clearing the level's
             // last word with a coloured one should still bank it.
-            StepStreams(Time.deltaTime);
+            StepFlames(Time.deltaTime);
 
             if (!Running || _area == null) return;
 
@@ -880,74 +879,58 @@ namespace PawType
         bool StartCollect(FallingWord w)
         {
             var target = w.Variant == WordVariant.Red ? _fireTarget : _iceTarget;
-            if (target == null || _streamLayer == null) return false;
+            if (target == null || _flameLayer == null) return false;
             w.Collecting = true;
             w.CollectTime = 0f;
             ApplyLabel(w);          // drops the highlight before the fade starts
             w.CollectFrom = w.Rect.position;
             w.CollectTo = Centre(target);
             w.CollectSize = w.Rect.sizeDelta;
-            StartPour(w, target);
+            Launch(w, target);
             return true;
         }
 
-        /// <summary>How far a word has drained, 0 to 1, at <paramref name="t"/> of the way.</summary>
-        static float Drained(float t)
-        {
-            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 1f, t));
-        }
-
         /// <summary>
-        /// The word empties into its stream: a quick swell, then it shrinks away, leaning a
-        /// little towards the key.
+        /// The word gives itself up to the flame: a quick swell, then it shrinks away and
+        /// fades while the flame flares up out of it.
         /// </summary>
         void StepCollect(FallingWord w)
         {
             w.CollectTime += Time.deltaTime;
-            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, collectDuration));
-            float e = Drained(t);
-            float swell = 1f + 0.1f * (t < 0.24f ? Mathf.Sin(t / 0.24f * Mathf.PI) : 0f);
-
-            w.Rect.localScale = new Vector3(swell * Mathf.Lerp(1f, 0.1f, e),
-                                            swell * Mathf.Lerp(1f, 0.35f, e), 1f);
-            w.Rect.position = w.CollectFrom + (w.CollectTo - w.CollectFrom) * (0.08f * e);
+            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, igniteTime * 1.4f));
+            float swell = 1f + 0.1f * Mathf.Sin(Mathf.Clamp01(t / 0.35f) * Mathf.PI);
+            float s = swell * Mathf.Lerp(1f, 0.2f, Mathf.SmoothStep(0f, 1f, t));
+            w.Rect.localScale = new Vector3(s, s, 1f);
 
             var lc = TextColorFor(w.Variant);
-            lc.a = 1f - Mathf.Clamp01(t / 0.3f);
+            lc.a = 1f - Mathf.Clamp01(t / 0.5f);
             w.Label.color = lc;
             var bc = wordColor;
-            bc.a *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 1f, t));
+            bc.a *= 1f - Mathf.SmoothStep(0f, 1f, t);
             w.Background.color = bc;
 
             if (t >= 1f) Release(w);
         }
 
         /// <summary>
-        /// Above the keyboard, so the stream is seen pouring into its key rather than
+        /// Above the keyboard, so the flame is seen going into its key rather than
         /// disappearing under the keyboard's panel on the way.
         /// </summary>
-        void BuildStreamLayer()
+        void BuildFlameLayer()
         {
             var parent = keyboardPanel != null ? keyboardPanel.parent as RectTransform
                                                : _area.parent as RectTransform;
             if (parent == null) return;
-            _streamLayer = UiFactory.Rect(parent, "DrainLayer");
+            _flameLayer = UiFactory.Rect(parent, "FlameLayer");
             if (keyboardPanel != null && keyboardPanel.parent == parent)
-                _streamLayer.SetSiblingIndex(keyboardPanel.GetSiblingIndex() + 1);
+                _flameLayer.SetSiblingIndex(keyboardPanel.GetSiblingIndex() + 1);
             else
-                _streamLayer.SetAsLastSibling();
+                _flameLayer.SetAsLastSibling();
 
-            var shader = Shader.Find(StreamShaderName);
-            if (shader != null)
-            {
-                _streamMat = new Material(shader);
-                _streamMat.SetTexture("_NoiseTex", UiFactory.Noise());
-            }
-            else
-            {
-                Debug.LogWarning("[PawType] " + StreamShaderName + " not found; coloured " +
-                                 "words will drain as a flat ribbon.");
-            }
+            _flameShader = Shader.Find(FlameShaderName);
+            if (_flameShader == null)
+                Debug.LogWarning("[PawType] " + FlameShaderName + " not found; coloured " +
+                                 "words will fly to their key as a plain shape.");
         }
 
         /// <summary>
@@ -1008,107 +991,126 @@ namespace PawType
             return rt.TransformPoint(rt.rect.center);
         }
 
-        void StartPour(FallingWord w, RectTransform target)
+        void Launch(FallingWord w, RectTransform target)
         {
-            Pour p = null;
-            for (int i = 0; i < _pours.Count; i++)
-                if (!_pours[i].Live) { p = _pours[i]; break; }
-            if (p == null)
+            Wisp f = null;
+            for (int i = 0; i < _wisps.Count; i++)
+                if (!_wisps[i].Live) { f = _wisps[i]; break; }
+            if (f == null)
             {
-                var go = new GameObject("Stream" + _pours.Count, typeof(RectTransform));
-                go.layer = _streamLayer.gameObject.layer;
-                var rt = (RectTransform)go.transform;
-                rt.SetParent(_streamLayer, false);
-                rt.anchorMin = Vector2.zero;
-                rt.anchorMax = Vector2.one;
-                rt.offsetMin = rt.offsetMax = Vector2.zero;
-                var ribbon = go.AddComponent<DrainStream>();
-                ribbon.raycastTarget = false;
-                if (_streamMat != null) ribbon.material = _streamMat;
-                p = new Pour { Ribbon = ribbon };
-                _pours.Add(p);
+                var img = UiFactory.Panel(_flameLayer, "Flame" + _wisps.Count, Color.white,
+                                          UiFactory.SolidRect());
+                img.type = Image.Type.Simple;
+                img.raycastTarget = false;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                // Pivoted a little forward of its middle: it is the flame's leading part
+                // that has to arrive in the key.
+                rt.pivot = new Vector2(0.5f, 0.55f);
+                f = new Wisp { Img = img };
+                if (_flameShader != null)
+                {
+                    // One each, so every flame flickers on its own seed.
+                    f.Mat = new Material(_flameShader);
+                    f.Mat.SetTexture("_NoiseTex", UiFactory.Noise());
+                    img.material = f.Mat;
+                }
+                _wisps.Add(f);
             }
 
-            p.Target = target;
-            p.From = w.CollectFrom;
-            p.Dir = Centre(target) - w.CollectFrom;
-            p.Age = 0f;
-            p.Variant = w.Variant;
-            p.Live = true;
-            p.Ribbon.color = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
-            p.Ribbon.Head = p.Ribbon.Tail = 0f;
-            p.Ribbon.enabled = true;
+            f.Target = target;
+            f.From = w.Rect.TransformPoint(w.Rect.rect.center);
+            f.Age = 0f;
+            f.Variant = w.Variant;
+            f.Live = true;
+            f.Img.color = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
+            f.Img.rectTransform.sizeDelta = flameSize;
+            if (f.Mat != null)
+            {
+                f.Mat.SetFloat("_Aspect", flameSize.x / Mathf.Max(1f, flameSize.y));
+                f.Mat.SetFloat("_Seed", UnityEngine.Random.value * 10f);
+            }
+            f.Img.rectTransform.localScale = Vector3.zero;
+            f.Img.enabled = true;
+            PlaceFlame(f, 0f);
         }
 
         /// <summary>
-        /// Runs each stream on its own clock. The front pours out of the word and reaches
-        /// the key; once the word is empty the back lets go of it and runs in after, and
-        /// the charge lands as it does. Nothing here reads the word itself, which may
-        /// already be back in the pool.
+        /// Flares up out of the word pointing at its key, then flies there along a curve,
+        /// always pointing the way it is going, stretched out at speed and drawn in as it
+        /// reaches the key. Nothing here reads the word, which may already be back in the
+        /// pool.
         /// </summary>
-        void StepStreams(float dt)
+        void StepFlames(float dt)
         {
-            float drain = Mathf.Max(0.05f, collectDuration);
-            float travel = Mathf.Max(0.05f, streamTravel);
-            const float lead = 0.06f;      // the word swells a moment before it pours
-            bool fireIn = false, iceIn = false;
+            float fly = Mathf.Max(0.05f, collectDuration);
+            bool fireNear = false, iceNear = false;
 
-            for (int i = 0; i < _pours.Count; i++)
+            for (int i = 0; i < _wisps.Count; i++)
             {
-                var p = _pours[i];
-                if (!p.Live) continue;
-                p.Age += dt;
+                var f = _wisps[i];
+                if (!f.Live) continue;
+                f.Age += dt;
 
-                float headU = Mathf.Clamp01((p.Age - lead) / travel);
-                float tailU = Mathf.Clamp01((p.Age - drain) / travel);
-                // Picks up speed as it goes, as if the key were pulling it in.
-                float head = headU * (0.35f + 0.65f * headU);
-                float tail = tailU * (0.35f + 0.65f * tailU);
-                float e = Drained(Mathf.Clamp01(p.Age / drain));
-
-                if (p.Target == null || tailU >= 1f)
+                float u = Mathf.Clamp01((f.Age - igniteTime) / fly);
+                if (f.Target == null || u >= 1f)
                 {
-                    p.Live = false;
-                    p.Ribbon.enabled = false;
-                    Flare(p.Target);
+                    f.Live = false;
+                    f.Img.enabled = false;
+                    Flare(f.Target);
                     var h = OrbArrived;
-                    if (h != null) h(p.Variant);
+                    if (h != null) h(f.Variant);
                     continue;
                 }
-
-                if (headU >= 1f)
+                if (u > 0.55f)
                 {
-                    if (p.Target == _fireTarget) fireIn = true;
-                    else if (p.Target == _iceTarget) iceIn = true;
+                    if (f.Target == _fireTarget) fireNear = true;
+                    else if (f.Target == _iceTarget) iceNear = true;
                 }
-
-                // In the layer's space: where the word is now, the key, and a bend bowed
-                // away from the middle of the board so the stream swings out and round.
-                var layer = p.Ribbon.rectTransform;
-                Vector3 fromW = p.From + p.Dir * (0.08f * e);
-                Vector3 toW = Centre(p.Target);
-                Vector2 from = layer.InverseTransformPoint(fromW);
-                Vector2 to = layer.InverseTransformPoint(toW);
-                Vector2 dir = to - from;
-                var side = new Vector2(-dir.y, dir.x).normalized;
-                Vector2 mid = (from + to) * 0.5f;
-                Vector2 centre = layer.InverseTransformPoint(_area.position);
-                float bow = Vector2.Dot(side, from - centre) >= 0f ? 1f : -1f;
-
-                var r = p.Ribbon;
-                r.From = from;
-                r.To = to;
-                r.Bend = mid + side * (bow * streamArc);
-                r.Head = head;
-                r.Tail = tail;
-                // Thins at the source as the word empties: less and less is left to pour.
-                r.WidthFrom = Mathf.Lerp(streamWidth, streamTipWidth, e);
-                r.WidthTo = streamTipWidth;
-                r.SetVerticesDirty();
+                PlaceFlame(f, u);
             }
 
-            StepGlow(_fireGlow, fireIn, redOrbColor, dt);
-            StepGlow(_iceGlow, iceIn, blueOrbColor, dt);
+            StepGlow(_fireGlow, fireNear, redOrbColor, dt);
+            StepGlow(_iceGlow, iceNear, blueOrbColor, dt);
+        }
+
+        /// <summary>Puts a flame <paramref name="u"/> of the way along its flight.</summary>
+        void PlaceFlame(Wisp f, float u)
+        {
+            Vector3 from = f.From, to = Centre(f.Target);
+            Vector3 dir = to - from;
+            var side = new Vector3(-dir.y, dir.x, 0f).normalized;
+            // Bowed away from the middle of the board, so it swings out and round.
+            float bow = Vector3.Dot(side, from - _area.position) >= 0f ? 1f : -1f;
+            Vector3 bend = (from + to) * 0.5f + side * (bow * flameArc * _area.lossyScale.x);
+
+            // Picks up speed as it goes, as if the key were pulling it in.
+            float s = u * (0.3f + 0.7f * u);
+            float r = 1f - s;
+            Vector3 pos = r * r * from + 2f * r * s * bend + s * s * to;
+            Vector3 heading = 2f * r * (bend - from) + 2f * s * (to - bend);
+
+            float ignite = Mathf.Clamp01(f.Age / Mathf.Max(0.01f, igniteTime));
+            float grow = Overshoot(ignite);
+            float speed = Mathf.Sin(u * Mathf.PI);
+            float drawIn = Mathf.Lerp(1f, 0.3f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.82f, 1f, u)));
+            float len = grow * drawIn * (1f + 0.35f * speed);
+            float wid = grow * drawIn * (1f - 0.15f * speed);
+
+            var rt = f.Img.rectTransform;
+            rt.position = pos;
+            rt.localScale = new Vector3(wid, len, 1f);
+            // The flame points along +y; turn that to face the way it is heading.
+            float ang = Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg - 90f;
+            rt.rotation = Quaternion.Euler(0f, 0f, ang);
+        }
+
+        static float Overshoot(float t)
+        {
+            t = Mathf.Clamp01(t);
+            const float c = 1.7f;
+            float k = t - 1f;
+            return 1f + (c + 1f) * k * k * k + c * k * k;
         }
 
         void Flare(RectTransform key)
@@ -1118,7 +1120,7 @@ namespace PawType
         }
 
         /// <summary>
-        /// Steady while a stream is pouring in, a flare as the charge lands, then fades.
+        /// Rising as a flame comes in, a flare as the charge lands, then fades.
         /// The level eases rather than jumps, so the icon warms up and cools down.
         /// </summary>
         void StepGlow(KeyGlow g, bool pouring, Color color, float dt)
@@ -1139,12 +1141,12 @@ namespace PawType
             g.Img.color = c;
         }
 
-        void ClearStreams()
+        void ClearFlames()
         {
-            for (int i = 0; i < _pours.Count; i++)
+            for (int i = 0; i < _wisps.Count; i++)
             {
-                _pours[i].Live = false;
-                _pours[i].Ribbon.enabled = false;
+                _wisps[i].Live = false;
+                _wisps[i].Img.enabled = false;
             }
             _fireGlow.Flash = _iceGlow.Flash = 99f;
             _fireGlow.Level = _iceGlow.Level = 0f;
