@@ -12,6 +12,14 @@
 //
 // _Silhouette flattens all of it to one _SilColor over the flame's own shape -- the
 // glowing silhouette a parchment turns into before it is revealed as this flame.
+//
+// _Morph below 1 draws the change itself: one glowing silhouette whose shape runs from
+// the parchment's (0) to the flame's (1). Both shapes are softened into fields and the
+// field blended and cut at its midpoint, so the parchment draws in on itself as the
+// flame rises out of the same body -- one shape changing, never two shapes swapping.
+// For that the quad is bigger than either, and _FlameUV and _ScrollUV place each shape
+// in it. _ScrollSlice repeats the parchment's nine-slice, so at _Morph 0 this draws the
+// same outline as the parchment Image it is taking over from.
 Shader "PawType/SpiritFlame"
 {
     Properties
@@ -31,6 +39,17 @@ Shader "PawType/SpiritFlame"
         _CoreMix ("Core Paleness", Range(0,1)) = 0.55
         _Silhouette ("Silhouette", Range(0,1)) = 0
         _SilColor ("Silhouette Colour", Color) = (1,1,1,1)
+
+        _Morph ("Parchment To Flame", Range(0,1)) = 1
+        _ScrollTex ("Parchment", 2D) = "white" {}
+        // Quad uv to each shape's own 0..1 box: (scale.xy, offset.xy).
+        _FlameUV ("Flame Placement", Vector) = (1,1,0,0)
+        _ScrollUV ("Parchment Placement", Vector) = (1,1,0,0)
+        // The parchment's nine-slice across its width: left and right end widths in the
+        // texture's u, then in the parchment box's own width.
+        _ScrollSlice ("Parchment Slice", Vector) = (0,0,0,0)
+        // How far its outline is softened, in the parchment box's own units.
+        _ScrollSoft ("Parchment Softness", Vector) = (0.02,0.06,0,0)
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -108,6 +127,12 @@ Shader "PawType/SpiritFlame"
             float _CoreMix;
             float _Silhouette;
             fixed4 _SilColor;
+            float _Morph;
+            sampler2D _ScrollTex;
+            float4 _FlameUV;
+            float4 _ScrollUV;
+            float4 _ScrollSlice;
+            float4 _ScrollSoft;
 
             v2f vert(appdata_t v)
             {
@@ -144,14 +169,46 @@ Shader "PawType/SpiritFlame"
                 return smoothstep(0.0, 2.0 * aa, w - d);
             }
 
+            // The parchment's coverage at r, a point in its own 0..1 box, through the same
+            // nine-slice the Image draws it with: the rolled ends keep their width and
+            // only the middle stretches.
+            float Parchment(float2 r)
+            {
+                float inside = step(0.0, r.x) * step(r.x, 1.0) * step(0.0, r.y) * step(r.y, 1.0);
+                float buL = _ScrollSlice.x, buR = _ScrollSlice.y;
+                float bqL = max(1e-4, _ScrollSlice.z), bqR = max(1e-4, _ScrollSlice.w);
+                float u = r.x < bqL ? r.x / bqL * buL
+                        : r.x > 1.0 - bqR ? 1.0 - (1.0 - r.x) / bqR * buR
+                        : buL + (r.x - bqL) / max(1e-4, 1.0 - bqL - bqR) * (1.0 - buL - buR);
+                return tex2D(_ScrollTex, float2(saturate(u), saturate(r.y))).a * inside;
+            }
+
+            // The parchment's outline softened into a field: a ring of taps round the
+            // point, so the morph has a slope to cut rather than a cliff.
+            float ParchmentField(float2 uv)
+            {
+                float2 r = uv * _ScrollUV.xy + _ScrollUV.zw;
+                float sum = Parchment(r) * 2.0;
+                [unroll]
+                for (int i = 0; i < 8; i++)
+                {
+                    float ang = i * 0.7853982;
+                    sum += Parchment(r + float2(cos(ang), sin(ang)) * _ScrollSoft.xy);
+                }
+                return sum / 10.0;
+            }
+
             fixed4 frag(v2f IN) : SV_Target
             {
                 float t = _Time.y * _Speed + _Seed * 7.13;
-                float x = (IN.texcoord.x - 0.5) * _Aspect;
+                bool morphing = _Morph < 0.999;
+                float2 fuv = IN.texcoord * _FlameUV.xy + _FlameUV.zw;
+                float x = (fuv.x - 0.5) * _Aspect;
                 // Lifted a touch off the quad's bottom edge, so the halo under the base
                 // is not cut off flat.
-                float y = IN.texcoord.y * 1.03 - 0.03;
-                const float aa = 0.006;
+                float y = fuv.y * 1.03 - 0.03;
+                // Soft while it morphs: the edge becomes the slope the morph cuts.
+                float aa = morphing ? 0.03 : 0.006;
 
                 // The main flame. Its centre line sways more the higher it gets, and its
                 // width breathes, both off noise scrolling up the flame.
@@ -188,6 +245,19 @@ Shader "PawType/SpiritFlame"
                     float c = 1.0 - smoothstep(1.0 - aa / r, 1.0 + aa / r, length(d));
                     c *= smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.75, 1.0, ph));
                     drops = max(drops, c);
+                }
+
+                if (morphing)
+                {
+                    float field = lerp(ParchmentField(IN.texcoord), max(body, drops), _Morph);
+                    float shape = smoothstep(0.42, 0.58, field);
+                    float glowOut = smoothstep(0.08, 0.45, field) * 0.5 * (1.0 - shape);
+                    float ma = (shape + glowOut) * IN.color.a;
+                    #ifdef UNITY_UI_CLIP_RECT
+                    ma *= UnityGet2DClipping(IN.worldPosition.xy, _ClipRect);
+                    #endif
+                    clip(ma - 0.002);
+                    return fixed4(_SilColor.rgb * ma, ma);
                 }
 
                 float3 base = IN.color.rgb;

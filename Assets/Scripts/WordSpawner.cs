@@ -183,9 +183,8 @@ namespace PawType
                  "key. The charge lands as it does.")]
         [SerializeField] float collectDuration = 0.55f;
         [Tooltip("Seconds the parchment takes to evolve into the flame before it sets " +
-                 "off: it glows into a white silhouette, the silhouette flickers between " +
-                 "the parchment's shape and the flame's, faster and faster, and a flash " +
-                 "reveals the flame.")]
+                 "off: it glows into a white silhouette, the silhouette changes shape " +
+                 "from the parchment into the flame, and a flash reveals the flame.")]
         [SerializeField] float transformTime = 0.9f;
         [Tooltip("The flame's width and length, in reference units.")]
         [SerializeField] Vector2 flameSize = new Vector2(84f, 168f);
@@ -242,6 +241,8 @@ namespace PawType
             public Vector3 From;        // the flame's base when it sets off
             public Vector3 Word;        // the parchment's centre
             public Vector2 WordSize;
+            public Vector2 MorphQuad;   // big enough for the parchment and the flame both
+            public Vector4 Slice;       // the parchment's ends: left, right in u; in canvas units
             public float Age;
             public WordVariant Variant;
             public bool Live;
@@ -919,32 +920,17 @@ namespace PawType
 
         // ---- The evolution ---------------------------------------------------------
         // One clock, k from 0 to 1 over transformTime, read by both the parchment and
-        // the flame so they hand the one shape back and forth between them:
-        //   0.00 - 0.25  the parchment glows up into a flat white silhouette
-        //   0.25 - 0.80  the silhouette flickers between the parchment's shape and the
-        //                flame's, faster and faster, ending on the flame
-        //   0.80 - 1.00  a flash, and the flame's own colours come through
+        // the flame:
+        //   0.00 - 0.25  the parchment glows up into a flat white silhouette of itself
+        //   0.25 - 0.75  that silhouette changes shape, one way, into the flame's: drawn
+        //                by the flame's shader in its morph mode, which picks up exactly
+        //                where the parchment Image leaves off
+        //   0.72 - 0.95  a flash over the last of the change
+        //   0.80 - 1.00  the flame's own colours come through
 
-        const float EvolveFlickerFrom = 0.25f, EvolveFlickerTo = 0.8f;
-
-        /// <summary>How far through the flicker <paramref name="k"/> is, 0 to 1.</summary>
-        static float FlickerProgress(float k)
-        {
-            return Mathf.InverseLerp(EvolveFlickerFrom, EvolveFlickerTo, k);
-        }
-
-        /// <summary>
-        /// Whether it is the flame's shape that shows at <paramref name="k"/>. Nine swaps
-        /// with the gaps closing in -- each switch comes sooner than the last -- and it
-        /// lands on the flame.
-        /// </summary>
-        static bool FlameShowing(float k)
-        {
-            if (k < EvolveFlickerFrom) return false;
-            if (k >= EvolveFlickerTo) return true;
-            float x = FlickerProgress(k);
-            return (Mathf.FloorToInt(9f * x * x) & 1) == 1;
-        }
+        const float EvolveGlowEnd = 0.25f, EvolveMorphEnd = 0.75f;
+        /// <summary>The parchment's swell as it glows; the morph starts from this size.</summary>
+        const float EvolveSwell = 1.04f;
 
         Color SilhouetteColor(WordVariant v)
         {
@@ -953,18 +939,18 @@ namespace PawType
         }
 
         /// <summary>
-        /// The parchment's side of the evolution: it glows up into a white silhouette of
-        /// itself, then shows only on its turns of the flicker, a little narrower and
-        /// taller each time, as if it were being pulled into the flame's shape.
+        /// The parchment's part: it glows up into a white silhouette of itself, then is
+        /// gone, handed over to the flame's shader, which draws that same silhouette and
+        /// carries on changing its shape.
         /// </summary>
         void StepCollect(FallingWord w)
         {
             w.CollectTime += Time.deltaTime;
             float k = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, transformTime));
-            if (k >= EvolveFlickerTo) { Release(w); return; }
+            if (k >= EvolveGlowEnd) { Release(w); return; }
 
             var sil = SilhouetteColor(w.Variant);
-            float glow = Mathf.SmoothStep(0f, 1f, k / EvolveFlickerFrom);
+            float glow = Mathf.SmoothStep(0f, 1f, k / EvolveGlowEnd);
             if (w.Frost != null)
             {
                 w.Frost.SetColor("_SilColor", sil);
@@ -980,21 +966,16 @@ namespace PawType
             lc.a = 1f - Mathf.Clamp01(k / 0.2f);
             w.Label.color = lc;
 
-            float x = FlickerProgress(k);
-            float swell = 1f + 0.04f * glow;
-            w.Rect.localScale = new Vector3(swell * Mathf.Lerp(1f, 0.55f, x),
-                                            swell * Mathf.Lerp(1f, 1.12f, x), 1f);
-            bool shown = !FlameShowing(k);
-            if (w.Background.enabled != shown) w.Background.enabled = shown;
+            float swell = Mathf.Lerp(1f, EvolveSwell, glow);
+            w.Rect.localScale = new Vector3(swell, swell, 1f);
 
             if (w.Glow != null)
             {
                 var grt = w.Glow.rectTransform;
                 grt.anchoredPosition = w.Rect.anchoredPosition;
                 grt.localScale = w.Rect.localScale;
-                var flame = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
-                var gc = Color.Lerp(Color.white, flame, 0.5f);
-                gc.a = shown ? glow * (0.85f + 0.15f * Mathf.Sin(k * 60f)) : 0f;
+                var gc = SilhouetteColor(w.Variant);
+                gc.a = glow * 0.9f;
                 w.Glow.color = gc;
             }
         }
@@ -1139,6 +1120,12 @@ namespace PawType
             f.Target = target;
             f.Word = w.Rect.TransformPoint(w.Rect.rect.center);
             f.WordSize = w.CollectSize;
+            // Room for the parchment at its swell and the flame at full size, plus the
+            // silhouette's glow round both.
+            f.MorphQuad = new Vector2(
+                Mathf.Max(w.CollectSize.x * EvolveSwell, flameSize.x) + 60f,
+                Mathf.Max(w.CollectSize.y * 1.2f, flameSize.y) + 50f);
+            f.Slice = SliceOf(w.Background);
             f.From = BaseAt(f, 1f, flameSize.y);
             f.Age = 0f;
             f.Variant = w.Variant;
@@ -1151,6 +1138,9 @@ namespace PawType
                 f.Mat.SetFloat("_Seed", UnityEngine.Random.value * 10f);
                 f.Mat.SetColor("_SilColor", SilhouetteColor(w.Variant));
                 f.Mat.SetFloat("_Silhouette", 1f);
+                f.Mat.SetFloat("_Morph", 0f);
+                if (w.Background.sprite != null)
+                    f.Mat.SetTexture("_ScrollTex", w.Background.sprite.texture);
             }
             f.Img.rectTransform.localScale = Vector3.zero;
             f.Img.enabled = true;
@@ -1170,38 +1160,59 @@ namespace PawType
         }
 
         /// <summary>
-        /// The flame's side of the evolution, upright: a white silhouette on its turns of
-        /// the flicker, a little bigger each time; then a flash, a pop, and its own
-        /// colours coming through.
+        /// The flame's part of the evolution. Nothing while the parchment glows; then one
+        /// white silhouette in the morph quad, its shape running from the parchment's to
+        /// the flame's; then the flame proper, still white, its colours coming through
+        /// under the flash with a little pop.
         /// </summary>
         void PlaceIgnite(Wisp f, float k)
         {
-            float x = FlickerProgress(k);
-            float reveal = Mathf.InverseLerp(EvolveFlickerTo, 0.95f, k);
-            float size = Mathf.Lerp(0.75f, 1f, x) * (1f + 0.15f * Mathf.Sin(reveal * Mathf.PI));
-
             var rt = f.Img.rectTransform;
-            rt.position = BaseAt(f, k, flameSize.y * size);
-            rt.localScale = new Vector3(size, size, 1f);
-            rt.rotation = Quaternion.identity;
             var c = f.Img.color;
-            c.a = FlameShowing(k) ? 1f : 0f;
-            f.Img.color = c;
-            if (f.Mat != null)
-                f.Mat.SetFloat("_Silhouette",
-                               1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.82f, 1f, k)));
 
-            // The flash: swells in just before the last change and bursts out after it.
+            if (k < EvolveGlowEnd)
+            {
+                c.a = 0f;
+                f.Img.color = c;
+            }
+            else if (k < EvolveMorphEnd)
+            {
+                // Without the shader there is no morph to draw; the flash covers the gap.
+                c.a = f.Mat != null ? 1f : 0f;
+                f.Img.color = c;
+                if (f.Mat != null) PlaceMorph(f, k);
+            }
+            else
+            {
+                float reveal = Mathf.InverseLerp(EvolveMorphEnd, 0.95f, k);
+                float size = 1f + 0.15f * Mathf.Sin(reveal * Mathf.PI);
+                rt.pivot = new Vector2(0.5f, 0.2f);
+                rt.sizeDelta = flameSize;
+                rt.position = BaseAt(f, k, flameSize.y * size);
+                rt.localScale = new Vector3(size, size, 1f);
+                rt.rotation = Quaternion.identity;
+                c.a = 1f;
+                f.Img.color = c;
+                if (f.Mat != null)
+                {
+                    f.Mat.SetFloat("_Morph", 1f);
+                    f.Mat.SetVector("_FlameUV", new Vector4(1f, 1f, 0f, 0f));
+                    f.Mat.SetFloat("_Silhouette",
+                                   1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 1f, k)));
+                }
+            }
+
+            // The flash: swells in over the last of the change and bursts out after it.
             if (f.Flash != null)
             {
-                float into = Mathf.InverseLerp(0.74f, EvolveFlickerTo, k);
-                float outOf = Mathf.InverseLerp(EvolveFlickerTo, 0.95f, k);
-                float a = k < EvolveFlickerTo ? into * into : (1f - outOf) * (1f - outOf);
+                float into = Mathf.InverseLerp(0.68f, 0.78f, k);
+                float outOf = Mathf.InverseLerp(0.78f, 0.95f, k);
+                float a = k < 0.78f ? into * into : (1f - outOf) * (1f - outOf);
                 bool on = a > 0.003f;
                 if (f.Flash.enabled != on) f.Flash.enabled = on;
                 if (on)
                 {
-                    float d = flameSize.y * (0.8f + 1.8f * Mathf.InverseLerp(0.74f, 0.95f, k));
+                    float d = flameSize.y * (0.8f + 1.8f * Mathf.InverseLerp(0.68f, 0.95f, k));
                     var frt = f.Flash.rectTransform;
                     frt.position = f.Word;
                     frt.sizeDelta = new Vector2(d, d);
@@ -1210,6 +1221,63 @@ namespace PawType
                     f.Flash.color = fc;
                 }
             }
+        }
+
+        /// <summary>
+        /// The silhouette mid-change. The quad sits on the parchment's centre and holds
+        /// both shapes: the parchment, which starts exactly where the Image left off and
+        /// draws in towards the flame's width, and the flame, which grows into its full
+        /// size; the shader blends one into the other by <c>_Morph</c>.
+        /// </summary>
+        void PlaceMorph(Wisp f, float k)
+        {
+            float m = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, EvolveMorphEnd, k));
+            float draw = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(EvolveGlowEnd, 0.7f, k));
+
+            Vector2 q = f.MorphQuad;
+            var scroll = new Vector2(
+                Mathf.Lerp(f.WordSize.x * EvolveSwell, flameSize.x * 0.9f, draw),
+                Mathf.Lerp(f.WordSize.y * EvolveSwell, f.WordSize.y * 1.1f, draw));
+            Vector2 flame = flameSize * Mathf.Lerp(0.8f, 1f, m);
+
+            var rt = f.Img.rectTransform;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = q;
+            rt.position = f.Word;
+            rt.localScale = Vector3.one;
+            rt.rotation = Quaternion.identity;
+
+            f.Mat.SetFloat("_Morph", m);
+            f.Mat.SetVector("_FlameUV", Centred(q, flame));
+            f.Mat.SetVector("_ScrollUV", Centred(q, scroll));
+            // The rolled ends keep their width, as a sliced Image's do, until the
+            // parchment is narrower than the two of them together.
+            float fit = Mathf.Min(1f, scroll.x / Mathf.Max(1f, f.Slice.z + f.Slice.w));
+            f.Mat.SetVector("_ScrollSlice", new Vector4(f.Slice.x, f.Slice.y,
+                f.Slice.z * fit / scroll.x, f.Slice.w * fit / scroll.x));
+            f.Mat.SetVector("_ScrollSoft", new Vector4(6f / scroll.x, 6f / scroll.y, 0f, 0f));
+        }
+
+        /// <summary>
+        /// A sliced Image's left and right ends: in the texture's u, and in canvas units
+        /// as the Image draws them.
+        /// </summary>
+        static Vector4 SliceOf(Image img)
+        {
+            var sp = img != null ? img.sprite : null;
+            if (sp == null || sp.texture == null) return Vector4.zero;
+            float refPpu = img.canvas != null ? img.canvas.referencePixelsPerUnit : 100f;
+            float ppu = sp.pixelsPerUnit / refPpu * Mathf.Max(0.01f, img.pixelsPerUnitMultiplier);
+            float texW = sp.texture.width;
+            return new Vector4(sp.border.x / texW, sp.border.z / texW,
+                               sp.border.x / ppu, sp.border.z / ppu);
+        }
+
+        /// <summary>Maps the quad's uv onto a box of <paramref name="box"/> centred in it.</summary>
+        static Vector4 Centred(Vector2 quad, Vector2 box)
+        {
+            float sx = quad.x / Mathf.Max(1f, box.x), sy = quad.y / Mathf.Max(1f, box.y);
+            return new Vector4(sx, sy, -(sx - 1f) * 0.5f, -(sy - 1f) * 0.5f);
         }
 
         /// <summary>
@@ -1280,12 +1348,19 @@ namespace PawType
             float wid = drawIn * (1f - 0.15f * speed);
 
             var rt = f.Img.rectTransform;
+            rt.pivot = new Vector2(0.5f, 0.2f);
+            rt.sizeDelta = flameSize;
             rt.position = pos;
             rt.localScale = new Vector3(wid, len, 1f);
             var c = f.Img.color;
             c.a = 1f;
             f.Img.color = c;
-            if (f.Mat != null) f.Mat.SetFloat("_Silhouette", 0f);
+            if (f.Mat != null)
+            {
+                f.Mat.SetFloat("_Silhouette", 0f);
+                f.Mat.SetFloat("_Morph", 1f);
+                f.Mat.SetVector("_FlameUV", new Vector4(1f, 1f, 0f, 0f));
+            }
             if (f.Flash != null && f.Flash.enabled) f.Flash.enabled = false;
             // The flame points along +y; turn that to face back the way it came, so the
             // base leads and the tip trails.
