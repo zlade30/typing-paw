@@ -182,8 +182,10 @@ namespace PawType
         [Tooltip("Seconds the spirit flame takes to fly from the word to its power-up " +
                  "key. The charge lands as it does.")]
         [SerializeField] float collectDuration = 0.55f;
-        [Tooltip("Seconds the flame takes to flare up out of the word before it sets off.")]
-        [SerializeField] float igniteTime = 0.16f;
+        [Tooltip("Seconds the parchment takes to turn into the flame before it sets off: " +
+                 "a wide flame flares up over it, the parchment burns away inward under " +
+                 "it, and the flame draws itself in to its own shape.")]
+        [SerializeField] float transformTime = 0.5f;
         [Tooltip("The flame's width and length, in reference units.")]
         [SerializeField] Vector2 flameSize = new Vector2(84f, 168f);
         [Tooltip("How far the flame's path curves out sideways on its way to the key, in " +
@@ -235,7 +237,9 @@ namespace PawType
             public Image Img;
             public Material Mat;
             public RectTransform Target;
-            public Vector3 From;
+            public Vector3 From;        // the flame's base when it sets off
+            public Vector3 Word;        // the parchment's centre
+            public Vector2 WordSize;
             public float Age;
             public WordVariant Variant;
             public bool Live;
@@ -891,22 +895,26 @@ namespace PawType
         }
 
         /// <summary>
-        /// The word gives itself up to the flame: a quick swell, then it shrinks away and
-        /// fades while the flame flares up out of it.
+        /// The parchment burns up into the flame: it takes on the flame's colour, then
+        /// burns away inward from both ends, shrinking and fading, under the flame that
+        /// has flared up over it.
         /// </summary>
         void StepCollect(FallingWord w)
         {
             w.CollectTime += Time.deltaTime;
-            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, igniteTime * 1.4f));
-            float swell = 1f + 0.1f * Mathf.Sin(Mathf.Clamp01(t / 0.35f) * Mathf.PI);
-            float s = swell * Mathf.Lerp(1f, 0.2f, Mathf.SmoothStep(0f, 1f, t));
-            w.Rect.localScale = new Vector3(s, s, 1f);
+            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, transformTime));
+            float swell = 1f + 0.06f * Mathf.Sin(Mathf.Clamp01(t / 0.25f) * Mathf.PI);
+            float sx = swell * (1f - 0.9f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.85f, t)));
+            float sy = swell * (1f - 0.5f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 0.9f, t)));
+            w.Rect.localScale = new Vector3(sx, sy, 1f);
 
             var lc = TextColorFor(w.Variant);
-            lc.a = 1f - Mathf.Clamp01(t / 0.5f);
+            lc.a = 1f - Mathf.Clamp01(t / 0.3f);
             w.Label.color = lc;
-            var bc = wordColor;
-            bc.a *= 1f - Mathf.SmoothStep(0f, 1f, t);
+
+            var flame = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
+            var bc = Color.Lerp(wordColor, flame, Mathf.SmoothStep(0f, 1f, t / 0.35f));
+            bc.a = wordColor.a * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.85f, t)));
             w.Background.color = bc;
 
             if (t >= 1f) Release(w);
@@ -1019,7 +1027,9 @@ namespace PawType
             }
 
             f.Target = target;
-            f.From = w.Rect.TransformPoint(w.Rect.rect.center);
+            f.Word = w.Rect.TransformPoint(w.Rect.rect.center);
+            f.WordSize = w.CollectSize;
+            f.From = BaseAt(f, 1f);
             f.Age = 0f;
             f.Variant = w.Variant;
             f.Live = true;
@@ -1032,14 +1042,44 @@ namespace PawType
             }
             f.Img.rectTransform.localScale = Vector3.zero;
             f.Img.enabled = true;
-            PlaceFlame(f, 0f);
+            PlaceIgnite(f, 0f);
         }
 
         /// <summary>
-        /// Flares up out of the word, then flies to its key along a curve base-first, like
-        /// a comet: the round of the flame leads and its tongues and droplets stream out
-        /// behind, stretched at speed and drawn in as it reaches the key. Nothing here reads the word, which may already be back in the
-        /// pool.
+        /// Where the flame's base stands over its parchment, <paramref name="k"/> of the
+        /// way through the transformation: low on the parchment, so the flame rises up
+        /// over it, then lifting a little off it as the parchment goes.
+        /// </summary>
+        Vector3 BaseAt(Wisp f, float k)
+        {
+            float lift = -0.3f * f.WordSize.y
+                         + 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, k));
+            return f.Word + Vector3.up * (lift * _area.lossyScale.y);
+        }
+
+        /// <summary>
+        /// The flame over its parchment, upright: it flares up wide enough to engulf it,
+        /// then draws itself in to its own shape as the parchment burns away under it.
+        /// </summary>
+        void PlaceIgnite(Wisp f, float k)
+        {
+            float grow = Overshoot(Mathf.Clamp01(k / 0.25f));
+            float engulf = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.85f, k));
+            float w = Mathf.Lerp(flameSize.x, f.WordSize.x * 0.85f, engulf);
+            float l = Mathf.Lerp(flameSize.y, f.WordSize.y * 1.9f, engulf);
+
+            var rt = f.Img.rectTransform;
+            rt.position = BaseAt(f, k);
+            rt.localScale = new Vector3(grow * w / Mathf.Max(1f, flameSize.x),
+                                        grow * l / Mathf.Max(1f, flameSize.y), 1f);
+            rt.rotation = Quaternion.identity;
+        }
+
+        /// <summary>
+        /// Burns its parchment up into itself, then flies to its key along a curve
+        /// base-first, like a comet: the round of the flame leads and its tongues and
+        /// droplets stream out behind, stretched at speed and drawn in as it reaches the
+        /// key. Nothing here reads the word, which may already be back in the pool.
         /// </summary>
         void StepFlames(float dt)
         {
@@ -1052,7 +1092,13 @@ namespace PawType
                 if (!f.Live) continue;
                 f.Age += dt;
 
-                float u = Mathf.Clamp01((f.Age - igniteTime) / fly);
+                if (f.Age < transformTime)
+                {
+                    PlaceIgnite(f, f.Age / Mathf.Max(0.01f, transformTime));
+                    continue;
+                }
+
+                float u = Mathf.Clamp01((f.Age - transformTime) / fly);
                 if (f.Target == null || u >= 1f)
                 {
                     f.Live = false;
@@ -1090,19 +1136,20 @@ namespace PawType
             Vector3 pos = r * r * from + 2f * r * s * bend + s * s * to;
             Vector3 heading = 2f * r * (bend - from) + 2f * s * (to - bend);
 
-            float ignite = Mathf.Clamp01(f.Age / Mathf.Max(0.01f, igniteTime));
-            float grow = Overshoot(ignite);
             float speed = Mathf.Sin(u * Mathf.PI);
             float drawIn = Mathf.Lerp(1f, 0.3f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.82f, 1f, u)));
-            float len = grow * drawIn * (1f + 0.35f * speed);
-            float wid = grow * drawIn * (1f - 0.15f * speed);
+            float len = drawIn * (1f + 0.35f * speed);
+            float wid = drawIn * (1f - 0.15f * speed);
 
             var rt = f.Img.rectTransform;
             rt.position = pos;
             rt.localScale = new Vector3(wid, len, 1f);
             // The flame points along +y; turn that to face back the way it came, so the
             // base leads and the tip trails.
+            // Turned from upright onto its path over the first stretch of the flight,
+            // rather than snapping round the moment it sets off.
             float ang = Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg + 90f;
+            ang = Mathf.LerpAngle(0f, ang, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.25f, u)));
             rt.rotation = Quaternion.Euler(0f, 0f, ang);
         }
 
