@@ -176,15 +176,21 @@ namespace PawType
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
         [Header("Level card")]
+        [Tooltip("The card: cream, clouds along its top, bushes in its bottom corners. " +
+                 "Nine-sliced, so it stretches without bending either.")]
+        [SerializeField] Sprite cardSprite;
+        [Tooltip("The arched green banner the title sits on.")]
+        [SerializeField] Sprite cardRibbonSprite;
+        [Tooltip("The gold star and its rays, over the banner.")]
+        [SerializeField] Sprite cardStarSprite;
+        [Tooltip("One row of stats. Sliced across its width.")]
+        [SerializeField] Sprite cardPillSprite;
         [Tooltip("The paper stack sitting in the bushes at the card's bottom corner.")]
         [SerializeField] Sprite cardPaperSprite;
-        [Tooltip("The paler panel inside the card.")]
-        [SerializeField] Color cardInnerColor = new Color(1f, 0.97f, 0.91f, 1f);
         [Tooltip("The title on the ribbon and the words of the stats.")]
         [SerializeField] Color cardTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [Tooltip("The numbers in the stats.")]
         [SerializeField] Color cardValueColor = new Color(0.31f, 0.60f, 0.15f, 1f);
-        [SerializeField] Color cardPillColor = new Color(0.97f, 0.88f, 0.78f, 1f);
         [SerializeField] Color cardButtonColor = new Color(0.43f, 0.71f, 0.25f, 1f);
 
         State _state = State.Idle;
@@ -209,8 +215,11 @@ namespace PawType
         bool _wasBurning;
         TMP_Text _cardTitle, _statCleared, _statAccuracy, _statNext, _statPoints, _cardNote;
         RectTransform _cardRoot, _cardStar, _cardButton;
-        Image[] _cardRays;
         float _cardAge;
+
+        // Measured off the ribbon art: the arc its band follows, as a share of the
+        // sprite's width, and how far up the sprite the band's middle runs.
+        const float RibbonArc = 1.24f, RibbonMidline = 0.69f;
 
         void OnEnable()
         {
@@ -789,10 +798,10 @@ namespace PawType
         /// read in the same place and mean the same kind of pause.
         /// </summary>
         /// <summary>
-        /// The level-clear card: a puffy cream card under an arched green ribbon with the
-        /// title on it and a gold star over it, two split pills of stats, a green CONTINUE
-        /// button, and bushes along the bottom with the paper stack in them. All of it
-        /// built here from generated shapes (CardArt) and the game's own paper art.
+        /// The level-clear card, from the card art: the cream card with its clouds and
+        /// bushes, the arched ribbon with the title bent along it, the gold star over it,
+        /// two pills of stats, the paper stack in the bushes, and a green CONTINUE button
+        /// made here to match.
         /// </summary>
         void BuildLevelCard()
         {
@@ -807,103 +816,56 @@ namespace PawType
 
             // Everything on one root, so the card can pop in as one piece.
             _cardRoot = UiFactory.Rect(levelCardPanel, "Card");
-            Place(_cardRoot, new Vector2(690f, 620f), Vector2.zero);
+            Place(_cardRoot, new Vector2(700f, 640f), Vector2.zero);
 
-            // A soft shadow under the card, then puffs of cloud along its top, then the
-            // card itself and a paler panel inside it.
-            var shadow = UiFactory.Panel(_cardRoot, "Shadow", new Color(0f, 0f, 0f, 0.22f));
-            Rounded(shadow, 64f);
-            shadow.rectTransform.offsetMin = new Vector2(0f, -14f);
-            shadow.rectTransform.offsetMax = new Vector2(0f, -14f);
-            foreach (var puff in new[] { new Vector3(-282f, 250f, 82f), new Vector3(-190f, 292f, 60f),
-                                         new Vector3(282f, 250f, 82f), new Vector3(190f, 292f, 60f) })
-            {
-                var c = UiFactory.Panel(_cardRoot, "Cloud", cardColor, CardArt.Circle());
-                c.type = Image.Type.Simple;
-                Place(c.rectTransform, Vector2.one * puff.z * 2f, new Vector2(puff.x, puff.y));
-            }
-            var body = UiFactory.Panel(_cardRoot, "Body", cardColor);
-            Rounded(body, 64f);
-            var inner = UiFactory.Panel(body.rectTransform, "Inner", cardInnerColor);
-            Rounded(inner, 46f);
-            inner.rectTransform.offsetMin = new Vector2(22f, 22f);
-            inner.rectTransform.offsetMax = new Vector2(-22f, -22f);
+            var body = Art(_cardRoot, "Body", cardSprite, new Vector2(700f, 640f), Vector2.zero);
+            if (body != null) body.type = Image.Type.Sliced;
+            else UiFactory.Dress(UiFactory.Panel(_cardRoot, "Body", cardColor), cardColor);
 
-            // Hills and bushes along the bottom, cut to the card's rounded shape.
-            var clip = UiFactory.Panel(body.rectTransform, "Clip", Color.white);
-            Rounded(clip, 64f);
-            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var hill = new Color(0.73f, 0.86f, 0.46f, 1f);
-            var bush = new Color(0.55f, 0.76f, 0.30f, 1f);
-            foreach (var h in new[] { new Vector3(-270f, -330f, 130f), new Vector3(-60f, -372f, 150f),
-                                      new Vector3(170f, -352f, 140f), new Vector3(330f, -318f, 110f),
-                                      new Vector3(60f, -330f, 92f) })
-                Blob(clip.rectTransform, hill, h);
-            foreach (var h in new[] { new Vector3(-335f, -292f, 66f), new Vector3(-215f, -318f, 58f),
-                                      new Vector3(225f, -298f, 64f), new Vector3(330f, -282f, 56f),
-                                      new Vector3(40f, -338f, 60f), new Vector3(120f, -346f, 62f),
-                                      new Vector3(-110f, -348f, 56f) })
-                Blob(clip.rectTransform, bush, h);
-            if (cardPaperSprite != null)
-            {
-                var paper = UiFactory.Panel(body.rectTransform, "Paper", Color.white, cardPaperSprite);
-                paper.type = Image.Type.Simple;
-                paper.preserveAspect = true;
-                Place(paper.rectTransform, new Vector2(150f, 120f), new Vector2(-250f, -236f));
-            }
+            Art(_cardRoot, "Paper", cardPaperSprite, new Vector2(130f, 82f), new Vector2(-278f, -246f));
 
             // The ribbon across the top, the title bent to follow it.
-            var ribbon = UiFactory.Panel(_cardRoot, "Ribbon", Color.white, CardArt.Ribbon());
-            ribbon.type = Image.Type.Simple;
-            float ribbonW = 780f;
-            Place(ribbon.rectTransform,
-                  new Vector2(ribbonW, ribbonW * CardArt.RibbonH / CardArt.RibbonW), new Vector2(0f, 205f));
-            var titleRt = UiFactory.Rect(ribbon.rectTransform, "Title");
-            titleRt.anchorMin = new Vector2(0f, CardArt.RibbonMidline);
-            titleRt.anchorMax = new Vector2(1f, CardArt.RibbonMidline);
+            const float ribbonW = 600f;
+            float ribbonH = cardRibbonSprite != null
+                ? ribbonW * cardRibbonSprite.rect.height / cardRibbonSprite.rect.width : 190f;
+            var ribbon = Art(_cardRoot, "Ribbon", cardRibbonSprite, new Vector2(ribbonW, ribbonH),
+                             new Vector2(0f, 214f));
+            var titleParent = ribbon != null ? ribbon.rectTransform : _cardRoot;
+            var titleRt = UiFactory.Rect(titleParent, "Title");
+            titleRt.anchorMin = new Vector2(0f, RibbonMidline);
+            titleRt.anchorMax = new Vector2(1f, RibbonMidline);
             titleRt.sizeDelta = new Vector2(0f, 100f);
-            _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR!", 58f, cardTextColor);
+            _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR!", 54f, cardTextColor);
             _cardTitle.fontStyle = FontStyles.Bold;
             _cardTitle.textWrappingMode = TextWrappingModes.NoWrap;
-            _cardTitle.gameObject.AddComponent<CurvedText>().radius = CardArt.RibbonCurve * ribbonW;
+            _cardTitle.gameObject.AddComponent<CurvedText>().radius = RibbonArc * ribbonW;
 
-            // The star over the ribbon, with four short rays.
-            var star = UiFactory.Panel(_cardRoot, "Star", Color.white, CardArt.Star());
-            star.type = Image.Type.Simple;
-            _cardStar = star.rectTransform;
-            Place(_cardStar, new Vector2(150f, 150f), new Vector2(0f, 322f));
-            _cardRays = new Image[4];
-            float[] rayAngles = { 35f, 58f, 122f, 145f };
-            for (int i = 0; i < 4; i++)
-            {
-                var ray = UiFactory.Panel(_cardRoot, "Ray", new Color(1f, 0.80f, 0.18f, 1f));
-                Rounded(ray, 7f);
-                float a = rayAngles[i] * Mathf.Deg2Rad;
-                Place(ray.rectTransform, new Vector2(14f, 40f),
-                      new Vector2(0f, 322f) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 108f);
-                ray.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rayAngles[i] - 90f);
-                _cardRays[i] = ray;
-            }
-            star.rectTransform.SetAsLastSibling();
+            // The star, with its rays, over the ribbon.
+            float starW = 340f;
+            float starH = cardStarSprite != null
+                ? starW * cardStarSprite.rect.height / cardStarSprite.rect.width : 130f;
+            var star = Art(_cardRoot, "Star", cardStarSprite, new Vector2(starW, starH),
+                           new Vector2(0f, 352f));
+            _cardStar = star != null ? star.rectTransform : UiFactory.Rect(_cardRoot, "Star");
 
             // The stats: two pills, each split in two by a thin line.
-            StatPill(new Vector2(0f, 38f), out _statCleared, out _statAccuracy);
-            StatPill(new Vector2(0f, -60f), out _statNext, out _statPoints);
+            StatPill(new Vector2(0f, 55f), out _statCleared, out _statAccuracy);
+            StatPill(new Vector2(0f, -45f), out _statNext, out _statPoints);
             var noteRt = UiFactory.Rect(_cardRoot, "Note");
-            Place(noteRt, new Vector2(600f, 40f), new Vector2(0f, -122f));
+            Place(noteRt, new Vector2(600f, 40f), new Vector2(0f, -110f));
             _cardNote = UiFactory.Label(noteRt, "Label", "", 24f, cardTextColor);
 
             // CONTINUE: a green pill on a darker lip, inside a paler rim, with a play mark.
             var lip = UiFactory.Panel(_cardRoot, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
             Rounded(lip, 52f);
-            Place(lip.rectTransform, new Vector2(430f, 112f), new Vector2(0f, -206f));
+            Place(lip.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -213f));
             var rim = UiFactory.Panel(_cardRoot, "ButtonRim", new Color(0.70f, 0.87f, 0.45f, 1f));
             Rounded(rim, 56f);
-            Place(rim.rectTransform, new Vector2(430f, 112f), new Vector2(0f, -198f));
+            Place(rim.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -205f));
             var face = UiFactory.Panel(_cardRoot, "Continue", cardButtonColor);
             Rounded(face, 48f);
             _cardButton = face.rectTransform;
-            Place(_cardButton, new Vector2(414f, 96f), new Vector2(0f, -198f));
+            Place(_cardButton, new Vector2(384f, 96f), new Vector2(0f, -205f));
             face.raycastTarget = true;
             var btn = face.gameObject.AddComponent<Button>();
             btn.targetGraphic = face;
@@ -932,9 +894,20 @@ namespace PawType
             levelCardPanel.gameObject.SetActive(false);
         }
 
+        /// <summary>A piece of card art, or nothing when the sprite is missing.</summary>
+        Image Art(RectTransform parent, string name, Sprite sprite, Vector2 size, Vector2 at)
+        {
+            if (sprite == null) return null;
+            var img = UiFactory.Panel(parent, name, Color.white, sprite);
+            img.type = Image.Type.Simple;
+            img.raycastTarget = false;
+            Place(img.rectTransform, size, at);
+            return img;
+        }
+
         /// <summary>
         /// The card pops in: the whole of it with a small overshoot, then the star drops in
-        /// spinning, its rays after it, and the button keeps breathing to be pressed.
+        /// with a twist, and the button keeps breathing to be pressed.
         /// </summary>
         void StepLevelCard(float dt)
         {
@@ -945,15 +918,7 @@ namespace PawType
             float st = Mathf.Clamp01((_cardAge - 0.15f) / 0.4f);
             float ss = Pop(st, 0f);
             _cardStar.localScale = new Vector3(ss, ss, 1f);
-            _cardStar.localRotation = Quaternion.Euler(0f, 0f, (1f - st) * (1f - st) * -40f);
-            float ra = Mathf.Clamp01((_cardAge - 0.4f) / 0.25f);
-            if (_cardRays != null)
-                foreach (var r in _cardRays)
-                {
-                    var c = r.color;
-                    c.a = ra;
-                    r.color = c;
-                }
+            _cardStar.localRotation = Quaternion.Euler(0f, 0f, (1f - st) * (1f - st) * -25f);
 
             float b = 1f + 0.025f * Mathf.Sin(Mathf.Max(0f, _cardAge - 0.6f) * 4f);
             _cardButton.localScale = new Vector3(b, b, 1f);
@@ -977,8 +942,12 @@ namespace PawType
 
         void StatPill(Vector2 at, out TMP_Text left, out TMP_Text right)
         {
-            var pill = UiFactory.Panel(_cardRoot, "Stats", cardPillColor);
-            Rounded(pill, 42f);
+            var pill = cardPillSprite != null
+                ? UiFactory.Panel(_cardRoot, "Stats", Color.white, cardPillSprite)
+                : UiFactory.Panel(_cardRoot, "Stats", new Color(0.97f, 0.88f, 0.78f, 1f));
+            pill.type = Image.Type.Sliced;
+            pill.raycastTarget = false;
+            if (cardPillSprite == null) Rounded(pill, 42f);
             Place(pill.rectTransform, new Vector2(600f, 84f), at);
             var line = UiFactory.Panel(pill.rectTransform, "Divider", new Color(0.85f, 0.68f, 0.52f, 1f),
                                        UiFactory.SolidRect());
@@ -996,13 +965,6 @@ namespace PawType
             var t = UiFactory.Label(rt, "Label", "", 30f, cardTextColor);
             t.textWrappingMode = TextWrappingModes.NoWrap;
             return t;
-        }
-
-        void Blob(RectTransform parent, Color color, Vector3 circle)
-        {
-            var b = UiFactory.Panel(parent, "Bush", color, CardArt.Circle());
-            b.type = Image.Type.Simple;
-            Place(b.rectTransform, Vector2.one * circle.z * 2f, new Vector2(circle.x, circle.y));
         }
 
         /// <summary>Centred on its parent's middle, <paramref name="size"/> big, at <paramref name="at"/>.</summary>
