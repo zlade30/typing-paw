@@ -65,6 +65,12 @@ namespace PawType
         public Vector3 CollectFrom;
         public Vector3 CollectTo;
         public Vector2 CollectSize;
+        /// <summary>
+        /// The halo behind the parchment as it glows into a flame. Lives in the play area
+        /// beside the pill rather than in it, so it can draw behind the parchment; made
+        /// the first time this pill is collected and reused after.
+        /// </summary>
+        public Image Glow;
 
         /// <summary>
         /// This pill's own FrostedPaper material, on the background image. Frost is a

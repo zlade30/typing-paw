@@ -183,9 +183,9 @@ namespace PawType
                  "key. The charge lands as it does.")]
         [SerializeField] float collectDuration = 0.55f;
         [Tooltip("Seconds the parchment takes to turn into the flame before it sets off: " +
-                 "a wide flame flares up over it, the parchment burns away inward under " +
-                 "it, and the flame draws itself in to its own shape.")]
-        [SerializeField] float transformTime = 0.5f;
+                 "it glows, then narrows and fades into the flame's colour while the " +
+                 "flame grows out of the same spot, and the flame lifts off.")]
+        [SerializeField] float transformTime = 0.6f;
         [Tooltip("The flame's width and length, in reference units.")]
         [SerializeField] Vector2 flameSize = new Vector2(84f, 168f);
         [Tooltip("How far the flame's path curves out sideways on its way to the key, in " +
@@ -249,6 +249,26 @@ namespace PawType
         RectTransform _flameLayer;
         Shader _flameShader;
         Material _glowMat;
+        bool _glowMissing;
+        /// <summary>How far a glow reaches past what it lights, as a share of its size.</summary>
+        const float GlowPad = 0.35f;
+
+        /// <summary>The IconGlow material, shared by the keys and the parchments.</summary>
+        Material GlowMaterial()
+        {
+            if (_glowMat != null || _glowMissing) return _glowMat;
+            var shader = Shader.Find(GlowShaderName);
+            if (shader == null)
+            {
+                _glowMissing = true;
+                Debug.LogWarning("[PawType] " + GlowShaderName + " not found; power-up keys " +
+                                 "and parchments will not glow.");
+                return null;
+            }
+            _glowMat = new Material(shader);
+            _glowMat.SetFloat("_Pad", GlowPad);
+            return _glowMat;
+        }
 
         /// <summary>The light on a power-up key's icon while a stream pours into it.</summary>
         class KeyGlow
@@ -890,34 +910,88 @@ namespace PawType
             w.CollectFrom = w.Rect.position;
             w.CollectTo = Centre(target);
             w.CollectSize = w.Rect.sizeDelta;
+            LightParchment(w, w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor);
             Launch(w, target);
             return true;
         }
 
         /// <summary>
-        /// The parchment burns up into the flame: it takes on the flame's colour, then
-        /// burns away inward from both ends, shrinking and fading, under the flame that
-        /// has flared up over it.
+        /// The parchment glows, then turns into the flame: it swells a little and takes
+        /// on the flame's colour while a halo of its own outline rises behind it; then it
+        /// narrows towards the flame's width and fades as the flame grows out of it.
         /// </summary>
         void StepCollect(FallingWord w)
         {
             w.CollectTime += Time.deltaTime;
             float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, transformTime));
-            float swell = 1f + 0.06f * Mathf.Sin(Mathf.Clamp01(t / 0.25f) * Mathf.PI);
-            float sx = swell * (1f - 0.9f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.85f, t)));
-            float sy = swell * (1f - 0.5f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 0.9f, t)));
-            w.Rect.localScale = new Vector3(sx, sy, 1f);
+            var flame = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
+
+            float lit = Mathf.SmoothStep(0f, 1f, t / 0.3f);
+            float morph = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.8f, t));
+            float gone = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.8f, t));
+
+            // Swells as it lights, with a flicker of a pulse; then draws in towards the
+            // width of the flame it is becoming.
+            float swell = 1f + 0.08f * lit + 0.03f * Mathf.Sin(t * 40f) * lit * (1f - morph);
+            float narrow = flameSize.x / Mathf.Max(1f, w.CollectSize.x);
+            w.Rect.localScale = new Vector3(swell * Mathf.Lerp(1f, narrow, morph),
+                                            swell * Mathf.Lerp(1f, 0.85f, morph), 1f);
 
             var lc = TextColorFor(w.Variant);
-            lc.a = 1f - Mathf.Clamp01(t / 0.3f);
+            lc.a = 1f - Mathf.Clamp01(t / 0.25f);
             w.Label.color = lc;
 
-            var flame = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
-            var bc = Color.Lerp(wordColor, flame, Mathf.SmoothStep(0f, 1f, t / 0.35f));
-            bc.a = wordColor.a * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.85f, t)));
+            // Paler of the flame while it glows, the flame itself as it turns.
+            var bc = Color.Lerp(wordColor, Color.Lerp(flame, Color.white, 0.55f), lit);
+            bc = Color.Lerp(bc, flame, morph);
+            bc.a = wordColor.a * (1f - gone);
             w.Background.color = bc;
 
+            if (w.Glow != null)
+            {
+                var grt = w.Glow.rectTransform;
+                grt.anchoredPosition = w.Rect.anchoredPosition;
+                grt.localScale = w.Rect.localScale;
+                var gc = flame;
+                gc.a = lit * (1f - gone) * (0.85f + 0.15f * Mathf.Sin(t * 30f));
+                w.Glow.color = gc;
+            }
+
             if (t >= 1f) Release(w);
+        }
+
+        /// <summary>
+        /// A halo of the parchment's own outline, in the play area just behind it -- the
+        /// parchment is its pill's own root Image, so nothing inside the pill can draw
+        /// behind it. Kept on the word and reused.
+        /// </summary>
+        void LightParchment(FallingWord w, Color flame)
+        {
+            var mat = GlowMaterial();
+            if (mat == null) return;
+            if (w.Glow == null)
+            {
+                var img = UiFactory.Panel(_area, w.name + "Glow", Color.clear, w.Background.sprite);
+                img.raycastTarget = false;
+                img.material = mat;
+                w.Glow = img;
+            }
+            var g = w.Glow;
+            g.sprite = w.Background.sprite;
+            g.type = Image.Type.Simple;
+            g.preserveAspect = false;
+            var rt = g.rectTransform;
+            rt.anchorMin = w.Rect.anchorMin;
+            rt.anchorMax = w.Rect.anchorMax;
+            rt.pivot = w.Rect.pivot;
+            rt.sizeDelta = w.Rect.sizeDelta * (1f + 2f * GlowPad);
+            rt.anchoredPosition = w.Rect.anchoredPosition;
+            rt.localScale = Vector3.one;
+            rt.SetSiblingIndex(w.Rect.GetSiblingIndex());
+            var c = flame;
+            c.a = 0f;
+            g.color = c;
+            g.enabled = true;
         }
 
         /// <summary>
@@ -953,20 +1027,8 @@ namespace PawType
             var iconImg = icon != null ? icon.GetComponent<Image>() : null;
             if (iconImg == null || iconImg.sprite == null) return null;
 
-            if (_glowMat == null)
-            {
-                var shader = Shader.Find(GlowShaderName);
-                if (shader == null)
-                {
-                    Debug.LogWarning("[PawType] " + GlowShaderName + " not found; power-up " +
-                                     "keys will not glow as they fill.");
-                    return null;
-                }
-                _glowMat = new Material(shader);
-            }
-
-            const float pad = 0.35f;       // must match the material's _Pad
-            _glowMat.SetFloat("_Pad", pad);
+            if (GlowMaterial() == null) return null;
+            const float pad = GlowPad;
             // A sibling of the icon, just before it: over the key's face, under the icon.
             // Anchored past the icon's own anchors rather than offset by its measured
             // size, which may not be laid out yet; this way it always tracks the icon.
@@ -982,7 +1044,7 @@ namespace PawType
             img.type = Image.Type.Simple;
             img.preserveAspect = iconImg.preserveAspect;
             img.raycastTarget = false;
-            img.material = _glowMat;
+            img.material = GlowMaterial();
             var c = color;
             c.a = 0f;
             img.color = c;
@@ -1029,7 +1091,7 @@ namespace PawType
             f.Target = target;
             f.Word = w.Rect.TransformPoint(w.Rect.rect.center);
             f.WordSize = w.CollectSize;
-            f.From = BaseAt(f, 1f);
+            f.From = BaseAt(f, 1f, flameSize.y);
             f.Age = 0f;
             f.Variant = w.Variant;
             f.Live = true;
@@ -1046,33 +1108,37 @@ namespace PawType
         }
 
         /// <summary>
-        /// Where the flame's base stands over its parchment, <paramref name="k"/> of the
-        /// way through the transformation: low on the parchment, so the flame rises up
-        /// over it, then lifting a little off it as the parchment goes.
+        /// Where the flame's base stands, for a flame <paramref name="length"/> long,
+        /// <paramref name="k"/> of the way through the transformation: placed so the
+        /// flame is centred on its parchment, then lifting a little off it at the end.
         /// </summary>
-        Vector3 BaseAt(Wisp f, float k)
+        Vector3 BaseAt(Wisp f, float k, float length)
         {
-            float lift = -0.3f * f.WordSize.y
-                         + 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, k));
+            float lift = -0.3f * length
+                         + 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 1f, k));
             return f.Word + Vector3.up * (lift * _area.lossyScale.y);
         }
 
         /// <summary>
-        /// The flame over its parchment, upright: it flares up wide enough to engulf it,
-        /// then draws itself in to its own shape as the parchment burns away under it.
+        /// The flame growing out of its parchment, upright. Nothing while the parchment
+        /// only glows; then it fades in at the parchment's own footprint -- wide and
+        /// short -- and draws itself into its own shape as the parchment fades out.
         /// </summary>
         void PlaceIgnite(Wisp f, float k)
         {
-            float grow = Overshoot(Mathf.Clamp01(k / 0.25f));
-            float engulf = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.85f, k));
-            float w = Mathf.Lerp(flameSize.x, f.WordSize.x * 0.85f, engulf);
-            float l = Mathf.Lerp(flameSize.y, f.WordSize.y * 1.9f, engulf);
+            float show = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.65f, k));
+            float m = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.85f, k));
+            float w = Mathf.Lerp(f.WordSize.x * 0.8f, flameSize.x, m);
+            float l = Mathf.Lerp(f.WordSize.y * 1.1f, flameSize.y, m);
 
             var rt = f.Img.rectTransform;
-            rt.position = BaseAt(f, k);
-            rt.localScale = new Vector3(grow * w / Mathf.Max(1f, flameSize.x),
-                                        grow * l / Mathf.Max(1f, flameSize.y), 1f);
+            rt.position = BaseAt(f, k, l);
+            rt.localScale = new Vector3(w / Mathf.Max(1f, flameSize.x),
+                                        l / Mathf.Max(1f, flameSize.y), 1f);
             rt.rotation = Quaternion.identity;
+            var c = f.Img.color;
+            c.a = show;
+            f.Img.color = c;
         }
 
         /// <summary>
@@ -1144,6 +1210,9 @@ namespace PawType
             var rt = f.Img.rectTransform;
             rt.position = pos;
             rt.localScale = new Vector3(wid, len, 1f);
+            var c = f.Img.color;
+            c.a = 1f;
+            f.Img.color = c;
             // The flame points along +y; turn that to face back the way it came, so the
             // base leads and the tip trails.
             // Turned from upright onto its path over the first stretch of the flight,
@@ -1465,6 +1534,7 @@ namespace PawType
             if (w.Frost != null) w.Frost.SetFloat("_Freeze", 0f);
             if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;
+            if (w.Glow != null) w.Glow.enabled = false;
 
             w.gameObject.SetActive(false);
             _active.Remove(w);
