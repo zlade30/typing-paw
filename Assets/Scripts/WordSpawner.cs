@@ -179,30 +179,16 @@ namespace PawType
         [SerializeField] float freezeSpreadSeconds = 0.55f;
 
         [Header("Collect (coloured words)")]
-        [Tooltip("Seconds the spirit flame takes to fly from the word to its power-up " +
-                 "key. The charge lands as it does.")]
-        [SerializeField] float collectDuration = 0.55f;
-        [Tooltip("Seconds the parchment takes to evolve into the flame before it sets " +
-                 "off: it glows into a white silhouette, the silhouette changes shape " +
-                 "from the parchment into the flame, and a flash reveals the flame.")]
-        [SerializeField] float transformTime = 0.9f;
-        [Tooltip("The flame's width and length, in reference units.")]
-        [SerializeField] Vector2 flameSize = new Vector2(84f, 168f);
-        [Tooltip("How far the flame's path curves out sideways on its way to the key, in " +
-                 "reference units. Its head stays aimed at the key all the way, like a " +
-                 "homing missile's.")]
-        [SerializeField] float flameArc = 80f;
-        [Tooltip("How far the tail whips from side to side in flight, in flame lengths, " +
-                 "at its slowest and at full speed.")]
-        [SerializeField] Vector2 flameTailWave = new Vector2(0.06f, 0.12f);
-        [Tooltip("Droplets thrown off the tail a second in flight, roughly.")]
-        [SerializeField] float flameDropRate = 2.4f;
-        [Tooltip("How brightly the key's icon glows as the flame comes in. The flame " +
-                 "landing, which banks the charge, flares it fully.")]
-        [SerializeField, Range(0f, 1f)] float keyGlow = 0.55f;
-        [Tooltip("Colour of the flame and the glow, from a blue word and from a red one.")]
-        [SerializeField] Color blueOrbColor = new Color(0.30f, 0.80f, 1f, 1f);
-        [SerializeField] Color redOrbColor = new Color(1f, 0.55f, 0.20f, 1f);
+        [Tooltip("Seconds a cleared coloured parchment ripples away for.")]
+        [SerializeField] float collectDuration = 0.5f;
+        [Tooltip("Seconds the power-up key ripples for as it takes the charge.")]
+        [SerializeField] float keyRippleDuration = 0.6f;
+        [Tooltip("How much the key's icon swells as the charge lands.")]
+        [SerializeField] float keyPunch = 0.15f;
+        [Tooltip("Colour of the ripple's rings, on a blue parchment and its key, and on a " +
+                 "red one and its key.")]
+        [SerializeField] Color blueRippleColor = new Color(0.55f, 0.85f, 1f, 1f);
+        [SerializeField] Color redRippleColor = new Color(1f, 0.62f, 0.35f, 1f);
 
         [Header("Slow (Turtle power-up)")]
         [Tooltip("How long the fall stays slowed.")]
@@ -234,69 +220,31 @@ namespace PawType
         }
         RectTransform _fireTarget, _iceTarget;
 
-        const string FlameShaderName = "PawType/SpiritFlame";
-        const string GlowShaderName = "PawType/IconGlow";
+        const string RippleShaderName = "PawType/Ripple";
+        Shader _rippleShader;
 
-        /// <summary>One coloured word's flame, from the moment it clears to the charge.</summary>
-        class Wisp
+        /// <summary>A power-up key rippling as it takes a charge.</summary>
+        class KeyRipple
         {
-            public Image Img;
-            public Material Mat;
-            public Image Flash;         // the burst as the flame is revealed
-            public RectTransform Target;
-            public Vector3 From;        // the flame's base when it sets off
-            public Vector3 Word;        // the parchment's centre
-            public Vector2 WordSize;
-            public Vector2 MorphQuad;   // big enough for the parchment and the flame both
-            public float Aim;           // its turn, in degrees, facing the key from the word
-            public Vector4 Slice;       // the parchment's ends: left, right in u; in canvas units
-            public float Age;
-            public WordVariant Variant;
-            public bool Live;
+            public Image Face, Icon;
+            public Material FaceMat, IconMat;     // the ripple, made the first time
+            public Material FaceWas, IconWas;     // what they had before, put back after
+            public Color Color;
+            public float Age = 99f;
         }
 
-        readonly List<Wisp> _wisps = new List<Wisp>();
-        RectTransform _flameLayer;
-        Shader _flameShader;
-        Material _glowMat;
-        bool _glowMissing;
-        /// <summary>How far a glow reaches past what it lights, as a share of its size.</summary>
-        const float GlowPad = 0.35f;
+        readonly KeyRipple _fireRipple = new KeyRipple(), _iceRipple = new KeyRipple();
 
-        /// <summary>The IconGlow material, shared by the keys and the parchments.</summary>
-        Material GlowMaterial()
-        {
-            if (_glowMat != null || _glowMissing) return _glowMat;
-            var shader = Shader.Find(GlowShaderName);
-            if (shader == null)
-            {
-                _glowMissing = true;
-                Debug.LogWarning("[PawType] " + GlowShaderName + " not found; power-up keys " +
-                                 "and parchments will not glow.");
-                return null;
-            }
-            _glowMat = new Material(shader);
-            _glowMat.SetFloat("_Pad", GlowPad);
-            return _glowMat;
-        }
-
-        /// <summary>The light on a power-up key's icon while a stream pours into it.</summary>
-        class KeyGlow
-        {
-            public Image Img;
-            public float Flash = 99f;
-            public float Level;
-        }
-
-        readonly KeyGlow _fireGlow = new KeyGlow(), _iceGlow = new KeyGlow();
-
-        /// <summary>Where collected orbs fly to. Set by TypingGame once the keyboard exists.</summary>
+        /// <summary>
+        /// The power-up keys a coloured word's charge goes to. Set by TypingGame once the
+        /// keyboard exists.
+        /// </summary>
         public void SetCollectTargets(RectTransform fire, RectTransform ice)
         {
             _fireTarget = fire;
             _iceTarget = ice;
-            _fireGlow.Img = BuildGlow(fire, redOrbColor);
-            _iceGlow.Img = BuildGlow(ice, blueOrbColor);
+            FindKey(_fireRipple, fire, redRippleColor);
+            FindKey(_iceRipple, ice, blueRippleColor);
         }
 
         /// <summary>True while the Ice power-up is holding the words in place.</summary>
@@ -400,7 +348,10 @@ namespace PawType
 
             for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
 
-            BuildFlameLayer();
+            _rippleShader = Shader.Find(RippleShaderName);
+            if (_rippleShader == null)
+                Debug.LogWarning("[PawType] " + RippleShaderName + " not found; coloured " +
+                                 "words will fade without rippling.");
 
             // Tier 0 until a level says otherwise, so the spawner works standalone.
             if (_pool.Count == 0) RebuildPool(0, 0);
@@ -551,7 +502,7 @@ namespace PawType
             for (int i = _active.Count - 1; i >= 0; i--) Release(_active[i]);
             _active.Clear();
             ClearShards();
-            ClearFlames();
+            ClearKeyRipples();
             _timer = 0f;
             _freezeTimer = 0f;
             _slowTimer = 0f;
@@ -563,9 +514,9 @@ namespace PawType
             // Ahead of the Running check on purpose: a slash landing on the same frame the
             // run ends should still finish falling apart rather than freezing mid-air.
             if (_liveShards.Count > 0) StepShards(Time.deltaTime);
-            // Also ahead of it: a flame is carrying a charge, and clearing the level's
-            // last word with a coloured one should still bank it.
-            StepFlames(Time.deltaTime);
+            // Also ahead of it: the key's ripple should finish, and put the key back as it
+            // was, even when the run has just ended.
+            StepKeyRipples(Time.deltaTime);
 
             if (!Running || _area == null) return;
 
@@ -910,554 +861,151 @@ namespace PawType
             return false;
         }
 
+        /// <summary>
+        /// A coloured word is cleared: its parchment ripples away where it is, and its
+        /// power-up key ripples as the charge lands in it, both at once.
+        /// </summary>
         bool StartCollect(FallingWord w)
         {
             var target = w.Variant == WordVariant.Red ? _fireTarget : _iceTarget;
-            if (target == null || _flameLayer == null) return false;
+            if (target == null) return false;
             w.Collecting = true;
             w.CollectTime = 0f;
             ApplyLabel(w);          // drops the highlight before the fade starts
-            w.CollectFrom = w.Rect.position;
-            w.CollectTo = Centre(target);
-            w.CollectSize = w.Rect.sizeDelta;
-            LightParchment(w, w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor);
-            Launch(w, target);
+
+            if (_rippleShader != null)
+            {
+                // Its own, so two parchments rippling at once are at their own points.
+                if (w.RippleMat == null) w.RippleMat = new Material(_rippleShader);
+                var m = w.RippleMat;
+                m.SetColor("_RippleColor", RippleColor(w.Variant));
+                m.SetFloat("_Aspect", w.Rect.rect.width / Mathf.Max(1f, w.Rect.rect.height));
+                m.SetFloat("_Fade", 1f);
+                m.SetFloat("_Ripple", 0.0001f);
+                w.Background.material = m;
+            }
+
+            RippleKey(w.Variant == WordVariant.Red ? _fireRipple : _iceRipple);
+            var h = OrbArrived;
+            if (h != null) h(w.Variant);
             return true;
         }
 
-        // ---- The evolution ---------------------------------------------------------
-        // One clock, k from 0 to 1 over transformTime, read by both the parchment and
-        // the flame:
-        //   0.00 - 0.25  the parchment glows up into a flat white silhouette of itself
-        //   0.25 - 0.75  that silhouette changes shape, one way, into the flame's: drawn
-        //                by the flame's shader in its morph mode, which picks up exactly
-        //                where the parchment Image leaves off
-        //   0.72 - 0.95  a flash over the last of the change
-        //   0.80 - 1.00  the flame's own colours come through
-
-        const float EvolveGlowEnd = 0.25f, EvolveMorphEnd = 0.75f;
-        /// <summary>The parchment's swell as it glows; the morph starts from this size.</summary>
-        const float EvolveSwell = 1.04f;
-
-        Color SilhouetteColor(WordVariant v)
+        Color RippleColor(WordVariant v)
         {
-            var flame = v == WordVariant.Red ? redOrbColor : blueOrbColor;
-            return Color.Lerp(Color.white, flame, 0.2f);
+            return v == WordVariant.Red ? redRippleColor : blueRippleColor;
         }
 
-        /// <summary>
-        /// The parchment's part: it glows up into a white silhouette of itself, then is
-        /// gone, handed over to the flame's shader, which draws that same silhouette and
-        /// carries on changing its shape.
-        /// </summary>
+        /// <summary>The parchment rippling away: a small swell, the rings, a fade.</summary>
         void StepCollect(FallingWord w)
         {
             w.CollectTime += Time.deltaTime;
-            float k = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, transformTime));
-            if (k >= EvolveGlowEnd) { Release(w); return; }
+            float t = Mathf.Clamp01(w.CollectTime / Mathf.Max(0.05f, collectDuration));
 
-            var sil = SilhouetteColor(w.Variant);
-            float glow = Mathf.SmoothStep(0f, 1f, k / EvolveGlowEnd);
-            if (w.Frost != null)
-            {
-                w.Frost.SetColor("_SilColor", sil);
-                w.Frost.SetFloat("_Silhouette", glow);
-            }
-            else
-            {
-                // Without the shader all it can do is tint; it cannot go brighter.
-                w.Background.color = Color.Lerp(wordColor, sil, glow);
-            }
+            float s = 1f + 0.06f * Mathf.Sin(Mathf.Clamp01(t / 0.4f) * Mathf.PI);
+            w.Rect.localScale = new Vector3(s, s, 1f);
 
             var lc = TextColorFor(w.Variant);
-            lc.a = 1f - Mathf.Clamp01(k / 0.2f);
+            lc.a = 1f - Mathf.Clamp01(t / 0.25f);
             w.Label.color = lc;
 
-            float swell = Mathf.Lerp(1f, EvolveSwell, glow);
-            w.Rect.localScale = new Vector3(swell, swell, 1f);
-
-            if (w.Glow != null)
+            if (w.Background.material == w.RippleMat && w.RippleMat != null)
             {
-                var grt = w.Glow.rectTransform;
-                grt.anchoredPosition = w.Rect.anchoredPosition;
-                grt.localScale = w.Rect.localScale;
-                var gc = SilhouetteColor(w.Variant);
-                gc.a = glow * 0.9f;
-                w.Glow.color = gc;
-            }
-        }
-
-        /// <summary>
-        /// A halo of the parchment's own outline, in the play area just behind it -- the
-        /// parchment is its pill's own root Image, so nothing inside the pill can draw
-        /// behind it. Kept on the word and reused.
-        /// </summary>
-        void LightParchment(FallingWord w, Color flame)
-        {
-            var mat = GlowMaterial();
-            if (mat == null) return;
-            if (w.Glow == null)
-            {
-                var img = UiFactory.Panel(_area, w.name + "Glow", Color.clear, w.Background.sprite);
-                img.raycastTarget = false;
-                img.material = mat;
-                w.Glow = img;
-            }
-            var g = w.Glow;
-            g.sprite = w.Background.sprite;
-            g.type = Image.Type.Simple;
-            g.preserveAspect = false;
-            var rt = g.rectTransform;
-            rt.anchorMin = w.Rect.anchorMin;
-            rt.anchorMax = w.Rect.anchorMax;
-            rt.pivot = w.Rect.pivot;
-            rt.sizeDelta = w.Rect.sizeDelta * (1f + 2f * GlowPad);
-            rt.anchoredPosition = w.Rect.anchoredPosition;
-            rt.localScale = Vector3.one;
-            rt.SetSiblingIndex(w.Rect.GetSiblingIndex());
-            var c = flame;
-            c.a = 0f;
-            g.color = c;
-            g.enabled = true;
-        }
-
-        /// <summary>
-        /// Above the keyboard, so the flame is seen going into its key rather than
-        /// disappearing under the keyboard's panel on the way.
-        /// </summary>
-        void BuildFlameLayer()
-        {
-            var parent = keyboardPanel != null ? keyboardPanel.parent as RectTransform
-                                               : _area.parent as RectTransform;
-            if (parent == null) return;
-            _flameLayer = UiFactory.Rect(parent, "FlameLayer");
-            if (keyboardPanel != null && keyboardPanel.parent == parent)
-                _flameLayer.SetSiblingIndex(keyboardPanel.GetSiblingIndex() + 1);
-            else
-                _flameLayer.SetAsLastSibling();
-
-            _flameShader = Shader.Find(FlameShaderName);
-            if (_flameShader == null)
-                Debug.LogWarning("[PawType] " + FlameShaderName + " not found; coloured " +
-                                 "words will fly to their key as a plain shape.");
-        }
-
-        /// <summary>
-        /// The glow on a key's icon: a copy of the icon through the IconGlow shader, just
-        /// behind the icon so its blurred, coloured silhouette spreads out round it. Made
-        /// bigger than the icon so the halo has room.
-        /// </summary>
-        Image BuildGlow(RectTransform key, Color color)
-        {
-            if (key == null) return null;
-            var icon = key.Find("Icon") as RectTransform;
-            var iconImg = icon != null ? icon.GetComponent<Image>() : null;
-            if (iconImg == null || iconImg.sprite == null) return null;
-
-            if (GlowMaterial() == null) return null;
-            const float pad = GlowPad;
-            // A sibling of the icon, just before it: over the key's face, under the icon.
-            // Anchored past the icon's own anchors rather than offset by its measured
-            // size, which may not be laid out yet; this way it always tracks the icon.
-            var rt = UiFactory.Rect(key, "Glow");
-            Vector2 lo = icon.anchorMin, hi = icon.anchorMax, span = hi - lo;
-            rt.anchorMin = lo - span * pad;
-            rt.anchorMax = hi + span * pad;
-            rt.offsetMin = icon.offsetMin;
-            rt.offsetMax = icon.offsetMax;
-            rt.SetSiblingIndex(icon.GetSiblingIndex());
-            var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = iconImg.sprite;
-            img.type = Image.Type.Simple;
-            img.preserveAspect = iconImg.preserveAspect;
-            img.raycastTarget = false;
-            img.material = GlowMaterial();
-            var c = color;
-            c.a = 0f;
-            img.color = c;
-            img.enabled = false;
-            return img;
-        }
-
-        /// <summary>
-        /// A key's centre in world space. The keyboard places its keys by their top-left
-        /// corner, so the transform's own position is that corner, not the key.
-        /// </summary>
-        static Vector3 Centre(RectTransform rt)
-        {
-            return rt.TransformPoint(rt.rect.center);
-        }
-
-        void Launch(FallingWord w, RectTransform target)
-        {
-            Wisp f = null;
-            for (int i = 0; i < _wisps.Count; i++)
-                if (!_wisps[i].Live) { f = _wisps[i]; break; }
-            if (f == null)
-            {
-                var img = UiFactory.Panel(_flameLayer, "Flame" + _wisps.Count, Color.white,
-                                          UiFactory.SolidRect());
-                img.type = Image.Type.Simple;
-                img.raycastTarget = false;
-                var rt = img.rectTransform;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                // Pivoted at the round of its base: it flies base-first, and it is the
-                // base that has to arrive in the key.
-                rt.pivot = new Vector2(0.5f, 0.2f);
-                f = new Wisp { Img = img };
-                if (_flameShader != null)
-                {
-                    // One each, so every flame flickers on its own seed.
-                    f.Mat = new Material(_flameShader);
-                    f.Mat.SetTexture("_NoiseTex", UiFactory.Noise());
-                    img.material = f.Mat;
-                }
-                // After the flame, so it bursts over it at the moment of change.
-                var flash = UiFactory.Panel(_flameLayer, "Flash" + _wisps.Count, Color.clear,
-                                            UiFactory.Orb());
-                flash.type = Image.Type.Simple;
-                flash.raycastTarget = false;
-                flash.rectTransform.anchorMin = flash.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                flash.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                flash.enabled = false;
-                f.Flash = flash;
-                _wisps.Add(f);
-            }
-
-            f.Target = target;
-            f.Word = w.Rect.TransformPoint(w.Rect.rect.center);
-            f.WordSize = w.CollectSize;
-            // Room for the parchment at its swell and the flame at full size, plus the
-            // silhouette's glow round both.
-            f.MorphQuad = new Vector2(
-                Mathf.Max(w.CollectSize.x * EvolveSwell, flameSize.x) + 60f,
-                Mathf.Max(w.CollectSize.y * 1.2f, flameSize.y) + 50f);
-            f.Slice = SliceOf(w.Background);
-            f.Aim = AimAt(f.Word, target);
-            f.From = BaseAt(f, 1f, flameSize.y);
-            f.Age = 0f;
-            f.Variant = w.Variant;
-            f.Live = true;
-            f.Img.color = w.Variant == WordVariant.Red ? redOrbColor : blueOrbColor;
-            f.Img.rectTransform.sizeDelta = flameSize;
-            if (f.Mat != null)
-            {
-                f.Mat.SetFloat("_Aspect", flameSize.x / Mathf.Max(1f, flameSize.y));
-                f.Mat.SetFloat("_Seed", UnityEngine.Random.value * 10f);
-                f.Mat.SetColor("_SilColor", SilhouetteColor(w.Variant));
-                f.Mat.SetFloat("_Silhouette", 1f);
-                f.Mat.SetFloat("_Morph", 0f);
-                f.Mat.SetFloat("_TailWave", 0f);
-                f.Mat.SetFloat("_DropRate", 0.9f);
-                if (w.Background.sprite != null)
-                    f.Mat.SetTexture("_ScrollTex", w.Background.sprite.texture);
-            }
-            f.Img.rectTransform.localScale = Vector3.zero;
-            f.Img.enabled = true;
-            PlaceIgnite(f, 0f);
-        }
-
-        /// <summary>
-        /// The flame's turn, in degrees, that puts its head -- the round of it -- facing
-        /// the key from <paramref name="from"/>, its tail (+y) pointing straight away.
-        /// </summary>
-        static float AimAt(Vector3 from, RectTransform target)
-        {
-            Vector3 aim = Centre(target) - from;
-            return Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg + 90f;
-        }
-
-        /// <summary>
-        /// Where the flame's base stands for a flame <paramref name="length"/> long,
-        /// <paramref name="k"/> of the way through the evolution: placed so the flame,
-        /// already turned to face its key, is centred where the parchment was, then
-        /// lifting a little off it at the end.
-        /// </summary>
-        Vector3 BaseAt(Wisp f, float k, float length)
-        {
-            Vector3 tail = Quaternion.Euler(0f, 0f, f.Aim) * Vector3.up;
-            float lift = 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, k));
-            float scale = _area.lossyScale.y;
-            return f.Word - tail * (0.3f * length * scale) + Vector3.up * (lift * scale);
-        }
-
-        /// <summary>
-        /// The flame's part of the evolution. Nothing while the parchment glows; then one
-        /// white silhouette in the morph quad, its shape running from the parchment's to
-        /// the flame's; then the flame proper, still white, its colours coming through
-        /// under the flash with a little pop.
-        /// </summary>
-        void PlaceIgnite(Wisp f, float k)
-        {
-            var rt = f.Img.rectTransform;
-            var c = f.Img.color;
-
-            if (k < EvolveGlowEnd)
-            {
-                c.a = 0f;
-                f.Img.color = c;
-            }
-            else if (k < EvolveMorphEnd)
-            {
-                // Without the shader there is no morph to draw; the flash covers the gap.
-                c.a = f.Mat != null ? 1f : 0f;
-                f.Img.color = c;
-                if (f.Mat != null) PlaceMorph(f, k);
+                w.RippleMat.SetFloat("_Ripple", Mathf.Min(t, 0.9999f));
             }
             else
             {
-                float reveal = Mathf.InverseLerp(EvolveMorphEnd, 0.95f, k);
-                float size = 1f + 0.15f * Mathf.Sin(reveal * Mathf.PI);
-                rt.pivot = new Vector2(0.5f, 0.2f);
-                rt.sizeDelta = flameSize;
-                rt.position = BaseAt(f, k, flameSize.y * size);
-                rt.localScale = new Vector3(size, size, 1f);
-                rt.rotation = Quaternion.Euler(0f, 0f, f.Aim);
-                c.a = 1f;
-                f.Img.color = c;
-                if (f.Mat != null)
-                {
-                    f.Mat.SetFloat("_Morph", 1f);
-                    f.Mat.SetFloat("_TailWave", 0f);
-                    f.Mat.SetFloat("_DropRate", 0.9f);
-                    f.Mat.SetVector("_FlameUV", new Vector4(1f, 1f, 0f, 0f));
-                    f.Mat.SetFloat("_Silhouette",
-                                   1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 1f, k)));
-                }
+                // No shader: it fades, which is all it can do.
+                var bc = wordColor;
+                bc.a *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 1f, t));
+                w.Background.color = bc;
             }
 
-            // The flash: swells in over the last of the change and bursts out after it.
-            if (f.Flash != null)
+            if (t >= 1f) Release(w);
+        }
+
+        void FindKey(KeyRipple k, RectTransform key, Color color)
+        {
+            k.Color = color;
+            k.Face = key != null ? key.GetComponent<Image>() : null;
+            var icon = key != null ? key.Find("Icon") : null;
+            k.Icon = icon != null ? icon.GetComponent<Image>() : null;
+        }
+
+        /// <summary>Starts a key rippling: its face and its icon, each through the shader.</summary>
+        void RippleKey(KeyRipple k)
+        {
+            if (_rippleShader == null) return;
+            if (k.Age < keyRippleDuration) StopKeyRipple(k);    // restart, from as it was
+            k.FaceWas = Own(k.Face);
+            k.IconWas = Own(k.Icon);
+            k.FaceMat = Prepare(k.FaceMat, k.Face, k.Color, 0.04f);
+            k.IconMat = Prepare(k.IconMat, k.Icon, k.Color, 0.06f);
+            if (k.Face != null) k.Face.material = k.FaceMat;
+            if (k.Icon != null) k.Icon.material = k.IconMat;
+            k.Age = 0f;
+        }
+
+        /// <summary>An Image's own material, or null when it is on the UI default.</summary>
+        static Material Own(Image img)
+        {
+            if (img == null) return null;
+            var m = img.material;
+            return m == img.defaultMaterial ? null : m;
+        }
+
+        Material Prepare(Material m, Image img, Color color, float bend)
+        {
+            if (img == null) return m;
+            if (m == null) m = new Material(_rippleShader);
+            var r = img.rectTransform.rect;
+            m.SetColor("_RippleColor", color);
+            m.SetFloat("_Aspect", r.width / Mathf.Max(1f, r.height));
+            m.SetFloat("_Amp", bend);
+            m.SetFloat("_Fade", 0f);
+            m.SetFloat("_Ripple", 0.0001f);
+            return m;
+        }
+
+        void StepKeyRipples(float dt)
+        {
+            StepKeyRipple(_fireRipple, dt);
+            StepKeyRipple(_iceRipple, dt);
+        }
+
+        void StepKeyRipple(KeyRipple k, float dt)
+        {
+            float dur = Mathf.Max(0.05f, keyRippleDuration);
+            if (k.Age >= dur) return;
+            k.Age += dt;
+            float t = Mathf.Clamp01(k.Age / dur);
+            if (t >= 1f) { StopKeyRipple(k); return; }
+
+            if (k.FaceMat != null) k.FaceMat.SetFloat("_Ripple", t);
+            if (k.IconMat != null) k.IconMat.SetFloat("_Ripple", t);
+            // The icon swells as the charge lands, then settles.
+            if (k.Icon != null)
             {
-                float into = Mathf.InverseLerp(0.68f, 0.78f, k);
-                float outOf = Mathf.InverseLerp(0.78f, 0.95f, k);
-                float a = k < 0.78f ? into * into : (1f - outOf) * (1f - outOf);
-                bool on = a > 0.003f;
-                if (f.Flash.enabled != on) f.Flash.enabled = on;
-                if (on)
-                {
-                    float d = flameSize.y * (0.8f + 1.8f * Mathf.InverseLerp(0.68f, 0.95f, k));
-                    var frt = f.Flash.rectTransform;
-                    frt.position = f.Word;
-                    frt.sizeDelta = new Vector2(d, d);
-                    var fc = SilhouetteColor(f.Variant);
-                    fc.a = a * 0.95f;
-                    f.Flash.color = fc;
-                }
+                float s = 1f + keyPunch * Mathf.Sin(Mathf.Clamp01(t / 0.35f) * Mathf.PI);
+                k.Icon.rectTransform.localScale = new Vector3(s, s, 1f);
             }
         }
 
-        /// <summary>
-        /// The silhouette mid-change. The quad sits on the parchment's centre and holds
-        /// both shapes: the parchment, which starts exactly where the Image left off and
-        /// draws in towards the flame's width, and the flame, which grows into its full
-        /// size; the shader blends one into the other by <c>_Morph</c>.
-        /// </summary>
-        void PlaceMorph(Wisp f, float k)
+        void StopKeyRipple(KeyRipple k)
         {
-            float m = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, EvolveMorphEnd, k));
-            float draw = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(EvolveGlowEnd, 0.7f, k));
-
-            Vector2 q = f.MorphQuad;
-            var scroll = new Vector2(
-                Mathf.Lerp(f.WordSize.x * EvolveSwell, flameSize.x * 0.9f, draw),
-                Mathf.Lerp(f.WordSize.y * EvolveSwell, f.WordSize.y * 1.1f, draw));
-            Vector2 flame = flameSize * Mathf.Lerp(0.8f, 1f, m);
-
-            var rt = f.Img.rectTransform;
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = q;
-            rt.position = f.Word;
-            rt.localScale = Vector3.one;
-            rt.rotation = Quaternion.identity;
-
-            f.Mat.SetFloat("_Morph", m);
-            // The flame takes shape already facing its key: the shader turns its frame
-            // by the flame's aim before placing it in the quad.
-            float rad = f.Aim * Mathf.Deg2Rad;
-            f.Mat.SetVector("_FlameRot", new Vector4(Mathf.Cos(rad), Mathf.Sin(rad), q.x, q.y));
-            f.Mat.SetVector("_FlameUV", new Vector4(1f / Mathf.Max(1f, flame.x),
-                                                    1f / Mathf.Max(1f, flame.y), 0.5f, 0.5f));
-            f.Mat.SetVector("_ScrollUV", Centred(q, scroll));
-            // The rolled ends keep their width, as a sliced Image's do, until the
-            // parchment is narrower than the two of them together.
-            float fit = Mathf.Min(1f, scroll.x / Mathf.Max(1f, f.Slice.z + f.Slice.w));
-            f.Mat.SetVector("_ScrollSlice", new Vector4(f.Slice.x, f.Slice.y,
-                f.Slice.z * fit / scroll.x, f.Slice.w * fit / scroll.x));
-            f.Mat.SetVector("_ScrollSoft", new Vector4(6f / scroll.x, 6f / scroll.y, 0f, 0f));
-        }
-
-        /// <summary>
-        /// A sliced Image's left and right ends: in the texture's u, and in canvas units
-        /// as the Image draws them.
-        /// </summary>
-        static Vector4 SliceOf(Image img)
-        {
-            var sp = img != null ? img.sprite : null;
-            if (sp == null || sp.texture == null) return Vector4.zero;
-            float refPpu = img.canvas != null ? img.canvas.referencePixelsPerUnit : 100f;
-            float ppu = sp.pixelsPerUnit / refPpu * Mathf.Max(0.01f, img.pixelsPerUnitMultiplier);
-            float texW = sp.texture.width;
-            return new Vector4(sp.border.x / texW, sp.border.z / texW,
-                               sp.border.x / ppu, sp.border.z / ppu);
-        }
-
-        /// <summary>Maps the quad's uv onto a box of <paramref name="box"/> centred in it.</summary>
-        static Vector4 Centred(Vector2 quad, Vector2 box)
-        {
-            float sx = quad.x / Mathf.Max(1f, box.x), sy = quad.y / Mathf.Max(1f, box.y);
-            return new Vector4(sx, sy, -(sx - 1f) * 0.5f, -(sy - 1f) * 0.5f);
-        }
-
-        /// <summary>
-        /// Evolves out of its parchment, then flies to its key like a homing missile: the
-        /// round of the flame is the head and stays aimed at the key, while the tail whips
-        /// out behind it, stretched at speed and drawn in as it reaches the key. Nothing
-        /// here reads the word, which may already be back in the pool.
-        /// </summary>
-        void StepFlames(float dt)
-        {
-            float fly = Mathf.Max(0.05f, collectDuration);
-            bool fireNear = false, iceNear = false;
-
-            for (int i = 0; i < _wisps.Count; i++)
+            k.Age = 99f;
+            if (k.Face != null) k.Face.material = k.FaceWas;
+            if (k.Icon != null)
             {
-                var f = _wisps[i];
-                if (!f.Live) continue;
-                f.Age += dt;
-
-                if (f.Age < transformTime)
-                {
-                    PlaceIgnite(f, f.Age / Mathf.Max(0.01f, transformTime));
-                    continue;
-                }
-
-                float u = Mathf.Clamp01((f.Age - transformTime) / fly);
-                if (f.Target == null || u >= 1f)
-                {
-                    f.Live = false;
-                    f.Img.enabled = false;
-                    if (f.Flash != null) f.Flash.enabled = false;
-                    Flare(f.Target);
-                    var h = OrbArrived;
-                    if (h != null) h(f.Variant);
-                    continue;
-                }
-                if (u > 0.55f)
-                {
-                    if (f.Target == _fireTarget) fireNear = true;
-                    else if (f.Target == _iceTarget) iceNear = true;
-                }
-                PlaceFlame(f, u);
-            }
-
-            StepGlow(_fireGlow, fireNear, redOrbColor, dt);
-            StepGlow(_iceGlow, iceNear, blueOrbColor, dt);
-        }
-
-        /// <summary>Puts a flame <paramref name="u"/> of the way along its flight.</summary>
-        void PlaceFlame(Wisp f, float u)
-        {
-            Vector3 from = f.From, to = Centre(f.Target);
-            Vector3 dir = to - from;
-            var side = new Vector3(-dir.y, dir.x, 0f).normalized;
-            // Bowed away from the middle of the board, so it swings out and round.
-            float bow = Vector3.Dot(side, from - _area.position) >= 0f ? 1f : -1f;
-            Vector3 bend = (from + to) * 0.5f + side * (bow * flameArc * _area.lossyScale.x);
-
-            // Picks up speed as it goes, as if the key were pulling it in.
-            float s = u * (0.3f + 0.7f * u);
-            float r = 1f - s;
-            Vector3 pos = r * r * from + 2f * r * s * bend + s * s * to;
-
-            float speed = Mathf.Sin(u * Mathf.PI);
-            float drawIn = Mathf.Lerp(1f, 0.3f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.82f, 1f, u)));
-            float len = drawIn * (1f + 0.35f * speed);
-            float wid = drawIn * (1f - 0.15f * speed);
-
-            var rt = f.Img.rectTransform;
-            rt.pivot = new Vector2(0.5f, 0.2f);
-            rt.sizeDelta = flameSize;
-            rt.position = pos;
-            rt.localScale = new Vector3(wid, len, 1f);
-            var c = f.Img.color;
-            c.a = 1f;
-            f.Img.color = c;
-            if (f.Mat != null)
-            {
-                f.Mat.SetFloat("_Silhouette", 0f);
-                f.Mat.SetFloat("_Morph", 1f);
-                f.Mat.SetVector("_FlameUV", new Vector4(1f, 1f, 0f, 0f));
-            }
-            if (f.Flash != null && f.Flash.enabled) f.Flash.enabled = false;
-            // The flame points along +y; turn that to face back the way it came, so the
-            // base leads and the tip trails.
-            // The head -- the round of the flame -- aimed at the key at every moment, like
-            // a missile's, and its tail pointing straight back away from it. It formed
-            // facing the key, so there is no turn to make as it sets off. Right on top of
-            // the key there is no direction left to aim along, so it keeps the last one.
-            Vector3 aim = to - pos;
-            float ang = aim.sqrMagnitude < 1f * _area.lossyScale.x * _area.lossyScale.x
-                ? rt.eulerAngles.z
-                : Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg + 90f;
-            rt.rotation = Quaternion.Euler(0f, 0f, ang);
-
-            // The tail whips harder the faster it is going, and throws droplets off fast.
-            if (f.Mat != null)
-            {
-                f.Mat.SetFloat("_TailWave", Mathf.Lerp(flameTailWave.x, flameTailWave.y, speed));
-                f.Mat.SetFloat("_DropRate", flameDropRate);
+                k.Icon.material = k.IconWas;
+                k.Icon.rectTransform.localScale = Vector3.one;
             }
         }
 
-        static float Overshoot(float t)
+        void ClearKeyRipples()
         {
-            t = Mathf.Clamp01(t);
-            const float c = 1.7f;
-            float k = t - 1f;
-            return 1f + (c + 1f) * k * k * k + c * k * k;
-        }
-
-        void Flare(RectTransform key)
-        {
-            if (key == _fireTarget) _fireGlow.Flash = 0f;
-            else if (key == _iceTarget) _iceGlow.Flash = 0f;
-        }
-
-        /// <summary>
-        /// Rising as a flame comes in, a flare as the charge lands, then fades.
-        /// The level eases rather than jumps, so the icon warms up and cools down.
-        /// </summary>
-        void StepGlow(KeyGlow g, bool pouring, Color color, float dt)
-        {
-            if (g.Img == null) return;
-            g.Flash += dt;
-            float flare = g.Flash < 0.45f ? 1f - g.Flash / 0.45f : 0f;
-            float target = Mathf.Max(pouring ? keyGlow : 0f, flare * flare);
-            g.Level = Mathf.MoveTowards(g.Level, target, dt * (target > g.Level ? 8f : 3f));
-
-            bool on = g.Level > 0.003f;
-            if (g.Img.enabled != on) g.Img.enabled = on;
-            if (!on) return;
-            // Vertex alpha is the shader's strength; a little flicker while it pours.
-            float flicker = pouring ? 0.9f + 0.1f * Mathf.Sin(Time.time * 23f) : 1f;
-            var c = color;
-            c.a = Mathf.Clamp01(g.Level * flicker);
-            g.Img.color = c;
-        }
-
-        void ClearFlames()
-        {
-            for (int i = 0; i < _wisps.Count; i++)
-            {
-                _wisps[i].Live = false;
-                _wisps[i].Img.enabled = false;
-                if (_wisps[i].Flash != null) _wisps[i].Flash.enabled = false;
-            }
-            _fireGlow.Flash = _iceGlow.Flash = 99f;
-            _fireGlow.Level = _iceGlow.Level = 0f;
-            if (_fireGlow.Img != null) _fireGlow.Img.enabled = false;
-            if (_iceGlow.Img != null) _iceGlow.Img.enabled = false;
+            if (_fireRipple.Age < 99f) StopKeyRipple(_fireRipple);
+            if (_iceRipple.Age < 99f) StopKeyRipple(_iceRipple);
         }
 
         Sprite SpriteFor(WordVariant v)
@@ -1689,9 +1237,20 @@ namespace PawType
         {
             // Created with new Material, one per pill, so nothing else will collect them.
             for (int i = 0; i < _active.Count; i++)
+            {
                 if (_active[i].Frost != null) Destroy(_active[i].Frost);
+                if (_active[i].RippleMat != null) Destroy(_active[i].RippleMat);
+            }
             foreach (var w in _free)
+            {
                 if (w.Frost != null) Destroy(w.Frost);
+                if (w.RippleMat != null) Destroy(w.RippleMat);
+            }
+            foreach (var k in new[] { _fireRipple, _iceRipple })
+            {
+                if (k.FaceMat != null) Destroy(k.FaceMat);
+                if (k.IconMat != null) Destroy(k.IconMat);
+            }
         }
 
         void ClearFrost()
@@ -1723,11 +1282,11 @@ namespace PawType
             if (w.Frost != null)
             {
                 w.Frost.SetFloat("_Freeze", 0f);
-                w.Frost.SetFloat("_Silhouette", 0f);
             }
             if (w.Slow != null) { w.Slow.enabled = false; w.Slow.sprite = null; }
             if (w.Border != null) w.Border.color = UiFactory.PackOutline;
-            if (w.Glow != null) w.Glow.enabled = false;
+            if (w.Background.material != w.Frost && w.Background.material == w.RippleMat)
+                w.Background.material = w.Frost;
 
             w.gameObject.SetActive(false);
             _active.Remove(w);

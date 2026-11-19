@@ -446,9 +446,8 @@ namespace PawType
             }
             AddScore(points);
 
-            // The charge is NOT banked here. A coloured word turns into an orb and flies
-            // to its key; WordSpawner raises OrbArrived when it lands, and the number ticks
-            // up then, so the count matches what the player sees.
+            // The charge is NOT banked here. WordSpawner raises OrbArrived as a coloured
+            // word's key ripples to take it, so the count moves with what the player sees.
         }
 
         void LoseLife()

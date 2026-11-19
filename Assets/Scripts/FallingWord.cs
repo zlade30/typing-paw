@@ -56,21 +56,17 @@ namespace PawType
         public bool IsPriority;
 
         /// <summary>
-        /// Set when a coloured word is typed correctly: it gives itself up to a spirit flame
-        /// that flies into its power-up key, and the charge is banked when it lands.
-        /// WordSpawner drives it; this is only the state.
+        /// Set when a coloured word is typed correctly: its parchment ripples away where it
+        /// is while its power-up key ripples and takes the charge. WordSpawner drives it;
+        /// this is only the state.
         /// </summary>
         public bool Collecting;
         public float CollectTime;
-        public Vector3 CollectFrom;
-        public Vector3 CollectTo;
-        public Vector2 CollectSize;
         /// <summary>
-        /// The halo behind the parchment as it glows into a flame. Lives in the play area
-        /// beside the pill rather than in it, so it can draw behind the parchment; made
-        /// the first time this pill is collected and reused after.
+        /// This pill's own Ripple material, made the first time it is collected and swapped
+        /// onto the background only while it ripples; Frost goes back on after.
         /// </summary>
-        public Image Glow;
+        public Material RippleMat;
 
         /// <summary>
         /// This pill's own FrostedPaper material, on the background image. Frost is a
