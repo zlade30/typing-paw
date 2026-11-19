@@ -185,6 +185,12 @@ namespace PawType
         [SerializeField] float keyRippleDuration = 0.6f;
         [Tooltip("How much the key's icon swells as the charge lands.")]
         [SerializeField] float keyPunch = 0.15f;
+        [Tooltip("The \"+1\" that pops up above the key as the charge lands: its size, how " +
+                 "far it rises, and how long it lasts. Another charge while it shows counts " +
+                 "it up instead of starting over.")]
+        [SerializeField] float plusSize = 42f;
+        [SerializeField] float plusRise = 60f;
+        [SerializeField] float plusDuration = 0.85f;
         [Tooltip("Colour of the ripple's rings, on a blue parchment and its key, and on a " +
                  "red one and its key.")]
         [SerializeField] Color blueRippleColor = new Color(0.55f, 0.85f, 1f, 1f);
@@ -231,7 +237,16 @@ namespace PawType
             public Material FaceWas, IconWas;     // what they had before, put back after
             public Color Color;
             public float Age = 99f;
+            public TMP_Text Plus;                 // the "+1" above the key
+            public float PlusAge = 99f;
+            public int PlusCount;
         }
+
+        /// <summary>
+        /// Above the keyboard, so the "+1" over a key is not drawn under the keys. Built
+        /// once, beside the keyboard's panel.
+        /// </summary>
+        RectTransform _keyFxLayer;
 
         readonly KeyRipple _fireRipple = new KeyRipple(), _iceRipple = new KeyRipple();
 
@@ -347,6 +362,17 @@ namespace PawType
             }
 
             for (int i = 0; i < shardPool; i++) _freeShards.Push(CreateShard(i));
+
+            var fxParent = keyboardPanel != null ? keyboardPanel.parent as RectTransform
+                                                 : _area.parent as RectTransform;
+            if (fxParent != null)
+            {
+                _keyFxLayer = UiFactory.Rect(fxParent, "KeyFxLayer");
+                if (keyboardPanel != null && keyboardPanel.parent == fxParent)
+                    _keyFxLayer.SetSiblingIndex(keyboardPanel.GetSiblingIndex() + 1);
+                else
+                    _keyFxLayer.SetAsLastSibling();
+            }
 
             _rippleShader = Shader.Find(RippleShaderName);
             if (_rippleShader == null)
@@ -935,6 +961,7 @@ namespace PawType
         /// <summary>Starts a key rippling: its face and its icon, each through the shader.</summary>
         void RippleKey(KeyRipple k)
         {
+            ShowPlus(k);
             if (_rippleShader == null) return;
             if (k.Age < keyRippleDuration) StopKeyRipple(k);    // restart, from as it was
             k.FaceWas = Own(k.Face);
@@ -971,6 +998,58 @@ namespace PawType
         {
             StepKeyRipple(_fireRipple, dt);
             StepKeyRipple(_iceRipple, dt);
+            StepPlus(_fireRipple, dt);
+            StepPlus(_iceRipple, dt);
+        }
+
+        /// <summary>
+        /// Pops the key's "+1", or counts it up if the last one is still showing -- two
+        /// quick charges read as "+2" rather than one "+1" stamped over another.
+        /// </summary>
+        void ShowPlus(KeyRipple k)
+        {
+            if (_keyFxLayer == null || k.Face == null) return;
+            if (k.Plus == null)
+            {
+                var t = UiFactory.Label(_keyFxLayer, "Plus", "", plusSize, k.Color);
+                t.fontStyle = FontStyles.Bold;
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                // The same dark rim as the combo's points, so it reads over the keys.
+                t.outlineWidth = 0.3f;
+                t.outlineColor = UiFactory.PackOutline;
+                var rt = t.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.sizeDelta = new Vector2(160f, plusSize * 1.4f);
+                k.Plus = t;
+            }
+            k.PlusCount = k.PlusAge < plusDuration * 0.6f ? k.PlusCount + 1 : 1;
+            k.Plus.text = "+" + k.PlusCount;
+            k.Plus.fontSize = plusSize;
+            k.PlusAge = 0f;
+            k.Plus.gameObject.SetActive(true);
+            StepPlus(k, 0f);
+        }
+
+        /// <summary>Jumps out big, settles, drifts up off the top of the key and fades.</summary>
+        void StepPlus(KeyRipple k, float dt)
+        {
+            if (k.Plus == null || !k.Plus.gameObject.activeSelf) return;
+            k.PlusAge += dt;
+            float t = k.PlusAge / Mathf.Max(0.05f, plusDuration);
+            if (t >= 1f) { k.Plus.gameObject.SetActive(false); return; }
+
+            var key = k.Face.rectTransform;
+            Vector3 top = key.TransformPoint(new Vector3(key.rect.center.x, key.rect.yMax, 0f));
+            float rise = plusRise * (1f - (1f - t) * (1f - t) * (1f - t));
+            var rt = k.Plus.rectTransform;
+            rt.position = top + Vector3.up * ((4f + rise) * _area.lossyScale.y);
+            float s = t < 0.12f ? Mathf.Lerp(0.4f, 1.3f, t / 0.12f)
+                                : Mathf.Lerp(1.3f, 1f, Mathf.Clamp01((t - 0.12f) / 0.18f));
+            rt.localScale = new Vector3(s, s, 1f);
+            var c = k.Color;
+            c.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1f, t));
+            k.Plus.color = c;
         }
 
         void StepKeyRipple(KeyRipple k, float dt)
@@ -1006,6 +1085,12 @@ namespace PawType
         {
             if (_fireRipple.Age < 99f) StopKeyRipple(_fireRipple);
             if (_iceRipple.Age < 99f) StopKeyRipple(_iceRipple);
+            foreach (var k in new[] { _fireRipple, _iceRipple })
+            {
+                k.PlusAge = 99f;
+                k.PlusCount = 0;
+                if (k.Plus != null) k.Plus.gameObject.SetActive(false);
+            }
         }
 
         Sprite SpriteFor(WordVariant v)

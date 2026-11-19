@@ -1388,6 +1388,9 @@ MonoBehaviour:
   collectDuration: 0.5
   keyRippleDuration: 0.6
   keyPunch: 0.15
+  plusSize: 42
+  plusRise: 60
+  plusDuration: 0.85
   blueRippleColor: {r: 0.55, g: 0.85, b: 1, a: 1}
   redRippleColor: {r: 1, g: 0.62, b: 0.35, a: 1}
 --- !u!1 &2000001030
