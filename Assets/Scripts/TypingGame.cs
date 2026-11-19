@@ -150,15 +150,15 @@ namespace PawType
         [SerializeField] int startingIceCharges = 10;
 
         [Header("Look")]
-        [SerializeField] Color hudPanelColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [SerializeField] Color hudTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
-        [Tooltip("The darker strip along the bottom of the level and score tiles, the " +
-                 "same lip the HUD buttons are drawn with.")]
-        [SerializeField] Color hudLipColor = new Color(0.87f, 0.79f, 0.68f, 1f);
-        [SerializeField] float hudLipHeight = 8f;
-        [Tooltip("The small LEVEL / SCORE words above each number.")]
-        [SerializeField] Color hudCaptionColor = new Color(0.45f, 0.33f, 0.44f, 1f);
-        [SerializeField] float hudCaptionSize = 18f;
+        [Tooltip("The LVL and SCORE numbers. No box behind them: light text with a heavy " +
+                 "dark rim reads over the sky, the paper and the dark alike.")]
+        [SerializeField] Color hudFigureColor = Color.white;
+        [Tooltip("The small LVL / SCORE words above each number.")]
+        [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
+        [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
+        [SerializeField, Range(0f, 0.5f)] float hudOutline = 0.28f;
+        [SerializeField] float hudCaptionSize = 20f;
         [SerializeField] float hudLevelSize = 40f;
         [SerializeField] float hudScoreSize = 32f;
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
@@ -692,33 +692,42 @@ namespace PawType
         }
 
         /// <summary>
-        /// A level or score tile, drawn like the HUD buttons beside it: a cream face on a
-        /// darker lip inside the pack's outline. A small caption over a big number, as
-        /// two labels, so neither has to share a line height with the other.
+        /// A level or score readout: a small caption over a big number, left-aligned in
+        /// the column down the top left. No box -- the text carries its own dark rim so
+        /// it stays readable whatever is behind it -- and the number shrinks rather than
+        /// spill out of the column into the play area.
         /// </summary>
         TMP_Text HudTile(RectTransform panel, string caption, float valueSize)
         {
             var img = panel.GetComponent<Image>();
-            if (img != null) UiFactory.Dress(img, hudLipColor);
+            if (img != null) img.enabled = false;
 
-            var face = UiFactory.Panel(panel, "Face", hudPanelColor);
-            var faceRt = (RectTransform)face.transform;
-            faceRt.offsetMin = new Vector2(0f, hudLipHeight);
-            UiFactory.AddBorder(panel);
-
-            var cap = UiFactory.Label(faceRt, "Caption", caption, hudCaptionSize, hudCaptionColor);
+            var cap = UiFactory.Label(panel, "Caption", caption, hudCaptionSize, hudCaptionColor);
             var capRt = (RectTransform)cap.transform;
-            capRt.anchorMin = new Vector2(0f, 0.60f);
+            capRt.anchorMin = new Vector2(0f, 0.62f);
             capRt.anchorMax = new Vector2(1f, 1f);
-            capRt.offsetMin = new Vector2(0f, 0f);
-            capRt.offsetMax = new Vector2(0f, -3f);
+            cap.alignment = TextAlignmentOptions.Left;
             cap.characterSpacing = 6f;
+            Rim(cap);
 
-            var val = UiFactory.Label(faceRt, "Value", "", valueSize, hudTextColor);
+            var val = UiFactory.Label(panel, "Value", "", valueSize, hudFigureColor);
             var valRt = (RectTransform)val.transform;
             valRt.anchorMin = new Vector2(0f, 0f);
-            valRt.anchorMax = new Vector2(1f, 0.68f);
+            valRt.anchorMax = new Vector2(1f, 0.72f);
+            val.alignment = TextAlignmentOptions.Left;
+            val.textWrappingMode = TextWrappingModes.NoWrap;
+            val.enableAutoSizing = true;
+            val.fontSizeMax = valueSize;
+            val.fontSizeMin = valueSize * 0.5f;
+            Rim(val);
             return val;
+        }
+
+        void Rim(TMP_Text t)
+        {
+            t.fontStyle = FontStyles.Bold;
+            t.outlineWidth = hudOutline;
+            t.outlineColor = UiFactory.PackOutline;
         }
 
         void BuildHud()

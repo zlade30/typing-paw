@@ -1185,12 +1185,11 @@ MonoBehaviour:
   startingTurtleCharges: 10
   icePowerUpName: Ice
   startingIceCharges: 10
-  hudPanelColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
-  hudLipColor: {r: 0.87, g: 0.79, b: 0.68, a: 1}
-  hudLipHeight: 8
-  hudCaptionColor: {r: 0.45, g: 0.33, b: 0.44, a: 1}
-  hudCaptionSize: 18
+  hudFigureColor: {r: 1, g: 1, b: 1, a: 1}
+  hudCaptionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
+  hudOutline: 0.28
+  hudCaptionSize: 20
   hudLevelSize: 40
   hudScoreSize: 32
   hudButtonColor: {r: 0.9, g: 0.86, b: 0.79, a: 1}
@@ -1669,23 +1668,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.ComboEffects
   tileCentre: {x: 88, y: -244}
   tileSize: {x: 120, y: 80}
-  lipHeight: 8
   heatColors:
   - {r: 1, g: 0.84, b: 0.24, a: 1}
   - {r: 0.42, g: 0.8, b: 0.36, a: 1}
   - {r: 0.93, g: 0.34, b: 0.74, a: 1}
   - {r: 0.58, g: 0.37, b: 0.88, a: 1}
-  lightTextFrom: 2
-  darkTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
-  captionColor: {r: 0.45, g: 0.33, b: 0.44, a: 1}
+  captionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
+  outline: 0.28
   brokenColor: {r: 0.9, g: 0.22, b: 0.24, a: 1}
-  captionSize: 18
+  captionSize: 20
   valueSize: 40
   punch: 0.22
   milestonePunch: 0.45
   timerGap: 6
   timerHeight: 10
-  timerInset: 8
+  timerInset: 20
   timerBackColor: {r: 0.12, g: 0.1, b: 0.16, a: 0.55}
   timerWarnBelow: 0.3
   popRise: 90

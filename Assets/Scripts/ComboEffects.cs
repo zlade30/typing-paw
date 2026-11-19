@@ -22,7 +22,6 @@ namespace PawType
                  "tiles, in the same column.")]
         [SerializeField] Vector2 tileCentre = new Vector2(88f, -244f);
         [SerializeField] Vector2 tileSize = new Vector2(120f, 80f);
-        [SerializeField] float lipHeight = 8f;
         [Tooltip("The tile and the points step through these as the multiplier climbs, " +
                  "an equal share of the way to the maximum each; the last is the maximum. " +
                  "Steps, not a blend: halfway between two of these is mud.")]
@@ -33,24 +32,25 @@ namespace PawType
             new Color(0.93f, 0.34f, 0.74f, 1f),   // magenta
             new Color(0.58f, 0.37f, 0.88f, 1f),   // purple
         };
-        [Tooltip("From this step on the tile's text is white rather than dark.")]
-        [SerializeField] int lightTextFrom = 2;
-        [SerializeField] Color darkTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
-        [SerializeField] Color captionColor = new Color(0.45f, 0.33f, 0.44f, 1f);
-        [Tooltip("The colour the tile turns as a streak breaks.")]
+        [Tooltip("The small COMBO word. The number itself takes the colours above.")]
+        [SerializeField] Color captionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
+        [Tooltip("Thickness of the dark rim round the COMBO text. There is no box behind " +
+                 "it, so the rim is what keeps it readable over any background.")]
+        [SerializeField, Range(0f, 0.5f)] float outline = 0.28f;
+        [Tooltip("The colour the number turns as a streak breaks.")]
         [SerializeField] Color brokenColor = new Color(0.90f, 0.22f, 0.24f, 1f);
-        [SerializeField] float captionSize = 18f;
+        [SerializeField] float captionSize = 20f;
         [SerializeField] float valueSize = 40f;
         [Tooltip("How much bigger the tile jumps on a clear, and on a step up.")]
         [SerializeField] float punch = 0.22f;
         [SerializeField] float milestonePunch = 0.45f;
 
         [Header("Timer bar")]
-        [Tooltip("Under the tile: how far below it, how tall, and how far in from its " +
-                 "sides.")]
+        [Tooltip("Under the number: how far below it, how tall, and how far short of the " +
+                 "column's right edge it stops.")]
         [SerializeField] float timerGap = 6f;
         [SerializeField] float timerHeight = 10f;
-        [SerializeField] float timerInset = 8f;
+        [SerializeField] float timerInset = 20f;
         [SerializeField] Color timerBackColor = new Color(0.12f, 0.10f, 0.16f, 0.55f);
         [Tooltip("Below this share of the time left the bar flashes red.")]
         [SerializeField, Range(0f, 1f)] float timerWarnBelow = 0.3f;
@@ -95,7 +95,7 @@ namespace PawType
         RectTransform _layer;
         RectTransform _tile;
         CanvasGroup _tileGroup;
-        Image _lip, _face, _glow, _halo, _flash;
+        Image _glow, _halo, _flash;
         TMP_Text _caption, _value;
         RectTransform _timerFill;
         Image _timerFillImg;
@@ -155,21 +155,23 @@ namespace PawType
             _halo = Behind("Halo", Halo(), 1f);
             _flash = Behind("Flash", UiFactory.Orb(), 1f);
 
-            _lip = UiFactory.Panel(_tile, "Lip", Color.white);
-            var face = UiFactory.Panel(_tile, "Face", Color.white);
-            _face = face;
-            ((RectTransform)face.transform).offsetMin = new Vector2(0f, lipHeight);
-            UiFactory.AddBorder(_tile);
-
-            var faceRt = (RectTransform)face.transform;
-            _caption = UiFactory.Label(faceRt, "Caption", "COMBO", captionSize, captionColor);
+            // No box: a caption over a big number, left-aligned in the column like LVL and
+            // SCORE above it, each with a heavy dark rim to hold it off the background.
+            _caption = UiFactory.Label(_tile, "Caption", "COMBO", captionSize, captionColor);
             var capRt = (RectTransform)_caption.transform;
-            capRt.anchorMin = new Vector2(0f, 0.60f);
-            capRt.offsetMax = new Vector2(0f, -3f);
+            capRt.anchorMin = new Vector2(0f, 0.62f);
+            _caption.alignment = TextAlignmentOptions.Left;
             _caption.characterSpacing = 6f;
+            Rim(_caption);
 
-            _value = UiFactory.Label(faceRt, "Value", "", valueSize, darkTextColor);
-            ((RectTransform)_value.transform).anchorMax = new Vector2(1f, 0.68f);
+            _value = UiFactory.Label(_tile, "Value", "", valueSize, Color.white);
+            ((RectTransform)_value.transform).anchorMax = new Vector2(1f, 0.72f);
+            _value.alignment = TextAlignmentOptions.Left;
+            _value.textWrappingMode = TextWrappingModes.NoWrap;
+            _value.enableAutoSizing = true;
+            _value.fontSizeMax = valueSize;
+            _value.fontSizeMin = valueSize * 0.5f;
+            Rim(_value);
 
             // The streak's clock, under the tile and part of it, so it punches, shakes
             // and fades with it.
@@ -179,7 +181,8 @@ namespace PawType
             backRt.anchorMin = new Vector2(0f, 0f);
             backRt.anchorMax = new Vector2(1f, 0f);
             backRt.pivot = new Vector2(0.5f, 1f);
-            backRt.offsetMin = new Vector2(timerInset, -timerGap - timerHeight);
+            // Lined up under the text's left edge, stopping short of the column's right.
+            backRt.offsetMin = new Vector2(0f, -timerGap - timerHeight);
             backRt.offsetMax = new Vector2(-timerInset, -timerGap);
 
             _timerFillImg = UiFactory.Panel(backRt, "Fill", Color.white);
@@ -339,7 +342,7 @@ namespace PawType
                 : _timer;
             _timerFill.anchorMax = new Vector2(_timerShown, 1f);
             // A sliver narrower than its rounded ends would draw as a blob; hide it.
-            _timerFillImg.enabled = _timerShown * (_tile.rect.width - timerInset * 2f) > 6f;
+            _timerFillImg.enabled = _timerShown * (_tile.rect.width - timerInset) > 6f;
 
             var c = HeatColor(_heat);
             if (_timerShown < timerWarnBelow)
@@ -354,15 +357,21 @@ namespace PawType
             img.rectTransform.localScale = new Vector3(scale, scale, 1f);
         }
 
+        /// <summary>
+        /// The number in the combo's colour, red as a streak breaks; the caption stays
+        /// cream. Both keep their dark rim, so every colour reads on any background.
+        /// </summary>
         void Recolour(float heat, float broken = 0f)
         {
-            var face = Color.Lerp(HeatColor(heat), brokenColor, broken);
-            _face.color = face;
-            _lip.color = new Color(face.r * 0.80f, face.g * 0.78f, face.b * 0.80f, 1f);
-            // Dark text on yellow and green, white on magenta, purple and red.
-            float light = Step(heat) >= lightTextFrom ? 1f : broken;
-            _value.color = Color.Lerp(darkTextColor, Color.white, light);
-            _caption.color = Color.Lerp(captionColor, Color.white, light);
+            _value.color = Color.Lerp(HeatColor(heat), brokenColor, broken);
+            _caption.color = captionColor;
+        }
+
+        void Rim(TMP_Text t)
+        {
+            t.fontStyle = FontStyles.Bold;
+            t.outlineWidth = outline;
+            t.outlineColor = UiFactory.PackOutline;
         }
 
         int Step(float heat)
