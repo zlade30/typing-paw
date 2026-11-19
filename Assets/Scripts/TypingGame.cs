@@ -815,6 +815,12 @@ namespace PawType
         {
             if (levelCardPanel == null) return;
 
+            // The panel is saved switched off, and a TMP label under it is not set up
+            // until it has been switched on: giving one an outline before that throws,
+            // which stopped Start() halfway and left the game never starting. On while
+            // it is built, off again at the end, all in one frame, so nothing shows.
+            levelCardPanel.gameObject.SetActive(true);
+
             var dim = levelCardPanel.GetComponent<Image>();
             if (dim != null)
             {
