@@ -189,8 +189,14 @@ namespace PawType
         [Tooltip("The flame's width and length, in reference units.")]
         [SerializeField] Vector2 flameSize = new Vector2(84f, 168f);
         [Tooltip("How far the flame's path curves out sideways on its way to the key, in " +
-                 "reference units.")]
+                 "reference units. Its head stays aimed at the key all the way, like a " +
+                 "homing missile's.")]
         [SerializeField] float flameArc = 80f;
+        [Tooltip("How far the tail whips from side to side in flight, in flame lengths, " +
+                 "at its slowest and at full speed.")]
+        [SerializeField] Vector2 flameTailWave = new Vector2(0.06f, 0.12f);
+        [Tooltip("Droplets thrown off the tail a second in flight, roughly.")]
+        [SerializeField] float flameDropRate = 2.4f;
         [Tooltip("How brightly the key's icon glows as the flame comes in. The flame " +
                  "landing, which banks the charge, flares it fully.")]
         [SerializeField, Range(0f, 1f)] float keyGlow = 0.55f;
@@ -1139,6 +1145,8 @@ namespace PawType
                 f.Mat.SetColor("_SilColor", SilhouetteColor(w.Variant));
                 f.Mat.SetFloat("_Silhouette", 1f);
                 f.Mat.SetFloat("_Morph", 0f);
+                f.Mat.SetFloat("_TailWave", 0f);
+                f.Mat.SetFloat("_DropRate", 0.9f);
                 if (w.Background.sprite != null)
                     f.Mat.SetTexture("_ScrollTex", w.Background.sprite.texture);
             }
@@ -1196,6 +1204,8 @@ namespace PawType
                 if (f.Mat != null)
                 {
                     f.Mat.SetFloat("_Morph", 1f);
+                    f.Mat.SetFloat("_TailWave", 0f);
+                    f.Mat.SetFloat("_DropRate", 0.9f);
                     f.Mat.SetVector("_FlameUV", new Vector4(1f, 1f, 0f, 0f));
                     f.Mat.SetFloat("_Silhouette",
                                    1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 1f, k)));
@@ -1281,10 +1291,10 @@ namespace PawType
         }
 
         /// <summary>
-        /// Burns its parchment up into itself, then flies to its key along a curve
-        /// base-first, like a comet: the round of the flame leads and its tongues and
-        /// droplets stream out behind, stretched at speed and drawn in as it reaches the
-        /// key. Nothing here reads the word, which may already be back in the pool.
+        /// Evolves out of its parchment, then flies to its key like a homing missile: the
+        /// round of the flame is the head and stays aimed at the key, while the tail whips
+        /// out behind it, stretched at speed and drawn in as it reaches the key. Nothing
+        /// here reads the word, which may already be back in the pool.
         /// </summary>
         void StepFlames(float dt)
         {
@@ -1364,11 +1374,22 @@ namespace PawType
             if (f.Flash != null && f.Flash.enabled) f.Flash.enabled = false;
             // The flame points along +y; turn that to face back the way it came, so the
             // base leads and the tip trails.
-            // Turned from upright onto its path over the first stretch of the flight,
-            // rather than snapping round the moment it sets off.
-            float ang = Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg + 90f;
-            ang = Mathf.LerpAngle(0f, ang, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.25f, u)));
+            // The head -- the round of the flame -- aimed at the key, like a missile's, and
+            // the flame's +y, its tail, pointing straight back away from it. Turned from
+            // upright onto the key as it sets off, rather than snapping round. Right on top
+            // of the key there is no direction left to aim along, so it keeps its heading.
+            Vector3 aim = to - pos;
+            if (aim.sqrMagnitude < 1e-4f * _area.lossyScale.x * _area.lossyScale.x) aim = heading;
+            float ang = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg + 90f;
+            ang = Mathf.LerpAngle(0f, ang, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.15f, u)));
             rt.rotation = Quaternion.Euler(0f, 0f, ang);
+
+            // The tail whips harder the faster it is going, and throws droplets off fast.
+            if (f.Mat != null)
+            {
+                f.Mat.SetFloat("_TailWave", Mathf.Lerp(flameTailWave.x, flameTailWave.y, speed));
+                f.Mat.SetFloat("_DropRate", flameDropRate);
+            }
         }
 
         static float Overshoot(float t)

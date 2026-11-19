@@ -1389,6 +1389,8 @@ MonoBehaviour:
   transformTime: 0.9
   flameSize: {x: 84, y: 168}
   flameArc: 80
+  flameTailWave: {x: 0.06, y: 0.12}
+  flameDropRate: 2.4
   keyGlow: 0.55
   blueOrbColor: {r: 0.3, g: 0.8, b: 1, a: 1}
   redOrbColor: {r: 1, g: 0.55, b: 0.2, a: 1}

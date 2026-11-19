@@ -18,7 +18,12 @@
 // field blended and cut at its midpoint, so the parchment draws in on itself as the
 // flame rises out of the same body -- one shape changing, never two shapes swapping.
 // For that the quad is bigger than either, and _FlameUV and _ScrollUV place each shape
-// in it. _ScrollSlice repeats the parchment's nine-slice, so at _Morph 0 this draws the
+// in it.
+//
+// _TailWave is for flight. A wave runs from the round of the flame -- the head, which
+// leads -- down to the tip, growing as it goes, so the whole tail and its two tongues
+// whip behind it like a streamer; and _DropRate sends the droplets off the tail faster,
+// like exhaust. At 0 the flame only flickers in place. _ScrollSlice repeats the parchment's nine-slice, so at _Morph 0 this draws the
 // same outline as the parchment Image it is taking over from.
 Shader "PawType/SpiritFlame"
 {
@@ -37,6 +42,13 @@ Shader "PawType/SpiritFlame"
         _Sway ("Sway", Range(0,0.3)) = 0.13
         _Glow ("Halo Strength", Range(0,1)) = 0.35
         _CoreMix ("Core Paleness", Range(0,1)) = 0.55
+        // How far the tail whips from side to side at its tip, in flame lengths.
+        _TailWave ("Tail Wave", Range(0,0.3)) = 0
+        // Waves along the flame's length, and how many pass down it a second.
+        _TailFreq ("Tail Wave Count", Float) = 1.3
+        _TailSpeed ("Tail Wave Speed", Float) = 3.2
+        // Droplets breaking off the tip a second, roughly.
+        _DropRate ("Droplet Rate", Float) = 0.9
         _Silhouette ("Silhouette", Range(0,1)) = 0
         _SilColor ("Silhouette Colour", Color) = (1,1,1,1)
 
@@ -125,6 +137,10 @@ Shader "PawType/SpiritFlame"
             float _Sway;
             float _Glow;
             float _CoreMix;
+            float _TailWave;
+            float _TailFreq;
+            float _TailSpeed;
+            float _DropRate;
             float _Silhouette;
             fixed4 _SilColor;
             float _Morph;
@@ -213,15 +229,22 @@ Shader "PawType/SpiritFlame"
                 // The main flame. Its centre line sways more the higher it gets, and its
                 // width breathes, both off noise scrolling up the flame.
                 float rise = smoothstep(0.1, 0.8, y);
-                float sway = (N(y * 0.7 - t * 0.8, 0.13 + _Seed) - 0.5) * 2.0 * _Sway * rise;
+                // The tail's whip: a wave travelling from the head down to the tip, still at
+                // the head and swinging widest at the tip.
+                float whip = sin((y * _TailFreq - t * _TailSpeed) * 6.2831853)
+                           * _TailWave * pow(saturate(y), 1.5);
+                float sway = (N(y * 0.7 - t * 0.8, 0.13 + _Seed) - 0.5) * 2.0 * _Sway * rise
+                           + whip;
                 float pulse = 0.88 + 0.24 * N(y * 1.7 - t * 1.6, 0.57 + _Seed);
                 float body = Cov(Width(y, 0.17, 0.165 * pulse, 0.84), abs(x - sway), aa);
 
                 // Two smaller tongues either side, each on its own sway and height.
-                float s1 = (N(y * 1.1 - t * 1.3, 0.31 + _Seed) - 0.5) * 2.8 * _Sway * smoothstep(0.1, 0.6, y);
+                float s1 = (N(y * 1.1 - t * 1.3, 0.31 + _Seed) - 0.5) * 2.8 * _Sway * smoothstep(0.1, 0.6, y)
+                         + whip;
                 body = max(body, Cov(Width(y, 0.22, 0.07, 0.62 + 0.07 * sin(t * 5.0)),
                                      abs(x - (-0.085 + s1)), aa));
-                float s2 = (N(y * 1.2 - t * 1.4, 0.79 + _Seed) - 0.5) * 2.8 * _Sway * smoothstep(0.1, 0.6, y);
+                float s2 = (N(y * 1.2 - t * 1.4, 0.79 + _Seed) - 0.5) * 2.8 * _Sway * smoothstep(0.1, 0.6, y)
+                         + whip;
                 body = max(body, Cov(Width(y, 0.24, 0.065, 0.56 + 0.07 * sin(t * 4.3 + 1.7)),
                                      abs(x - (0.09 + s2)), aa));
 
@@ -236,10 +259,14 @@ Shader "PawType/SpiritFlame"
                 [unroll]
                 for (int i = 0; i < 3; i++)
                 {
-                    float ph = frac(t * 0.9 + i / 3.0 + _Seed * 0.37);
+                    float ph = frac(t * _DropRate + i / 3.0 + _Seed * 0.37);
                     float dy = 0.64 + ph * 0.33;
+                    // Carried on the tail's whip where they leave it, so they stream off
+                    // the end of it rather than out of thin air beside it.
                     float dx = (N(i * 0.27 + _Seed, t * 0.2) - 0.5) * 0.2
-                             + sin(ph * 3.0 + i * 2.0) * 0.025;
+                             + sin(ph * 3.0 + i * 2.0) * 0.025
+                             + sin((dy * _TailFreq - t * _TailSpeed) * 6.2831853)
+                               * _TailWave * pow(dy, 1.5);
                     float r = 0.03 * (1.0 - 0.5 * ph);
                     float2 d = float2((x - dx) / r, (y - dy) / (r * 2.4));
                     float c = 1.0 - smoothstep(1.0 - aa / r, 1.0 + aa / r, length(d));
