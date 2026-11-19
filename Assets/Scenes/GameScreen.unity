@@ -1541,6 +1541,7 @@ MonoBehaviour:
   bar: 1
   barColor: {r: 0.24, g: 0.09, b: 0.09, a: 0.85}
   barInset: 7
+  barWidth: 46
   titleText: LIVES
   titleFontSize: 30
   readoutFontSize: 28

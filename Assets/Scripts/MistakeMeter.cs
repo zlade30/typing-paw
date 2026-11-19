@@ -90,9 +90,12 @@ namespace PawType
         [SerializeField] bool bar = true;
         [Tooltip("The empty part of the bar. Dark red, as the GOAL bar's is dark green.")]
         [SerializeField] Color barColor = new Color(0.24f, 0.09f, 0.09f, 0.85f);
-        [Tooltip("Gap between the bar's outline and the paper, the same as the GOAL " +
-                 "bar's between its outline and its fill.")]
+        [Tooltip("Gap below the paper to the bar's outline, the same as the GOAL bar's " +
+                 "below its fill, so the two start on the same line.")]
         [SerializeField] float barInset = 7f;
+        [Tooltip("The bar's width: the GOAL bar's, so the two match. The paper is wider " +
+                 "and stands over it. 0 fits the bar to the paper instead.")]
+        [SerializeField] float barWidth = 46f;
 
         [Header("Look")]
         [SerializeField] string titleText = "LIVES";
@@ -255,9 +258,9 @@ namespace PawType
         }
 
         /// <summary>
-        /// The bar the paper fills: the GOAL bar's track and outline, as wide as the
-        /// paper plus its inset and sunk into the floor by the same, so the paper stands
-        /// on the floor inside it. It runs up to where a full pile meets the LIMIT sign,
+        /// The bar the paper fills: the GOAL bar's track and outline, at the GOAL bar's
+        /// width, sunk into the floor by the same inset so the paper starts on the same
+        /// line as the GOAL bar's fill. The paper is wider than the bar and stands over it. It runs up to where a full pile meets the LIMIT sign,
         /// so the sign caps it the way it caps a full pile, and the empty part above the
         /// paper is how far the pile has left to go.
         /// </summary>
@@ -268,7 +271,8 @@ namespace PawType
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(_pileW + barInset * 2f, _pileH + barInset);
+            float width = barWidth > 0f ? barWidth : _pileW + barInset * 2f;
+            rt.sizeDelta = new Vector2(width, _pileH + barInset);
             rt.anchoredPosition = new Vector2(0f, -barInset);
             UiFactory.AddBorder(rt);
             rt.SetAsFirstSibling();
