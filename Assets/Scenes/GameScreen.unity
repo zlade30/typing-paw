@@ -1190,8 +1190,8 @@ MonoBehaviour:
   hudCaptionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudOutline: 0.28
   hudCaptionSize: 20
-  hudLevelSize: 40
-  hudScoreSize: 32
+  hudLevelSize: 64
+  hudScoreSize: 56
   hudButtonColor: {r: 0.9, g: 0.86, b: 0.79, a: 1}
   hudIcons:
   - Sound
@@ -1666,8 +1666,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40a0d445ff1c4b62a8c391b3610b84d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PawType.ComboEffects
-  tileCentre: {x: 88, y: -244}
-  tileSize: {x: 120, y: 80}
+  tileCentre: {x: 88, y: -284}
+  tileSize: {x: 120, y: 96}
   heatColors:
   - {r: 1, g: 0.84, b: 0.24, a: 1}
   - {r: 0.42, g: 0.8, b: 0.36, a: 1}
@@ -1677,7 +1677,7 @@ MonoBehaviour:
   outline: 0.28
   brokenColor: {r: 0.9, g: 0.22, b: 0.24, a: 1}
   captionSize: 20
-  valueSize: 40
+  valueSize: 64
   punch: 0.22
   milestonePunch: 0.45
   timerGap: 6
@@ -1844,7 +1844,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 28, y: -24}
-  m_SizeDelta: {x: 120, y: 80}
+  m_SizeDelta: {x: 120, y: 96}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2000001055
 CanvasRenderer:
@@ -1918,8 +1918,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 28, y: -114}
-  m_SizeDelta: {x: 120, y: 80}
+  m_AnchoredPosition: {x: 28, y: -130}
+  m_SizeDelta: {x: 120, y: 96}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2000001059
 CanvasRenderer:

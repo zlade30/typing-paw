@@ -159,8 +159,10 @@ namespace PawType
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
         [SerializeField, Range(0f, 0.5f)] float hudOutline = 0.28f;
         [SerializeField] float hudCaptionSize = 20f;
-        [SerializeField] float hudLevelSize = 40f;
-        [SerializeField] float hudScoreSize = 32f;
+        [Tooltip("The LVL and SCORE numbers' size. They shrink only when a number is too " +
+                 "wide for the column.")]
+        [SerializeField] float hudLevelSize = 64f;
+        [SerializeField] float hudScoreSize = 56f;
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
         [Tooltip("Icon names, left to right. Any icon in Resources/Icons works.")]
         [SerializeField] string[] hudIcons = { "Sound", "NoteON1", "Settings" };
@@ -686,8 +688,16 @@ namespace PawType
         {
             // Just the numbers: the captions are their own labels, and the points still
             // needed this level are on the GOAL bar.
-            if (_scoreLabel != null) _scoreLabel.text = _score.ToString("N0");
-            if (_levelLabel != null) _levelLabel.text = _level.ToString();
+            if (_scoreLabel != null)
+            {
+                _scoreLabel.text = _score.ToString("N0");
+                UiFactory.FitWidth(_scoreLabel, hudScoreSize, hudScoreSize * 0.4f);
+            }
+            if (_levelLabel != null)
+            {
+                _levelLabel.text = _level.ToString();
+                UiFactory.FitWidth(_levelLabel, hudLevelSize, hudLevelSize * 0.4f);
+            }
             if (goalMeter != null) goalMeter.SetProgress(_levelScore, _goal);
         }
 
@@ -704,7 +714,7 @@ namespace PawType
 
             var cap = UiFactory.Label(panel, "Caption", caption, hudCaptionSize, hudCaptionColor);
             var capRt = (RectTransform)cap.transform;
-            capRt.anchorMin = new Vector2(0f, 0.62f);
+            capRt.anchorMin = new Vector2(0f, 0.72f);
             capRt.anchorMax = new Vector2(1f, 1f);
             cap.alignment = TextAlignmentOptions.Left;
             cap.characterSpacing = 6f;
@@ -713,12 +723,10 @@ namespace PawType
             var val = UiFactory.Label(panel, "Value", "", valueSize, hudFigureColor);
             var valRt = (RectTransform)val.transform;
             valRt.anchorMin = new Vector2(0f, 0f);
-            valRt.anchorMax = new Vector2(1f, 0.72f);
+            valRt.anchorMax = new Vector2(1f, 0.78f);
             val.alignment = TextAlignmentOptions.Left;
             val.textWrappingMode = TextWrappingModes.NoWrap;
-            val.enableAutoSizing = true;
-            val.fontSizeMax = valueSize;
-            val.fontSizeMin = valueSize * 0.5f;
+            // Sized by UiFactory.FitWidth whenever the number changes.
             Rim(val);
             return val;
         }

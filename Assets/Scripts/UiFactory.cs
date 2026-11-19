@@ -690,6 +690,23 @@ namespace PawType
         }
 
         /// <summary>
+        /// Sets a label to <paramref name="maxSize"/>, shrinking it only as far as it takes
+        /// to fit its rect's width, never below <paramref name="minSize"/>. Width only, on
+        /// purpose: TMP's own auto-size also fits the line's height, and a rounded display
+        /// font's line is far taller than its digits, so it shrank big numbers for room
+        /// they did not need. Call after setting the text.
+        /// </summary>
+        public static void FitWidth(TMP_Text t, float maxSize, float minSize)
+        {
+            if (t == null) return;
+            t.fontSize = maxSize;
+            float room = t.rectTransform.rect.width;
+            if (room <= 1f) return;                     // not laid out yet; next set fixes it
+            float want = t.GetPreferredValues(t.text).x;
+            if (want > room) t.fontSize = Mathf.Max(minSize, maxSize * room / want);
+        }
+
+        /// <summary>
         /// True when TMP can actually render. False means the user has not run
         /// "Window > TextMeshPro > Import TMP Essential Resources" and every label in the
         /// game will be invisible — worth saying out loud rather than shipping a blank screen.

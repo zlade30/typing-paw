@@ -20,8 +20,8 @@ namespace PawType
         [Header("Combo tile")]
         [Tooltip("Centre of the tile from the top-left corner: under the level and score " +
                  "tiles, in the same column.")]
-        [SerializeField] Vector2 tileCentre = new Vector2(88f, -244f);
-        [SerializeField] Vector2 tileSize = new Vector2(120f, 80f);
+        [SerializeField] Vector2 tileCentre = new Vector2(88f, -284f);
+        [SerializeField] Vector2 tileSize = new Vector2(120f, 96f);
         [Tooltip("The tile and the points step through these as the multiplier climbs, " +
                  "an equal share of the way to the maximum each; the last is the maximum. " +
                  "Steps, not a blend: halfway between two of these is mud.")]
@@ -40,7 +40,8 @@ namespace PawType
         [Tooltip("The colour the number turns as a streak breaks.")]
         [SerializeField] Color brokenColor = new Color(0.90f, 0.22f, 0.24f, 1f);
         [SerializeField] float captionSize = 20f;
-        [SerializeField] float valueSize = 40f;
+        [Tooltip("The combo number's size. It shrinks only when too wide for the column.")]
+        [SerializeField] float valueSize = 64f;
         [Tooltip("How much bigger the tile jumps on a clear, and on a step up.")]
         [SerializeField] float punch = 0.22f;
         [SerializeField] float milestonePunch = 0.45f;
@@ -159,18 +160,16 @@ namespace PawType
             // SCORE above it, each with a heavy dark rim to hold it off the background.
             _caption = UiFactory.Label(_tile, "Caption", "COMBO", captionSize, captionColor);
             var capRt = (RectTransform)_caption.transform;
-            capRt.anchorMin = new Vector2(0f, 0.62f);
+            capRt.anchorMin = new Vector2(0f, 0.72f);
             _caption.alignment = TextAlignmentOptions.Left;
             _caption.characterSpacing = 6f;
             Rim(_caption);
 
             _value = UiFactory.Label(_tile, "Value", "", valueSize, Color.white);
-            ((RectTransform)_value.transform).anchorMax = new Vector2(1f, 0.72f);
+            ((RectTransform)_value.transform).anchorMax = new Vector2(1f, 0.78f);
             _value.alignment = TextAlignmentOptions.Left;
             _value.textWrappingMode = TextWrappingModes.NoWrap;
-            _value.enableAutoSizing = true;
-            _value.fontSizeMax = valueSize;
-            _value.fontSizeMin = valueSize * 0.5f;
+            // Sized by SetValue, which shrinks it only for width.
             Rim(_value);
 
             // The streak's clock, under the tile and part of it, so it punches, shakes
@@ -229,7 +228,7 @@ namespace PawType
                   size, popRise, popDuration);
 
             _breakAge = -1f;
-            _value.text = combo.ToString();
+            SetValue(combo.ToString());
             _punchAge = 0f;
             _punchAmp = stepUp ? milestonePunch : punch;
             Recolour(_heat);
@@ -272,7 +271,7 @@ namespace PawType
             _flashAge = _punchAge = 99f;
             _timer = _timerShown = 0f;
             if (_tile == null) return;
-            _value.text = "0";
+            SetValue("0");
             Recolour(0f);
             _tile.anchoredPosition = tileCentre;
             _tile.localScale = Vector3.one;
@@ -307,7 +306,7 @@ namespace PawType
                 float b = _breakAge / shakeFor;
                 float shake = Mathf.Clamp01(1f - b);
                 pos.x += Mathf.Sin(_breakAge * 70f) * 10f * shake;
-                if (b >= 1f) _value.text = "0";
+                if (b >= 1f && _value.text != "0") SetValue("0");
                 _heat = 0f;
                 Recolour(0f, b < 1f ? 1f : Mathf.Clamp01(2f - b));
                 if (b >= 2f) _breakAge = -1f;
@@ -365,6 +364,12 @@ namespace PawType
         {
             _value.color = Color.Lerp(HeatColor(heat), brokenColor, broken);
             _caption.color = captionColor;
+        }
+
+        void SetValue(string s)
+        {
+            _value.text = s;
+            UiFactory.FitWidth(_value, valueSize, valueSize * 0.4f);
         }
 
         void Rim(TMP_Text t)
