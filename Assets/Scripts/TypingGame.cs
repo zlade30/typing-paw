@@ -175,6 +175,18 @@ namespace PawType
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
+        [Header("Level card")]
+        [Tooltip("The paper stack sitting in the bushes at the card's bottom corner.")]
+        [SerializeField] Sprite cardPaperSprite;
+        [Tooltip("The paler panel inside the card.")]
+        [SerializeField] Color cardInnerColor = new Color(1f, 0.97f, 0.91f, 1f);
+        [Tooltip("The title on the ribbon and the words of the stats.")]
+        [SerializeField] Color cardTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
+        [Tooltip("The numbers in the stats.")]
+        [SerializeField] Color cardValueColor = new Color(0.31f, 0.60f, 0.15f, 1f);
+        [SerializeField] Color cardPillColor = new Color(0.97f, 0.88f, 0.78f, 1f);
+        [SerializeField] Color cardButtonColor = new Color(0.43f, 0.71f, 0.25f, 1f);
+
         State _state = State.Idle;
         float _startCountdown;
         int _fireCharges;
@@ -195,7 +207,10 @@ namespace PawType
         int _cleared, _dropped, _keystrokes, _wrongKeys;
         int _lives;
         bool _wasBurning;
-        TMP_Text _cardTitle, _cardBody;
+        TMP_Text _cardTitle, _statCleared, _statAccuracy, _statNext, _statPoints, _cardNote;
+        RectTransform _cardRoot, _cardStar, _cardButton;
+        Image[] _cardRays;
+        float _cardAge;
 
         void OnEnable()
         {
@@ -279,6 +294,7 @@ namespace PawType
             if (animal != null && meter != null && mascotPanicAt > 0f)
                 animal.SetPanic(_state == State.Playing && meter.Value >= mascotPanicAt);
 
+            if (_state == State.LevelUp && _cardRoot != null) StepLevelCard(Time.unscaledDeltaTime);
             if (_state != State.Playing) return;
 
             if (_startCountdown > 0f)
@@ -656,22 +672,28 @@ namespace PawType
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.SetTypedPrefix("");
 
-            if (_cardTitle != null) _cardTitle.text = "LEVEL " + _level + " CLEAR";
-            if (_cardBody != null)
+            if (_cardTitle != null) _cardTitle.text = "LEVEL " + _level + " CLEAR!";
+            var next = SetupFor(_level + 1);
+            int acc = _keystrokes > 0
+                ? Mathf.RoundToInt(100f * (_keystrokes - _wrongKeys) / _keystrokes) : 100;
+            if (_statCleared != null)
+                _statCleared.text = "Cleared: " + CardValue(_cleared.ToString())
+                                    + (_cleared == 1 ? " word" : " words");
+            if (_statAccuracy != null) _statAccuracy.text = "Accuracy: " + CardValue(acc + "%");
+            if (_statNext != null) _statNext.text = "Next Level: " + CardValue((_level + 1).ToString());
+            if (_statPoints != null) _statPoints.text = CardValue(next.goal.ToString("N0")) + " points";
+            if (_cardNote != null)
             {
-                var next = SetupFor(_level + 1);
-                int acc = _keystrokes > 0
-                    ? Mathf.RoundToInt(100f * (_keystrokes - _wrongKeys) / _keystrokes) : 100;
-                string line = "Cleared " + _cleared + "   Dropped " + _dropped
-                              + "   Accuracy " + acc + "%";
                 // The one change the player cannot see coming by looking at the board.
+                string note = "";
                 if (next.caseStyle != SetupFor(_level).caseStyle && next.caseChance > 0f)
-                    line += next.caseStyle == CaseStyle.Capital
-                        ? "\n\nSome words now start with a capital."
-                        : "\n\nSome words now mix upper and lower case.";
-                line += "\n\nNEXT: LEVEL " + (_level + 1) + " — " + next.goal.ToString("N0") + " points";
-                _cardBody.text = line;
+                    note = next.caseStyle == CaseStyle.Capital
+                        ? "Some words now start with a capital."
+                        : "Some words now mix upper and lower case.";
+                _cardNote.text = note;
             }
+            _cardAge = 0f;
+            if (_cardRoot != null) StepLevelCard(0f);
             if (levelCardPanel != null) levelCardPanel.gameObject.SetActive(true);
         }
 
@@ -766,6 +788,12 @@ namespace PawType
         /// Between-level card. Same shape as the game-over card on purpose — the two are
         /// read in the same place and mean the same kind of pause.
         /// </summary>
+        /// <summary>
+        /// The level-clear card: a puffy cream card under an arched green ribbon with the
+        /// title on it and a gold star over it, two split pills of stats, a green CONTINUE
+        /// button, and bushes along the bottom with the paper stack in them. All of it
+        /// built here from generated shapes (CardArt) and the game's own paper art.
+        /// </summary>
         void BuildLevelCard()
         {
             if (levelCardPanel == null) return;
@@ -777,41 +805,222 @@ namespace PawType
                 dim.raycastTarget = true;   // swallows clicks on the keyboard underneath
             }
 
-            var card = UiFactory.Panel(levelCardPanel, "Card", cardColor);
-            var crt = (RectTransform)card.transform;
-            crt.anchorMin = new Vector2(0.5f, 0.5f);
-            crt.anchorMax = new Vector2(0.5f, 0.5f);
-            crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(660f, 470f);
-            crt.anchoredPosition = Vector2.zero;
+            // Everything on one root, so the card can pop in as one piece.
+            _cardRoot = UiFactory.Rect(levelCardPanel, "Card");
+            Place(_cardRoot, new Vector2(690f, 620f), Vector2.zero);
 
-            var titleRt = UiFactory.Rect(crt, "Title");
-            titleRt.anchorMin = new Vector2(0f, 1f);
-            titleRt.anchorMax = new Vector2(1f, 1f);
-            titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.sizeDelta = new Vector2(0f, 90f);
-            titleRt.anchoredPosition = new Vector2(0f, -34f);
-            _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR", 46f, hudTextColor);
+            // A soft shadow under the card, then puffs of cloud along its top, then the
+            // card itself and a paler panel inside it.
+            var shadow = UiFactory.Panel(_cardRoot, "Shadow", new Color(0f, 0f, 0f, 0.22f));
+            Rounded(shadow, 64f);
+            shadow.rectTransform.offsetMin = new Vector2(0f, -14f);
+            shadow.rectTransform.offsetMax = new Vector2(0f, -14f);
+            foreach (var puff in new[] { new Vector3(-282f, 250f, 82f), new Vector3(-190f, 292f, 60f),
+                                         new Vector3(282f, 250f, 82f), new Vector3(190f, 292f, 60f) })
+            {
+                var c = UiFactory.Panel(_cardRoot, "Cloud", cardColor, CardArt.Circle());
+                c.type = Image.Type.Simple;
+                Place(c.rectTransform, Vector2.one * puff.z * 2f, new Vector2(puff.x, puff.y));
+            }
+            var body = UiFactory.Panel(_cardRoot, "Body", cardColor);
+            Rounded(body, 64f);
+            var inner = UiFactory.Panel(body.rectTransform, "Inner", cardInnerColor);
+            Rounded(inner, 46f);
+            inner.rectTransform.offsetMin = new Vector2(22f, 22f);
+            inner.rectTransform.offsetMax = new Vector2(-22f, -22f);
 
-            var bodyRt = UiFactory.Rect(crt, "Body");
-            bodyRt.anchorMin = new Vector2(0f, 0f);
-            bodyRt.anchorMax = new Vector2(1f, 1f);
-            bodyRt.offsetMin = new Vector2(40f, 170f);
-            bodyRt.offsetMax = new Vector2(-40f, -130f);
-            _cardBody = UiFactory.Label(bodyRt, "Label", "", 28f, hudTextColor);
+            // Hills and bushes along the bottom, cut to the card's rounded shape.
+            var clip = UiFactory.Panel(body.rectTransform, "Clip", Color.white);
+            Rounded(clip, 64f);
+            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var hill = new Color(0.73f, 0.86f, 0.46f, 1f);
+            var bush = new Color(0.55f, 0.76f, 0.30f, 1f);
+            foreach (var h in new[] { new Vector3(-270f, -330f, 130f), new Vector3(-60f, -372f, 150f),
+                                      new Vector3(170f, -352f, 140f), new Vector3(330f, -318f, 110f),
+                                      new Vector3(60f, -330f, 92f) })
+                Blob(clip.rectTransform, hill, h);
+            foreach (var h in new[] { new Vector3(-335f, -292f, 66f), new Vector3(-215f, -318f, 58f),
+                                      new Vector3(225f, -298f, 64f), new Vector3(330f, -282f, 56f),
+                                      new Vector3(40f, -338f, 60f), new Vector3(120f, -346f, 62f),
+                                      new Vector3(-110f, -348f, 56f) })
+                Blob(clip.rectTransform, bush, h);
+            if (cardPaperSprite != null)
+            {
+                var paper = UiFactory.Panel(body.rectTransform, "Paper", Color.white, cardPaperSprite);
+                paper.type = Image.Type.Simple;
+                paper.preserveAspect = true;
+                Place(paper.rectTransform, new Vector2(150f, 120f), new Vector2(-250f, -236f));
+            }
 
-            var go = UiFactory.KeyButton(crt, "Continue", "CONTINUE", 36f,
-                                         new Color(0.44f, 0.68f, 0.38f, 1f), Color.white);
-            var grt = (RectTransform)go.transform;
-            grt.anchorMin = new Vector2(0.5f, 0f);
-            grt.anchorMax = new Vector2(0.5f, 0f);
-            grt.pivot = new Vector2(0.5f, 0f);
-            grt.sizeDelta = new Vector2(340f, 104f);
-            grt.anchoredPosition = new Vector2(0f, 44f);
-            UiFactory.AddBorder(grt);   // a panel button, not a keyboard key
-            go.onClick.AddListener(NextLevel);
+            // The ribbon across the top, the title bent to follow it.
+            var ribbon = UiFactory.Panel(_cardRoot, "Ribbon", Color.white, CardArt.Ribbon());
+            ribbon.type = Image.Type.Simple;
+            float ribbonW = 780f;
+            Place(ribbon.rectTransform,
+                  new Vector2(ribbonW, ribbonW * CardArt.RibbonH / CardArt.RibbonW), new Vector2(0f, 205f));
+            var titleRt = UiFactory.Rect(ribbon.rectTransform, "Title");
+            titleRt.anchorMin = new Vector2(0f, CardArt.RibbonMidline);
+            titleRt.anchorMax = new Vector2(1f, CardArt.RibbonMidline);
+            titleRt.sizeDelta = new Vector2(0f, 100f);
+            _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR!", 58f, cardTextColor);
+            _cardTitle.fontStyle = FontStyles.Bold;
+            _cardTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            _cardTitle.gameObject.AddComponent<CurvedText>().radius = CardArt.RibbonCurve * ribbonW;
+
+            // The star over the ribbon, with four short rays.
+            var star = UiFactory.Panel(_cardRoot, "Star", Color.white, CardArt.Star());
+            star.type = Image.Type.Simple;
+            _cardStar = star.rectTransform;
+            Place(_cardStar, new Vector2(150f, 150f), new Vector2(0f, 322f));
+            _cardRays = new Image[4];
+            float[] rayAngles = { 35f, 58f, 122f, 145f };
+            for (int i = 0; i < 4; i++)
+            {
+                var ray = UiFactory.Panel(_cardRoot, "Ray", new Color(1f, 0.80f, 0.18f, 1f));
+                Rounded(ray, 7f);
+                float a = rayAngles[i] * Mathf.Deg2Rad;
+                Place(ray.rectTransform, new Vector2(14f, 40f),
+                      new Vector2(0f, 322f) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 108f);
+                ray.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rayAngles[i] - 90f);
+                _cardRays[i] = ray;
+            }
+            star.rectTransform.SetAsLastSibling();
+
+            // The stats: two pills, each split in two by a thin line.
+            StatPill(new Vector2(0f, 38f), out _statCleared, out _statAccuracy);
+            StatPill(new Vector2(0f, -60f), out _statNext, out _statPoints);
+            var noteRt = UiFactory.Rect(_cardRoot, "Note");
+            Place(noteRt, new Vector2(600f, 40f), new Vector2(0f, -122f));
+            _cardNote = UiFactory.Label(noteRt, "Label", "", 24f, cardTextColor);
+
+            // CONTINUE: a green pill on a darker lip, inside a paler rim, with a play mark.
+            var lip = UiFactory.Panel(_cardRoot, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
+            Rounded(lip, 52f);
+            Place(lip.rectTransform, new Vector2(430f, 112f), new Vector2(0f, -206f));
+            var rim = UiFactory.Panel(_cardRoot, "ButtonRim", new Color(0.70f, 0.87f, 0.45f, 1f));
+            Rounded(rim, 56f);
+            Place(rim.rectTransform, new Vector2(430f, 112f), new Vector2(0f, -198f));
+            var face = UiFactory.Panel(_cardRoot, "Continue", cardButtonColor);
+            Rounded(face, 48f);
+            _cardButton = face.rectTransform;
+            Place(_cardButton, new Vector2(414f, 96f), new Vector2(0f, -198f));
+            face.raycastTarget = true;
+            var btn = face.gameObject.AddComponent<Button>();
+            btn.targetGraphic = face;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(NextLevel);
+
+            var label = UiFactory.Label(_cardButton, "Label", "CONTINUE", 44f, Color.white);
+            label.fontStyle = FontStyles.Bold;
+            label.characterSpacing = 4f;
+            float textW = label.GetPreferredValues("CONTINUE").x;
+            const float playSize = 34f, gap = 18f;
+            float total = textW + gap + playSize;
+            var lrt = label.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
+            lrt.sizeDelta = new Vector2(textW + 4f, 96f);
+            lrt.anchoredPosition = new Vector2(-total * 0.5f + textW * 0.5f, 2f);
+            var play = UiFactory.Panel(_cardButton, "Play", Color.white, CardArt.Triangle());
+            play.type = Image.Type.Simple;
+            play.raycastTarget = false;
+            Place(play.rectTransform, Vector2.one * playSize,
+                  new Vector2(total * 0.5f - playSize * 0.5f, 0f));
 
             levelCardPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// The card pops in: the whole of it with a small overshoot, then the star drops in
+        /// spinning, its rays after it, and the button keeps breathing to be pressed.
+        /// </summary>
+        void StepLevelCard(float dt)
+        {
+            _cardAge += dt;
+            float s = Pop(_cardAge / 0.35f, 0.7f);
+            _cardRoot.localScale = new Vector3(s, s, 1f);
+
+            float st = Mathf.Clamp01((_cardAge - 0.15f) / 0.4f);
+            float ss = Pop(st, 0f);
+            _cardStar.localScale = new Vector3(ss, ss, 1f);
+            _cardStar.localRotation = Quaternion.Euler(0f, 0f, (1f - st) * (1f - st) * -40f);
+            float ra = Mathf.Clamp01((_cardAge - 0.4f) / 0.25f);
+            if (_cardRays != null)
+                foreach (var r in _cardRays)
+                {
+                    var c = r.color;
+                    c.a = ra;
+                    r.color = c;
+                }
+
+            float b = 1f + 0.025f * Mathf.Sin(Mathf.Max(0f, _cardAge - 0.6f) * 4f);
+            _cardButton.localScale = new Vector3(b, b, 1f);
+        }
+
+        /// <summary>From <paramref name="from"/> to 1 with an overshoot, t from 0 to 1.</summary>
+        static float Pop(float t, float from)
+        {
+            t = Mathf.Clamp01(t);
+            const float c = 1.6f;
+            float k = t - 1f;
+            float e = 1f + (c + 1f) * k * k * k + c * k * k;
+            return Mathf.LerpUnclamped(from, 1f, e);
+        }
+
+        string CardValue(string v)
+        {
+            return "<size=42><color=#" + ColorUtility.ToHtmlStringRGB(cardValueColor) + ">"
+                   + v + "</color></size>";
+        }
+
+        void StatPill(Vector2 at, out TMP_Text left, out TMP_Text right)
+        {
+            var pill = UiFactory.Panel(_cardRoot, "Stats", cardPillColor);
+            Rounded(pill, 42f);
+            Place(pill.rectTransform, new Vector2(600f, 84f), at);
+            var line = UiFactory.Panel(pill.rectTransform, "Divider", new Color(0.85f, 0.68f, 0.52f, 1f),
+                                       UiFactory.SolidRect());
+            line.type = Image.Type.Simple;
+            Place(line.rectTransform, new Vector2(3f, 44f), Vector2.zero);
+            left = StatLabel(pill.rectTransform, 0f, 0.5f);
+            right = StatLabel(pill.rectTransform, 0.5f, 1f);
+        }
+
+        TMP_Text StatLabel(RectTransform pill, float from, float to)
+        {
+            var rt = UiFactory.Rect(pill, "Stat");
+            rt.anchorMin = new Vector2(from, 0f);
+            rt.anchorMax = new Vector2(to, 1f);
+            var t = UiFactory.Label(rt, "Label", "", 30f, cardTextColor);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            return t;
+        }
+
+        void Blob(RectTransform parent, Color color, Vector3 circle)
+        {
+            var b = UiFactory.Panel(parent, "Bush", color, CardArt.Circle());
+            b.type = Image.Type.Simple;
+            Place(b.rectTransform, Vector2.one * circle.z * 2f, new Vector2(circle.x, circle.y));
+        }
+
+        /// <summary>Centred on its parent's middle, <paramref name="size"/> big, at <paramref name="at"/>.</summary>
+        static void Place(RectTransform rt, Vector2 size, Vector2 at)
+        {
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = at;
+        }
+
+        /// <summary>
+        /// A UiFactory rounded rect with its corners at <paramref name="radius"/>: the
+        /// sprite's corners are 20 pixels, so the multiplier scales them to fit.
+        /// </summary>
+        static void Rounded(Image img, float radius)
+        {
+            img.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, radius);
         }
 
         void BuildGameOver()
