@@ -91,8 +91,13 @@ namespace PawType
         [SerializeField] bool backdrop = true;
         [Tooltip("Low alpha: it is there to sit the pile on, not to box it in.")]
         [SerializeField] Color backdropColor = new Color(0.09f, 0.07f, 0.12f, 0.58f);
-        [Tooltip("Margin around the paper, x then y.")]
+        [Tooltip("Margin around the paper, x then y. The x is only used when the width " +
+                 "below is 0.")]
         [SerializeField] Vector2 backdropPadding = new Vector2(16f, 10f);
+        [Tooltip("The plate's width. Set to match the GOAL bar's plate opposite (its bar " +
+                 "plus padding), so the two columns read as a pair. 0 fits it to the " +
+                 "paper instead.")]
+        [SerializeField] float backdropWidth = 74f;
 
         [Header("Look")]
         [SerializeField] string titleText = "LIVES";
@@ -267,8 +272,8 @@ namespace PawType
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(_pileW + backdropPadding.x * 2f,
-                                       _pileH + backdropPadding.y * 2f);
+            float width = backdropWidth > 0f ? backdropWidth : _pileW + backdropPadding.x * 2f;
+            rt.sizeDelta = new Vector2(width, _pileH + backdropPadding.y * 2f);
             rt.anchoredPosition = new Vector2(0f, -backdropPadding.y);
             rt.SetAsFirstSibling();
         }

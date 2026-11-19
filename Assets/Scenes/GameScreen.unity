@@ -1541,6 +1541,7 @@ MonoBehaviour:
   backdrop: 1
   backdropColor: {r: 0.09, g: 0.07, b: 0.12, a: 0.58}
   backdropPadding: {x: 16, y: 10}
+  backdropWidth: 74
   titleText: LIVES
   titleFontSize: 30
   readoutFontSize: 28
