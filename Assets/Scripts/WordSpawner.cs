@@ -1004,9 +1004,9 @@ namespace PawType
                 img.raycastTarget = false;
                 var rt = img.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                // Pivoted a little forward of its middle: it is the flame's leading part
-                // that has to arrive in the key.
-                rt.pivot = new Vector2(0.5f, 0.55f);
+                // Pivoted at the round of its base: it flies base-first, and it is the
+                // base that has to arrive in the key.
+                rt.pivot = new Vector2(0.5f, 0.2f);
                 f = new Wisp { Img = img };
                 if (_flameShader != null)
                 {
@@ -1036,9 +1036,9 @@ namespace PawType
         }
 
         /// <summary>
-        /// Flares up out of the word pointing at its key, then flies there along a curve,
-        /// always pointing the way it is going, stretched out at speed and drawn in as it
-        /// reaches the key. Nothing here reads the word, which may already be back in the
+        /// Flares up out of the word, then flies to its key along a curve base-first, like
+        /// a comet: the round of the flame leads and its tongues and droplets stream out
+        /// behind, stretched at speed and drawn in as it reaches the key. Nothing here reads the word, which may already be back in the
         /// pool.
         /// </summary>
         void StepFlames(float dt)
@@ -1100,8 +1100,9 @@ namespace PawType
             var rt = f.Img.rectTransform;
             rt.position = pos;
             rt.localScale = new Vector3(wid, len, 1f);
-            // The flame points along +y; turn that to face the way it is heading.
-            float ang = Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg - 90f;
+            // The flame points along +y; turn that to face back the way it came, so the
+            // base leads and the tip trails.
+            float ang = Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg + 90f;
             rt.rotation = Quaternion.Euler(0f, 0f, ang);
         }
 

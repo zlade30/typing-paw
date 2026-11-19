@@ -4,7 +4,7 @@
 //
 // The quad's v runs from the base (0) to past the tip (1), u across it. The flame
 // points along +v, so whoever places the quad points it by rotating it -- a coloured
-// word's flame is turned to face the power-up key it is flying to.
+// word's flame is turned to trail back from the power-up key it is flying to.
 //
 // Hard edges in three tones -- halo, body, core -- rather than a soft gradient, to
 // match the game's cartoon look. Vertex colour is the flame's colour; the core is it
