@@ -101,6 +101,8 @@ namespace PawType
         RectTransform _timerFill;
         Image _timerFillImg;
         float _timer, _timerShown;
+        CanvasGroup _timerGroup;
+        float _timerAlpha;
         readonly Pop[] _pops = new Pop[PoolSize];
         int _next;
 
@@ -175,6 +177,12 @@ namespace PawType
             // The streak's clock, under the tile and part of it, so it punches, shakes
             // and fades with it.
             var back = UiFactory.Panel(_tile, "Timer", timerBackColor);
+            // Not there until a streak starts: an empty bar under a combo of 0 is just
+            // clutter. Faded in and out rather than switched.
+            _timerGroup = back.gameObject.AddComponent<CanvasGroup>();
+            _timerGroup.blocksRaycasts = false;
+            _timerGroup.interactable = false;
+            _timerGroup.alpha = 0f;
             back.pixelsPerUnitMultiplier = 40f / Mathf.Max(2f, timerHeight);
             var backRt = (RectTransform)back.transform;
             backRt.anchorMin = new Vector2(0f, 0f);
@@ -266,6 +274,8 @@ namespace PawType
         public void ResetCombo()
         {
             _combo = 0;
+            _timerAlpha = 0f;
+            if (_timerGroup != null) _timerGroup.alpha = 0f;
             _heat = 0f;
             _breakAge = -1f;
             _flashAge = _punchAge = 99f;
@@ -333,6 +343,12 @@ namespace PawType
 
         void StepTimer(float dt)
         {
+            // Shown while there is a streak, and through its break so the bar can say
+            // where it stopped; it fades in on the first clear and out once it is over.
+            bool shown = _combo > 0 || _breakAge >= 0f;
+            _timerAlpha = Mathf.MoveTowards(_timerAlpha, shown ? 1f : 0f, dt * (shown ? 8f : 4f));
+            if (_timerGroup != null) _timerGroup.alpha = _timerAlpha;
+
             // Frozen at whatever it showed while the tile breaks: it ran out, or a key
             // broke it, and either way the bar should say where it stopped.
             if (_breakAge >= 0f) return;
