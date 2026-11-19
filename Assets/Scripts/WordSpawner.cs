@@ -248,6 +248,7 @@ namespace PawType
             public Vector3 Word;        // the parchment's centre
             public Vector2 WordSize;
             public Vector2 MorphQuad;   // big enough for the parchment and the flame both
+            public float Aim;           // its turn, in degrees, facing the key from the word
             public Vector4 Slice;       // the parchment's ends: left, right in u; in canvas units
             public float Age;
             public WordVariant Variant;
@@ -1132,6 +1133,7 @@ namespace PawType
                 Mathf.Max(w.CollectSize.x * EvolveSwell, flameSize.x) + 60f,
                 Mathf.Max(w.CollectSize.y * 1.2f, flameSize.y) + 50f);
             f.Slice = SliceOf(w.Background);
+            f.Aim = AimAt(f.Word, target);
             f.From = BaseAt(f, 1f, flameSize.y);
             f.Age = 0f;
             f.Variant = w.Variant;
@@ -1156,15 +1158,27 @@ namespace PawType
         }
 
         /// <summary>
+        /// The flame's turn, in degrees, that puts its head -- the round of it -- facing
+        /// the key from <paramref name="from"/>, its tail (+y) pointing straight away.
+        /// </summary>
+        static float AimAt(Vector3 from, RectTransform target)
+        {
+            Vector3 aim = Centre(target) - from;
+            return Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg + 90f;
+        }
+
+        /// <summary>
         /// Where the flame's base stands for a flame <paramref name="length"/> long,
-        /// <paramref name="k"/> of the way through the evolution: placed so the flame is
-        /// centred where the parchment was, then lifting a little off it at the end.
+        /// <paramref name="k"/> of the way through the evolution: placed so the flame,
+        /// already turned to face its key, is centred where the parchment was, then
+        /// lifting a little off it at the end.
         /// </summary>
         Vector3 BaseAt(Wisp f, float k, float length)
         {
-            float lift = -0.3f * length
-                         + 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, k));
-            return f.Word + Vector3.up * (lift * _area.lossyScale.y);
+            Vector3 tail = Quaternion.Euler(0f, 0f, f.Aim) * Vector3.up;
+            float lift = 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, k));
+            float scale = _area.lossyScale.y;
+            return f.Word - tail * (0.3f * length * scale) + Vector3.up * (lift * scale);
         }
 
         /// <summary>
@@ -1198,7 +1212,7 @@ namespace PawType
                 rt.sizeDelta = flameSize;
                 rt.position = BaseAt(f, k, flameSize.y * size);
                 rt.localScale = new Vector3(size, size, 1f);
-                rt.rotation = Quaternion.identity;
+                rt.rotation = Quaternion.Euler(0f, 0f, f.Aim);
                 c.a = 1f;
                 f.Img.color = c;
                 if (f.Mat != null)
@@ -1258,7 +1272,12 @@ namespace PawType
             rt.rotation = Quaternion.identity;
 
             f.Mat.SetFloat("_Morph", m);
-            f.Mat.SetVector("_FlameUV", Centred(q, flame));
+            // The flame takes shape already facing its key: the shader turns its frame
+            // by the flame's aim before placing it in the quad.
+            float rad = f.Aim * Mathf.Deg2Rad;
+            f.Mat.SetVector("_FlameRot", new Vector4(Mathf.Cos(rad), Mathf.Sin(rad), q.x, q.y));
+            f.Mat.SetVector("_FlameUV", new Vector4(1f / Mathf.Max(1f, flame.x),
+                                                    1f / Mathf.Max(1f, flame.y), 0.5f, 0.5f));
             f.Mat.SetVector("_ScrollUV", Centred(q, scroll));
             // The rolled ends keep their width, as a sliced Image's do, until the
             // parchment is narrower than the two of them together.
@@ -1350,7 +1369,6 @@ namespace PawType
             float s = u * (0.3f + 0.7f * u);
             float r = 1f - s;
             Vector3 pos = r * r * from + 2f * r * s * bend + s * s * to;
-            Vector3 heading = 2f * r * (bend - from) + 2f * s * (to - bend);
 
             float speed = Mathf.Sin(u * Mathf.PI);
             float drawIn = Mathf.Lerp(1f, 0.3f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.82f, 1f, u)));
@@ -1374,14 +1392,14 @@ namespace PawType
             if (f.Flash != null && f.Flash.enabled) f.Flash.enabled = false;
             // The flame points along +y; turn that to face back the way it came, so the
             // base leads and the tip trails.
-            // The head -- the round of the flame -- aimed at the key, like a missile's, and
-            // the flame's +y, its tail, pointing straight back away from it. Turned from
-            // upright onto the key as it sets off, rather than snapping round. Right on top
-            // of the key there is no direction left to aim along, so it keeps its heading.
+            // The head -- the round of the flame -- aimed at the key at every moment, like
+            // a missile's, and its tail pointing straight back away from it. It formed
+            // facing the key, so there is no turn to make as it sets off. Right on top of
+            // the key there is no direction left to aim along, so it keeps the last one.
             Vector3 aim = to - pos;
-            if (aim.sqrMagnitude < 1e-4f * _area.lossyScale.x * _area.lossyScale.x) aim = heading;
-            float ang = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg + 90f;
-            ang = Mathf.LerpAngle(0f, ang, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.15f, u)));
+            float ang = aim.sqrMagnitude < 1f * _area.lossyScale.x * _area.lossyScale.x
+                ? rt.eulerAngles.z
+                : Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg + 90f;
             rt.rotation = Quaternion.Euler(0f, 0f, ang);
 
             // The tail whips harder the faster it is going, and throws droplets off fast.

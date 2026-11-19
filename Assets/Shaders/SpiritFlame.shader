@@ -54,8 +54,12 @@ Shader "PawType/SpiritFlame"
 
         _Morph ("Parchment To Flame", Range(0,1)) = 1
         _ScrollTex ("Parchment", 2D) = "white" {}
-        // Quad uv to each shape's own 0..1 box: (scale.xy, offset.xy).
+        // Quad uv to each shape's own 0..1 box: (scale.xy, offset.xy). While morphing,
+        // the flame's is taken from a point in canvas units off the quad's centre,
+        // turned by _FlameRot first, so the flame forms already facing its target.
         _FlameUV ("Flame Placement", Vector) = (1,1,0,0)
+        // While morphing: the flame's turn (cos, sin) and the quad's size in canvas units.
+        _FlameRot ("Flame Turn (cos, sin, quad w, quad h)", Vector) = (1,0,1,1)
         _ScrollUV ("Parchment Placement", Vector) = (1,1,0,0)
         // The parchment's nine-slice across its width: left and right end widths in the
         // texture's u, then in the parchment box's own width.
@@ -146,6 +150,7 @@ Shader "PawType/SpiritFlame"
             float _Morph;
             sampler2D _ScrollTex;
             float4 _FlameUV;
+            float4 _FlameRot;
             float4 _ScrollUV;
             float4 _ScrollSlice;
             float4 _ScrollSoft;
@@ -218,7 +223,16 @@ Shader "PawType/SpiritFlame"
             {
                 float t = _Time.y * _Speed + _Seed * 7.13;
                 bool morphing = _Morph < 0.999;
-                float2 fuv = IN.texcoord * _FlameUV.xy + _FlameUV.zw;
+                float2 fp = IN.texcoord;
+                if (morphing)
+                {
+                    // Into the flame's own frame: off the quad's centre in canvas units,
+                    // then turned back by the flame's rotation.
+                    float2 p = (IN.texcoord - 0.5) * _FlameRot.zw;
+                    fp = float2(_FlameRot.x * p.x + _FlameRot.y * p.y,
+                                -_FlameRot.y * p.x + _FlameRot.x * p.y);
+                }
+                float2 fuv = fp * _FlameUV.xy + _FlameUV.zw;
                 float x = (fuv.x - 0.5) * _Aspect;
                 // Lifted a touch off the quad's bottom edge, so the halo under the base
                 // is not cut off flat.
