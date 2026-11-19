@@ -9,6 +9,9 @@
 // Hard edges in three tones -- halo, body, core -- rather than a soft gradient, to
 // match the game's cartoon look. Vertex colour is the flame's colour; the core is it
 // taken towards white. Premultiplied out.
+//
+// _Silhouette flattens all of it to one _SilColor over the flame's own shape -- the
+// glowing silhouette a parchment turns into before it is revealed as this flame.
 Shader "PawType/SpiritFlame"
 {
     Properties
@@ -26,6 +29,8 @@ Shader "PawType/SpiritFlame"
         _Sway ("Sway", Range(0,0.3)) = 0.13
         _Glow ("Halo Strength", Range(0,1)) = 0.35
         _CoreMix ("Core Paleness", Range(0,1)) = 0.55
+        _Silhouette ("Silhouette", Range(0,1)) = 0
+        _SilColor ("Silhouette Colour", Color) = (1,1,1,1)
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -101,6 +106,8 @@ Shader "PawType/SpiritFlame"
             float _Sway;
             float _Glow;
             float _CoreMix;
+            float _Silhouette;
+            fixed4 _SilColor;
 
             v2f vert(appdata_t v)
             {
@@ -189,6 +196,7 @@ Shader "PawType/SpiritFlame"
                 float a = solid + glow;
                 float3 rgb = base * a;
                 rgb = lerp(rgb, lerp(base, float3(1.0, 1.0, 1.0), _CoreMix), core);
+                rgb = lerp(rgb, _SilColor.rgb * a, _Silhouette);
 
                 a *= IN.color.a;
                 rgb *= IN.color.a;

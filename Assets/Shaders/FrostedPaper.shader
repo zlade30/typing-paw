@@ -12,6 +12,10 @@
 // over the rolled ends than over the middle, which no one can see in a crystal pattern.
 //
 // _Freeze is the whole control: 0 is bare parchment, 1 is fully iced.
+//
+// _Silhouette is separate, for a coloured word turning into its power-up flame: it
+// takes the parchment, frost and all, to one flat _SilColor across its own shape, the
+// way something glows white before it changes into something else.
 Shader "PawType/FrostedPaper"
 {
     Properties
@@ -43,6 +47,9 @@ Shader "PawType/FrostedPaper"
         _SparkleThreshold ("Sparkle Threshold", Range(0.5,0.99)) = 0.87
         _SparkleStrength ("Sparkle Strength", Range(0,3)) = 1.3
         _SparkleSpeed ("Sparkle Speed", Float) = 5.0
+
+        _Silhouette ("Silhouette", Range(0,1)) = 0
+        _SilColor ("Silhouette Colour", Color) = (1,1,1,1)
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -136,6 +143,8 @@ Shader "PawType/FrostedPaper"
             float  _SparkleThreshold;
             float  _SparkleStrength;
             float  _SparkleSpeed;
+            float  _Silhouette;
+            fixed4 _SilColor;
 
             v2f vert(appdata_t v)
             {
@@ -187,6 +196,9 @@ Shader "PawType/FrostedPaper"
                 sp = smoothstep(_SparkleThreshold, 1.0, sp) * ice;
                 sp *= 0.5 + 0.5 * sin(_Time.y * _SparkleSpeed + vn * 57.0);
                 col.rgb += _RimColor.rgb * saturate(sp) * _SparkleStrength;
+
+                // Last, so it flattens everything above into the one glowing shape.
+                col.rgb = lerp(col.rgb, _SilColor.rgb, _Silhouette);
 
                 #ifdef UNITY_UI_CLIP_RECT
                 col.a *= UnityGet2DClipping(IN.worldPosition.xy, _ClipRect);
