@@ -160,7 +160,7 @@ namespace PawType
         [SerializeField] Color hudCaptionColor = new Color(0.45f, 0.33f, 0.44f, 1f);
         [SerializeField] float hudCaptionSize = 18f;
         [SerializeField] float hudLevelSize = 40f;
-        [SerializeField] float hudScoreSize = 36f;
+        [SerializeField] float hudScoreSize = 32f;
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
         [Tooltip("Icon names, left to right. Any icon in Resources/Icons works.")]
         [SerializeField] string[] hudIcons = { "Sound", "NoteON1", "Settings" };
@@ -723,7 +723,7 @@ namespace PawType
 
         void BuildHud()
         {
-            if (levelPanel != null) _levelLabel = HudTile(levelPanel, "LEVEL", hudLevelSize);
+            if (levelPanel != null) _levelLabel = HudTile(levelPanel, "LVL", hudLevelSize);
             if (scorePanel != null) _scoreLabel = HudTile(scorePanel, "SCORE", hudScoreSize);
             if (hudButtons != null)
             {

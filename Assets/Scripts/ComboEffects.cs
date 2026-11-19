@@ -18,10 +18,10 @@ namespace PawType
     public class ComboEffects : MonoBehaviour
     {
         [Header("Combo tile")]
-        [Tooltip("Centre of the tile from the top-left corner, in line with the level " +
-                 "and score tiles.")]
-        [SerializeField] Vector2 tileCentre = new Vector2(426f, -64f);
-        [SerializeField] Vector2 tileSize = new Vector2(140f, 80f);
+        [Tooltip("Centre of the tile from the top-left corner: under the level and score " +
+                 "tiles, in the same column.")]
+        [SerializeField] Vector2 tileCentre = new Vector2(88f, -244f);
+        [SerializeField] Vector2 tileSize = new Vector2(120f, 80f);
         [SerializeField] float lipHeight = 8f;
         [Tooltip("The tile and the points step through these as the multiplier climbs, " +
                  "an equal share of the way to the maximum each; the last is the maximum. " +
@@ -234,9 +234,9 @@ namespace PawType
             if (stepUp)
             {
                 _flashAge = 0f;
-                // Below the timer bar, not over it.
-                Spawn(TileCentreLocal() + new Vector2(0f, -tileSize.y * 0.5f - timerGap
-                                                          - timerHeight - 30f),
+                // Beside the tile, out over the board: the tile is up against the left
+                // edge of the screen, and centred on it the message would run off it.
+                Spawn(TileCentreLocal() + new Vector2(tileSize.x * 0.5f + 130f, 0f),
                       "x" + multiplier.ToString("0.##") + " SCORE!", HeatColor(_heat),
                       labelSize, 40f, popDuration * 1.3f);
             }
