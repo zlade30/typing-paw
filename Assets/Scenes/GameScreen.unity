@@ -1207,6 +1207,8 @@ MonoBehaviour:
   cardRibbonSprite: {fileID: 21300000, guid: 1bc7508d9f13452ab69c7d0857d33334, type: 3}
   cardStarSprite: {fileID: 21300000, guid: 266fb9bed6c648728949f30ccae76924, type: 3}
   cardTileSprite: {fileID: 21300000, guid: cb1a2dde5b87410889a3c18755e74308, type: 3}
+  cardTint: {r: 0.93, g: 0.86, b: 0.77, a: 1}
+  cardTileTint: {r: 0.97, g: 0.91, b: 0.84, a: 1}
   cardPaperSprite: {fileID: 21300000, guid: 7305560f1abe4ff89982a171ce5937c3, type: 3}
   cardSmallStarSprite: {fileID: 21300000, guid: d2cd134f11cc417587a2b711dc953169, type: 3}
   cardNextSprite: {fileID: 21300000, guid: 05151ece10aa4ce39596632ac047fd9a, type: 3}

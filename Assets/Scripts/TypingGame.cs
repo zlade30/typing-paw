@@ -185,6 +185,12 @@ namespace PawType
         [SerializeField] Sprite cardStarSprite;
         [Tooltip("A stat tile. Nine-sliced.")]
         [SerializeField] Sprite cardTileSprite;
+        [Tooltip("Multiplied over the card art: below white makes it a deeper, warmer cream. " +
+                 "White leaves the art as drawn.")]
+        [SerializeField] Color cardTint = new Color(0.93f, 0.86f, 0.77f, 1f);
+        [Tooltip("The same over the stat tiles, a little lighter so they still stand off " +
+                 "the card.")]
+        [SerializeField] Color cardTileTint = new Color(0.97f, 0.91f, 0.84f, 1f);
         [Tooltip("The paper stack: the Cleared tile's icon, and sitting in the bushes at " +
                  "the card's bottom corner.")]
         [SerializeField] Sprite cardPaperSprite;
@@ -833,7 +839,11 @@ namespace PawType
             Place(_cardRoot, new Vector2(700f, 870f), new Vector2(0f, -40f));
 
             var body = Art(_cardRoot, "Body", cardSprite, new Vector2(700f, 870f), Vector2.zero);
-            if (body != null) body.type = Image.Type.Sliced;
+            if (body != null)
+            {
+                body.type = Image.Type.Sliced;
+                body.color = cardTint;
+            }
             else UiFactory.Dress(UiFactory.Panel(_cardRoot, "Body", cardColor), cardColor);
 
             Art(_cardRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f), new Vector2(-272f, -352f));
@@ -952,7 +962,7 @@ namespace PawType
         TMP_Text StatTile(Vector2 at, string caption, TileIcon icon)
         {
             var tile = cardTileSprite != null
-                ? UiFactory.Panel(_cardRoot, caption, Color.white, cardTileSprite)
+                ? UiFactory.Panel(_cardRoot, caption, cardTileTint, cardTileSprite)
                 : UiFactory.Panel(_cardRoot, caption, new Color(0.99f, 0.93f, 0.85f, 1f));
             tile.type = Image.Type.Sliced;
             tile.raycastTarget = false;
