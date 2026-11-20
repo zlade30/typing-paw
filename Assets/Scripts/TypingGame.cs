@@ -235,6 +235,7 @@ namespace PawType
         // Measured off the ribbon art: the arc its band follows, as a share of the
         // sprite's width, and how far up the sprite the band's middle runs.
         const float RibbonArc = 2.05f, RibbonMidline = 0.66f;
+        const float StatValueSize = 54f;
 
         void OnEnable()
         {
@@ -701,7 +702,7 @@ namespace PawType
             int acc = _keystrokes > 0
                 ? Mathf.RoundToInt(100f * (_keystrokes - _wrongKeys) / _keystrokes) : 100;
             if (_statCleared != null)
-                _statCleared.text = _cleared + Unit(_cleared == 1 ? "word" : "words");
+                _statCleared.text = _cleared.ToString("N0") + Unit(_cleared == 1 ? "word" : "words");
             if (_statAccuracy != null) _statAccuracy.text = acc + "%";
             if (_statScore != null) _statScore.text = _levelScore.ToString("N0") + Unit("pts");
             if (_nextLevel != null) _nextLevel.text = "Level " + (_level + 1);
@@ -718,6 +719,11 @@ namespace PawType
             _cardAge = 0f;
             if (_cardRoot != null) StepLevelCard(0f);
             if (levelCardPanel != null) levelCardPanel.gameObject.SetActive(true);
+            // "1,234 words" and "12,450 pts" are wider than a tile; shrink to fit rather
+            // than spill over the tile's edge (the unit is a % size, so it shrinks along).
+            UiFactory.FitWidth(_statCleared, StatValueSize, StatValueSize * 0.5f);
+            UiFactory.FitWidth(_statAccuracy, StatValueSize, StatValueSize * 0.5f);
+            UiFactory.FitWidth(_statScore, StatValueSize, StatValueSize * 0.5f);
         }
 
         void NextLevel()
@@ -978,7 +984,7 @@ namespace PawType
 
             var valRt = UiFactory.Rect(tile.rectTransform, "Value");
             Place(valRt, new Vector2(190f, 64f), new Vector2(0f, -60f));
-            var val = UiFactory.Label(valRt, "Label", "", 54f, cardValueColor);
+            var val = UiFactory.Label(valRt, "Label", "", StatValueSize, cardValueColor);
             val.fontStyle = FontStyles.Bold;
             val.textWrappingMode = TextWrappingModes.NoWrap;
             return val;
