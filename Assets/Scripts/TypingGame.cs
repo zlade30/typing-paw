@@ -187,10 +187,10 @@ namespace PawType
         [SerializeField] Sprite cardTileSprite;
         [Tooltip("Multiplied over the card art: below white makes it a deeper, warmer cream. " +
                  "White leaves the art as drawn.")]
-        [SerializeField] Color cardTint = new Color(0.93f, 0.86f, 0.77f, 1f);
+        [SerializeField] Color cardTint = new Color(0.96f, 0.92f, 0.87f, 1f);
         [Tooltip("The same over the stat tiles, a little lighter so they still stand off " +
                  "the card.")]
-        [SerializeField] Color cardTileTint = new Color(0.97f, 0.91f, 0.84f, 1f);
+        [SerializeField] Color cardTileTint = new Color(0.98f, 0.95f, 0.91f, 1f);
         [Tooltip("The paper stack: the Cleared tile's icon, and sitting in the bushes at " +
                  "the card's bottom corner.")]
         [SerializeField] Sprite cardPaperSprite;
