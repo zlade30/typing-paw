@@ -65,6 +65,12 @@ namespace PawType
         [SerializeField] string[] powerUpsRight = { "Slash", "Turtle" };
         [SerializeField] string powerUpResourcePrefix = "PowerUps/";
         [SerializeField] Color powerUpKeyColor = Color.white;
+        [Tooltip("Each power-up key's background is Resources/<prefix><name><this>, a 9-sliced " +
+                 "tile, so it stretches to the key's height. Missing → the plain key sprite.")]
+        [SerializeField] string powerUpTileSuffix = "Tile";
+        [Tooltip("How far the icon sits in from the key's edges, as a share of its width. " +
+                 "Matches where the art sat in the tile it was cut from.")]
+        [SerializeField, Range(0f, 0.4f)] float powerUpIconInset = 0.165f;
         [SerializeField] Color chargeTextColor = new Color(0.27f, 0.20f, 0.16f, 1f);
 
         [Header("Metrics (reference units)")]
@@ -226,10 +232,12 @@ namespace PawType
 
         void AddPowerUp(RectTransform parent, string name, Kind kind, int slot)
         {
+            var tile = Resources.Load<Sprite>(powerUpResourcePrefix + name + powerUpTileSuffix);
             var btn = UiFactory.IconButton(parent, "PowerUp_" + name,
                                            UiFactory.LoadIcon(powerUpResourcePrefix + name,
                                                               name == "Slash" ? UiFactory.ClawSlash() : null),
-                                           powerUpKeyColor, keySprite);
+                                           powerUpKeyColor, tile != null ? tile : keySprite,
+                                           tile != null ? powerUpIconInset : 0.12f);
             string captured = name;
             btn.onClick.AddListener(delegate
             {

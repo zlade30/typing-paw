@@ -2169,6 +2169,8 @@ MonoBehaviour:
   - Turtle
   powerUpResourcePrefix: PowerUps/
   powerUpKeyColor: {r: 1, g: 1, b: 1, a: 1}
+  powerUpTileSuffix: Tile
+  powerUpIconInset: 0.165
   chargeTextColor: {r: 0.27, g: 0.2, b: 0.16, a: 1}
   sidePadding: 8
   topPadding: 16
