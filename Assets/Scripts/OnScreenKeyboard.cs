@@ -70,7 +70,7 @@ namespace PawType
         [SerializeField] string powerUpTileSuffix = "Tile";
         [Tooltip("How far the icon sits in from the key's edges, as a share of its width. " +
                  "Matches where the art sat in the tile it was cut from.")]
-        [SerializeField, Range(0f, 0.4f)] float powerUpIconInset = 0.165f;
+        [SerializeField, Range(0f, 0.4f)] float powerUpIconInset = 0.105f;
         [SerializeField] Color chargeTextColor = new Color(0.27f, 0.20f, 0.16f, 1f);
 
         [Header("Metrics (reference units)")]
