@@ -602,8 +602,8 @@ namespace PawType
         }
 
         /// <summary>
-        /// Three tapered claw strokes, for the Slash power-up key. Generated because the
-        /// icon pack has no slash, and a paw game wants claws rather than a blade.
+        /// Three tapered claw strokes: the Slash power-up key's fallback, used only if
+        /// Resources/PowerUps/Slash (the sword art) is missing.
         /// </summary>
         /// <summary>
         /// A plain opaque square. Used as the shape of a stencil Mask, where RoundedRect
