@@ -43,6 +43,13 @@ namespace PawType
         [SerializeField] Color chosenFace = new Color(0.89f, 0.96f, 0.78f, 1f);
         [SerializeField] Color chosenLip = new Color(0.60f, 0.80f, 0.36f, 1f);
         [SerializeField] Color chosenOutline = new Color(0.45f, 0.74f, 0.22f, 1f);
+        [Tooltip("Every other card's border is its animal's colour, made this much richer " +
+                 "(saturation times this) ...")]
+        [SerializeField, Range(1f, 5f)] float borderRichness = 2.6f;
+        [Tooltip("... and this much darker (brightness times this).")]
+        [SerializeField, Range(0.3f, 1f)] float borderBrightness = 0.88f;
+        [Tooltip("The glow behind the animal: its colour made this much richer.")]
+        [SerializeField, Range(1f, 5f)] float glowRichness = 2.0f;
         [SerializeField] Color nameColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [SerializeField] Color pillTop = new Color(0.62f, 0.85f, 0.38f, 1f);
         [SerializeField] Color pillFace = new Color(0.45f, 0.73f, 0.25f, 1f);
@@ -195,9 +202,10 @@ namespace PawType
             bg.type = Image.Type.Sliced;
             bg.raycastTarget = true;
 
-            if (chosen)
+            // A border on every card: green on the chosen one, else the animal's own colour.
             {
-                var ring = UiFactory.Panel(rt, "Outline", chosenOutline, UiFactory.RoundedRectOutline());
+                var edge = chosen ? chosenOutline : Richer(a.cardColor, borderRichness, borderBrightness);
+                var ring = UiFactory.Panel(rt, "Outline", edge, UiFactory.RoundedRectOutline());
                 ring.type = Image.Type.Sliced;
                 ring.pixelsPerUnitMultiplier = 20f / 26f;
                 ring.raycastTarget = false;
@@ -209,8 +217,8 @@ namespace PawType
             }
 
             // The soft colour behind the animal, then the animal (or a paw for now).
-            var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(270f, 170f), new Vector2(0f, 40f), false);
-            blob.color = new Color(a.cardColor.r, a.cardColor.g, a.cardColor.b, 0.85f);
+            var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(290f, 186f), new Vector2(0f, 40f), false);
+            blob.color = Richer(a.cardColor, glowRichness, 1f);
             if (!a.Placeholder)
                 Picture(rt, "Animal", a.happy, new Vector2(250f, 150f), new Vector2(0f, 42f), true);
             else
@@ -303,6 +311,16 @@ namespace PawType
                                new Vector2(-total * 0.5f + coin * 0.5f, 0f), false);
             icon.raycastTarget = false;
             return pill;
+        }
+
+        /// <summary>A colour with its saturation and brightness scaled, opaque.</summary>
+        static Color Richer(Color c, float saturation, float brightness)
+        {
+            float h, sat, v;
+            Color.RGBToHSV(c, out h, out sat, out v);
+            var o = Color.HSVToRGB(h, Mathf.Clamp01(sat * saturation), Mathf.Clamp01(v * brightness));
+            o.a = 1f;
+            return o;
         }
 
         static Image Picture(RectTransform parent, string name, Sprite sprite, Vector2 size, Vector2 at, bool keepShape)

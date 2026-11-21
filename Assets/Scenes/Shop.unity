@@ -2059,6 +2059,9 @@ MonoBehaviour:
   chosenFace: {r: 0.89, g: 0.96, b: 0.78, a: 1}
   chosenLip: {r: 0.6, g: 0.8, b: 0.36, a: 1}
   chosenOutline: {r: 0.45, g: 0.74, b: 0.22, a: 1}
+  borderRichness: 2.6
+  borderBrightness: 0.88
+  glowRichness: 2
   nameColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
   pillTop: {r: 0.62, g: 0.85, b: 0.38, a: 1}
   pillFace: {r: 0.45, g: 0.73, b: 0.25, a: 1}
