@@ -16,16 +16,23 @@ namespace PawType
         [SerializeField] Color pillColor = new Color(1f, 0.97f, 0.91f, 0.97f);
         [SerializeField] Color edgeColor = new Color(0.88f, 0.68f, 0.38f, 1f);
         [SerializeField] float fontSize = 34f;
+        [Tooltip("The pill widens to fit the number, between these widths; past the widest the " +
+                 "number shrinks instead. It grows from the side away from its pivot.")]
+        [SerializeField] float minWidth = 120f;
+        [SerializeField] float maxWidth = 220f;
         [SerializeField] Color brokeColor = new Color(0.86f, 0.27f, 0.30f, 1f);
 
         TMP_Text _amount;
         RectTransform _pill;
+        float _height;
+        const float TextPadRight = 16f;
         float _punch = 99f;
 
         void Awake()
         {
             var rt = (RectTransform)transform;
             float h = Mathf.Max(20f, rt.rect.height);
+            _height = h;
 
             var bg = UiFactory.Panel(rt, "Pill", pillColor);
             Round(bg, h * 0.5f);
@@ -51,14 +58,11 @@ namespace PawType
             var lrt = UiFactory.Rect(_pill, "Amount");
             Stretch(lrt);
             lrt.offsetMin = new Vector2(h, 0f);
-            lrt.offsetMax = new Vector2(-14f, 0f);
+            lrt.offsetMax = new Vector2(-TextPadRight, 0f);
             _amount = UiFactory.Label(lrt, "Label", "0", fontSize, CardArt.CoinTextColor);
             _amount.fontStyle = FontStyles.Bold;
             _amount.alignment = TextAlignmentOptions.Right;
             _amount.textWrappingMode = TextWrappingModes.NoWrap;
-            _amount.enableAutoSizing = true;
-            _amount.fontSizeMax = fontSize;
-            _amount.fontSizeMin = fontSize * 0.55f;
 
             Progress.Changed += Refresh;
             Refresh();
@@ -71,7 +75,19 @@ namespace PawType
 
         void Refresh()
         {
-            if (_amount != null) _amount.text = Progress.Coins.ToString("N0");
+            if (_amount == null) return;
+            _amount.text = Progress.Coins.ToString("N0");
+
+            // Widen the pill to fit the number at full size; past the widest allowed, keep
+            // that width and shrink the number to fit it.
+            _amount.fontSize = fontSize;
+            float textW = _amount.GetPreferredValues(_amount.text).x;
+            float want = _height + textW + TextPadRight + 4f;
+            float width = Mathf.Clamp(want, minWidth, maxWidth);
+            var rt = (RectTransform)transform;
+            rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            if (want > maxWidth)
+                _amount.fontSize = Mathf.Max(fontSize * 0.5f, fontSize * (width - _height - TextPadRight - 4f) / textW);
         }
 
         /// <summary>Not enough coins: a wiggle and a red flash that settle back.</summary>

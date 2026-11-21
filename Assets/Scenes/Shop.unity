@@ -2447,6 +2447,8 @@ MonoBehaviour:
   pillColor: {r: 1, g: 0.97, b: 0.91, a: 0.97}
   edgeColor: {r: 0.88, g: 0.68, b: 0.38, a: 1}
   fontSize: 34
+  minWidth: 120
+  maxWidth: 220
   brokeColor: {r: 0.86, g: 0.27, b: 0.3, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
