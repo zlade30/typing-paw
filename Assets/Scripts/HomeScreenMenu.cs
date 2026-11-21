@@ -25,6 +25,8 @@ namespace PawType
         [SerializeField] Color textColor = Color.white;
         [SerializeField] Sprite buttonSprite;
 
+        MenuPages _pages;
+
         void Start()
         {
             UiFactory.WarnIfTmpMissing();
@@ -43,6 +45,24 @@ namespace PawType
             rt.sizeDelta = buttonSize;
             rt.anchoredPosition = Vector2.zero;
             btn.onClick.AddListener(Play);
+
+            // Animals and Shop under Play, the coin count, and their pages.
+            var canvas = playSlot.GetComponentInParent<Canvas>();
+            if (canvas != null)
+            {
+                _pages = new MenuPages((RectTransform)canvas.rootCanvas.transform);
+                _pages.Build(playSlot);
+            }
+        }
+
+        void Update()
+        {
+            if (_pages != null) _pages.Tick(Time.unscaledDeltaTime);
+        }
+
+        void OnDestroy()
+        {
+            if (_pages != null) _pages.Dispose();
         }
 
         public void Play()

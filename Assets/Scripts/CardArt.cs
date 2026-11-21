@@ -10,7 +10,46 @@ namespace PawType
     /// </summary>
     public static class CardArt
     {
-        static Sprite _triangle, _target;
+        static Sprite _triangle, _target, _coin;
+
+        /// <summary>Deep amber, for a coin count beside the coin: readable on cream.</summary>
+        public static readonly Color CoinTextColor = new Color(0.80f, 0.47f, 0.04f, 1f);
+
+        /// <summary>
+        /// A gold coin with a paw stamped in it: a darker rim, a raised face, a shine on
+        /// its upper left. The shop's currency, drawn rather than imported.
+        /// </summary>
+        public static Sprite Coin()
+        {
+            if (_coin != null) return _coin;
+            const int n = 96;
+            var rim = new Color(0.86f, 0.55f, 0.08f, 1f);
+            var face = new Color(1f, 0.80f, 0.22f, 1f);
+            var faceLow = new Color(0.98f, 0.70f, 0.14f, 1f);
+            var paw = new Color(0.88f, 0.58f, 0.10f, 1f);
+            var c0 = new Vector2(48f, 48f);
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    float r = Vector2.Distance(p, c0);
+                    var c = Color.clear;
+                    c = Over(c, rim, Cov(r - 45f));
+                    c = Over(c, Color.Lerp(faceLow, face, Mathf.Clamp01((p.y - 10f) / 76f)), Cov(r - 37f));
+                    // The paw: a pad and four toes, stamped a shade darker.
+                    float pad = Vector2.Distance(new Vector2((p.x - 48f) / 1.25f + 48f, p.y), new Vector2(48f, 38f)) - 11f;
+                    float toes = Mathf.Min(
+                        Mathf.Min(Vector2.Distance(p, new Vector2(32f, 55f)), Vector2.Distance(p, new Vector2(43f, 62f))),
+                        Mathf.Min(Vector2.Distance(p, new Vector2(54f, 62f)), Vector2.Distance(p, new Vector2(65f, 55f)))) - 6f;
+                    c = Over(c, paw, Cov(Mathf.Min(pad, toes)));
+                    // Shine, upper left.
+                    float shine = Vector2.Distance(p, new Vector2(33f, 66f)) - 7f;
+                    c = Over(c, new Color(1f, 1f, 1f, 0.55f), Cov(shine) * Cov(r - 37f));
+                    px[y * n + x] = c;
+                }
+            return _coin = Make(px, n, "PawType_Coin");
+        }
 
         /// <summary>A rounded play triangle pointing right, white.</summary>
         public static Sprite Triangle()

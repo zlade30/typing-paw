@@ -19,8 +19,10 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 268913fde90a46e0b13d6b4e886ae01e, type: 3}
     sad: {fileID: 21300000, guid: 7e79cb9068814baab827669e1d0433fd, type: 3}
     background: {fileID: 21300000, guid: edaf9351be6b74da8ba002c5115c6b6d, type: 3}
+    price: 0
   - id: Capybara
     displayName: Capybara
     happy: {fileID: 21300000, guid: c29b5a83e1264f8da2b1124019459b97, type: 3}
     sad: {fileID: 21300000, guid: 682194f37426481fa0e2f66203b6a900, type: 3}
     background: {fileID: 0}
+    price: 500

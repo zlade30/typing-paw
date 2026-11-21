@@ -22,6 +22,10 @@ namespace PawType
             public Sprite sad;
             [Tooltip("The scenery behind the game. Left empty, the scene's own stays.")]
             public Sprite background;
+            [Tooltip("Coins in the shop. 0 is free and always owned.")]
+            public int price;
+
+            public bool Owned { get { return price <= 0 || Progress.Owns(Progress.AnimalKind, id); } }
         }
 
         [Tooltip("Used until the player picks one, and if their pick is no longer listed.")]
@@ -65,14 +69,18 @@ namespace PawType
             }
         }
 
-        /// <summary>The chosen animal, or the catalog's default if that is not listed.</summary>
+        /// <summary>
+        /// The chosen animal, or the catalog's default if that is not listed or not owned.
+        /// </summary>
         public static AnimalCatalog.Animal Current
         {
             get
             {
                 var catalog = AnimalCatalog.Load();
                 if (catalog == null) return null;
-                return catalog.Find(CurrentId) ?? catalog.Find(catalog.defaultId)
+                var a = catalog.Find(CurrentId);
+                if (a != null && a.Owned) return a;
+                return catalog.Find(catalog.defaultId)
                        ?? (catalog.animals != null && catalog.animals.Length > 0 ? catalog.animals[0] : null);
             }
         }

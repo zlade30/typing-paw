@@ -1,0 +1,108 @@
+using System;
+using UnityEngine;
+
+namespace PawType
+{
+    /// <summary>
+    /// What the shop sells besides animals (those live in the animal catalog with their
+    /// art): keyboard colour themes and packs of power-up charges. One asset,
+    /// Resources/Shop, so prices and themes are tuned in the Inspector.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Paw Type/Shop Catalog", fileName = "Shop")]
+    public class ShopCatalog : ScriptableObject
+    {
+        [Serializable]
+        public class KeyboardTheme
+        {
+            public string id;
+            public string displayName;
+            [Tooltip("0 is free and always owned.")]
+            public int price;
+            [Tooltip("Use the colours set on the keyboard in the game scene, as built. " +
+                     "For the original look, so tuning it there keeps working.")]
+            public bool keepSceneColours;
+            public Color panel = new Color(0.949f, 0.867f, 0.776f, 1f);
+            public Color letterFace = new Color(0.992f, 0.922f, 0.859f, 1f);
+            public Color letterLip = new Color(0.824f, 0.671f, 0.525f, 1f);
+            public Color keyText = new Color(0.294f, 0.137f, 0.016f, 1f);
+            public Color specialFace = new Color(0.961f, 0.769f, 0.631f, 1f);
+            public Color specialLip = new Color(0.839f, 0.596f, 0.431f, 1f);
+            public Color specialText = new Color(0.557f, 0.337f, 0.220f, 1f);
+            public Color spaceTop = new Color(0.690f, 0.839f, 0.310f, 1f);
+            public Color spaceFace = new Color(0.533f, 0.773f, 0.184f, 1f);
+            public Color spaceLip = new Color(0.310f, 0.576f, 0.106f, 1f);
+            public Color spaceText = new Color(0.99f, 1f, 0.97f, 1f);
+
+            public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
+        }
+
+        [Serializable]
+        public class PowerUpPack
+        {
+            [Tooltip("The power-up's key name: Fire, Ice, Slash or Turtle.")]
+            public string powerUp;
+            public string displayName;
+            [Tooltip("Charges the pack adds to the bank.")]
+            public int amount = 5;
+            public int price = 100;
+        }
+
+        [Tooltip("Points of score per coin earned at the end of a run.")]
+        public int pointsPerCoin = 10;
+        public string defaultKeyboard = "Classic";
+        public KeyboardTheme[] keyboards = new KeyboardTheme[0];
+        public PowerUpPack[] powerUps = new PowerUpPack[0];
+
+        const string ResourcePath = "Shop";
+        static ShopCatalog _loaded;
+
+        public static ShopCatalog Load()
+        {
+            if (_loaded == null) _loaded = Resources.Load<ShopCatalog>(ResourcePath);
+            return _loaded;
+        }
+
+        public KeyboardTheme FindKeyboard(string id)
+        {
+            if (keyboards == null) return null;
+            for (int i = 0; i < keyboards.Length; i++)
+                if (keyboards[i] != null && string.Equals(keyboards[i].id, id, StringComparison.Ordinal))
+                    return keyboards[i];
+            return null;
+        }
+    }
+
+    /// <summary>The keyboard theme in use, kept on the device.</summary>
+    public static class KeyboardChoice
+    {
+        const string Key = "PawType.Keyboard";
+
+        public static string CurrentId
+        {
+            get
+            {
+                var c = ShopCatalog.Load();
+                return PlayerPrefs.GetString(Key, c != null ? c.defaultKeyboard : "Classic");
+            }
+        }
+
+        /// <summary>The chosen theme if it is owned; otherwise the default.</summary>
+        public static ShopCatalog.KeyboardTheme Current
+        {
+            get
+            {
+                var c = ShopCatalog.Load();
+                if (c == null) return null;
+                var t = c.FindKeyboard(CurrentId);
+                if (t != null && t.Owned) return t;
+                return c.FindKeyboard(c.defaultKeyboard);
+            }
+        }
+
+        public static void Set(string id)
+        {
+            PlayerPrefs.SetString(Key, id);
+            PlayerPrefs.Save();
+        }
+    }
+}

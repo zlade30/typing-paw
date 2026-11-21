@@ -253,7 +253,7 @@ namespace PawType
         TMP_Text _cardTitle, _statCleared, _statAccuracy, _statScore, _nextLevel, _cardNote;
         RectTransform _cardRoot, _cardStar, _cardButton;
         float _cardAge;
-        TMP_Text _overCleared, _overAccuracy, _overScore, _overBest;
+        TMP_Text _overCleared, _overAccuracy, _overScore, _overBest, _overCoins;
         RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
         float _overAge;
         const string BestLevelKey = "PawType.BestLevel";
@@ -613,24 +613,28 @@ namespace PawType
         void SetFireCharges(int n)
         {
             _fireCharges = Mathf.Max(0, n);
+            SpendBank(firePowerUpName, _fireCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(firePowerUpName, _fireCharges);
         }
 
         void SetIceCharges(int n)
         {
             _iceCharges = Mathf.Max(0, n);
+            SpendBank(icePowerUpName, _iceCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(icePowerUpName, _iceCharges);
         }
 
         void SetSlashCharges(int n)
         {
             _slashCharges = Mathf.Max(0, n);
+            SpendBank(slashPowerUpName, _slashCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(slashPowerUpName, _slashCharges);
         }
 
         void SetTurtleCharges(int n)
         {
             _turtleCharges = Mathf.Max(0, n);
+            SpendBank(turtlePowerUpName, _turtleCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(turtlePowerUpName, _turtleCharges);
         }
 
@@ -640,10 +644,21 @@ namespace PawType
         /// </summary>
         void SetAllCharges()
         {
-            SetFireCharges(startingFireCharges);
-            SetIceCharges(startingIceCharges);
-            SetSlashCharges(startingSlashCharges);
-            SetTurtleCharges(startingTurtleCharges);
+            // Charges bought in the shop ride on top of the free ones.
+            SetFireCharges(startingFireCharges + Progress.Banked(firePowerUpName));
+            SetIceCharges(startingIceCharges + Progress.Banked(icePowerUpName));
+            SetSlashCharges(startingSlashCharges + Progress.Banked(slashPowerUpName));
+            SetTurtleCharges(startingTurtleCharges + Progress.Banked(turtlePowerUpName));
+        }
+
+        /// <summary>
+        /// Bought charges are the last spent: the bank only shrinks once a key's count
+        /// drops below it, so a run that never dips into them keeps them for the next.
+        /// </summary>
+        static void SpendBank(string powerUp, int charges)
+        {
+            int bank = Progress.Banked(powerUp);
+            if (bank > charges) Progress.SetBanked(powerUp, charges);
         }
 
         void OnWordReachedFloor(FallingWord w)
@@ -659,6 +674,13 @@ namespace PawType
             _state = State.GameOver;
             if (spawner != null) spawner.Running = false;
             SaveBestLevel(_level);
+
+            // The run's score pays out in coins for the shop.
+            var shop = ShopCatalog.Load();
+            int perCoin = shop != null ? Mathf.Max(1, shop.pointsPerCoin) : 10;
+            int coins = _score / perCoin;
+            Progress.AddCoins(coins);
+            if (_overCoins != null) _overCoins.text = "+" + coins.ToString("N0");
 
             int acc = _runKeystrokes > 0
                 ? Mathf.RoundToInt(100f * (_runKeystrokes - _runWrongKeys) / _runKeystrokes) : 100;
@@ -1248,10 +1270,30 @@ namespace PawType
             _overRaysL = raysL != null ? raysL.rectTransform : null;
             _overRaysR = raysR != null ? raysR.rectTransform : null;
 
+            // The subtitle, and beside it what the run earned in coins.
             var subRt = UiFactory.Rect(_overRoot, "Subtitle");
-            Place(subRt, new Vector2(620f, 44f), new Vector2(0f, 206f));
+            Place(subRt, new Vector2(400f, 44f), new Vector2(-82f, 206f));
             var sub = UiFactory.Label(subRt, "Label", "You ran out of lives.", 32f, cardTextColor);
             sub.fontStyle = FontStyles.Bold;
+            var coinRt = UiFactory.Rect(_overRoot, "Coins");
+            Place(coinRt, new Vector2(170f, 50f), new Vector2(208f, 206f));
+            var coinIcon = UiFactory.Panel(coinRt, "Coin", Color.white, CardArt.Coin());
+            coinIcon.type = Image.Type.Simple;
+            coinIcon.raycastTarget = false;
+            var cirt = coinIcon.rectTransform;
+            cirt.anchorMin = cirt.anchorMax = new Vector2(0f, 0.5f);
+            cirt.pivot = new Vector2(0f, 0.5f);
+            cirt.sizeDelta = new Vector2(44f, 44f);
+            cirt.anchoredPosition = new Vector2(0f, 0f);
+            var coinTextRt = UiFactory.Rect(coinRt, "Amount");
+            coinTextRt.anchorMin = new Vector2(0f, 0f);
+            coinTextRt.anchorMax = new Vector2(1f, 1f);
+            coinTextRt.offsetMin = new Vector2(52f, 0f);
+            coinTextRt.offsetMax = Vector2.zero;
+            _overCoins = UiFactory.Label(coinTextRt, "Label", "+0", 36f, CardArt.CoinTextColor);
+            _overCoins.fontStyle = FontStyles.Bold;
+            _overCoins.alignment = TextAlignmentOptions.Left;
+            _overCoins.textWrappingMode = TextWrappingModes.NoWrap;
 
             // The run's stats, on the level card's tiles.
             _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared", cardValueColor,

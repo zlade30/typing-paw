@@ -174,6 +174,7 @@ namespace PawType
         public void Build()
         {
             var rt = (RectTransform)transform;
+            ApplyTheme(KeyboardChoice.Current);
 
             var panel = GetComponent<Image>();
             if (panel != null) UiFactory.Dress(panel, panelColor);
@@ -284,6 +285,26 @@ namespace PawType
             }
             // Space is deliberately inert: it animates on press and does nothing.
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = row, Slot = slot });
+        }
+
+        /// <summary>
+        /// Takes a bought keyboard theme's colours. The original theme keeps whatever is
+        /// set on this component, so tuning the look in the Inspector still works.
+        /// </summary>
+        void ApplyTheme(ShopCatalog.KeyboardTheme t)
+        {
+            if (t == null || t.keepSceneColours) return;
+            panelColor = t.panel;
+            letterKeyColor = t.letterFace;
+            letterKeyLip = t.letterLip;
+            keyTextColor = t.keyText;
+            specialKeyColor = t.specialFace;
+            specialKeyLip = t.specialLip;
+            specialTextColor = t.specialText;
+            spaceKeyTop = t.spaceTop;
+            spaceKeyColor = t.spaceFace;
+            spaceKeyLip = t.spaceLip;
+            spaceTextColor = t.spaceText;
         }
 
         /// <summary>The drawn keycap for these colours; null when a key sprite overrides it.</summary>
