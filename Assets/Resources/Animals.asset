@@ -108,7 +108,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 9b757f59e0b442dbbb57ee7dfc880eb8, type: 3}
     sad: {fileID: 21300000, guid: 5ed694a8d76744debb4c356f5ea9a2f0, type: 3}
     background: {fileID: 0}
-    room: {fileID: 0}
+    room: {fileID: 21300000, guid: 1ce0888b69d7482fb69d3176e0b205cb, type: 3}
     price: 1000
     cardColor: {r: 0.84, g: 0.95, b: 0.86, a: 1}
   - id: Squirrel
