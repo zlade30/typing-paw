@@ -2049,11 +2049,14 @@ MonoBehaviour:
   dotActive: {fileID: 21300000, guid: 9732b295b75440bc8a69bf3d6f8caf93, type: 3}
   dotInactive: {fileID: 21300000, guid: d2a1a89f03ca4b3c80231b5dd9e164c9, type: 3}
   dotSpacing: 36
-  cardSize: {x: 320, y: 250}
+  columns: 2
+  rows: 2
+  cardWidth: 320
+  minCardHeight: 250
+  maxCardHeight: 460
   gap: 16
-  minRows: 2
-  animalHeight: 175
-  animalY: -10
+  animalFill: 1.25
+  animalY: -6
   cardTop: {r: 1, g: 0.98, b: 0.95, a: 1}
   cardFace: {r: 0.99, g: 0.93, b: 0.86, a: 1}
   cardLip: {r: 0.9, g: 0.79, b: 0.67, a: 1}
@@ -2064,7 +2067,7 @@ MonoBehaviour:
   borderRichness: 2.6
   borderBrightness: 0.88
   roomFocus: 0.55
-  roomTopBandHeight: 0.22
+  nameBandHeight: 52
   roomShade: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   glowRichness: 2
   nameColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}

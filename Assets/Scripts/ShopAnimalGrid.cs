@@ -29,16 +29,21 @@ namespace PawType
         [SerializeField] float dotSpacing = 36f;
 
         [Header("Layout")]
-        [Tooltip("A card as designed. Cards are scaled to fit the space, never above this.")]
-        [SerializeField] Vector2 cardSize = new Vector2(320f, 250f);
+        [Tooltip("Cards across and down a page.")]
+        [SerializeField, Range(1, 4)] int columns = 2;
+        [SerializeField, Range(1, 4)] int rows = 2;
+        [Tooltip("A card's width as designed, and the shortest and tallest it may be. Its " +
+                 "height follows the shape of the space, so on a tall phone the cards are tall; " +
+                 "the whole card is then scaled to fill its share of the page.")]
+        [SerializeField] float cardWidth = 320f;
+        [SerializeField] float minCardHeight = 250f;
+        [SerializeField] float maxCardHeight = 460f;
         [SerializeField] float gap = 16f;
-        [Tooltip("Shrink the cards rather than show fewer rows than this.")]
-        [SerializeField] int minRows = 2;
-        [Tooltip("The animal's height on its card (card units; the card is 250 tall). It may " +
-                 "overlap the name band and tuck behind the price.")]
-        [SerializeField] float animalHeight = 175f;
-        [Tooltip("The animal's centre, up from the card's middle.")]
-        [SerializeField] float animalY = -10f;
+        [Tooltip("How much of the space between the name and the price the animal fills. Above " +
+                 "1 lets its ears reach the name band and its typewriter tuck behind the price.")]
+        [SerializeField, Range(0.5f, 1.6f)] float animalFill = 1.25f;
+        [Tooltip("Nudges the animal up (positive) or down, in card units.")]
+        [SerializeField] float animalY = -6f;
 
         [Header("Card look")]
         [SerializeField] Color cardTop = new Color(1f, 0.98f, 0.95f, 1f);
@@ -55,8 +60,8 @@ namespace PawType
         [SerializeField, Range(0.3f, 1f)] float borderBrightness = 0.88f;
         [Tooltip("Which part of an animal's room the card shows, top (0) to bottom (1).")]
         [SerializeField, Range(0f, 1f)] float roomFocus = 0.55f;
-        [Tooltip("How much of the room, from its top, is covered by a solid cream band behind the name.")]
-        [SerializeField, Range(0f, 1f)] float roomTopBandHeight = 0.22f;
+        [Tooltip("Height of the solid cream band across the top of the room, behind the name.")]
+        [SerializeField] float nameBandHeight = 52f;
         [Tooltip("Multiplied over the room: below white darkens it so the animal stands out.")]
         [SerializeField] Color roomShade = new Color(0.82f, 0.82f, 0.82f, 1f);
         [Tooltip("For an animal without a room: the glow behind it, its colour made this much richer.")]
@@ -76,6 +81,10 @@ namespace PawType
         RectTransform _grid;
         int _page, _pages = 1, _perPage = 1, _cols = 1, _rows = 1;
         float _scale = 1f;
+        Vector2 _card = new Vector2(320f, 250f);     // the card as built, before scaling
+        Vector2 _cell;                               // each card's share of the page
+
+        const float NameFromTop = 29f, PillFromBottom = 28f, PillHeight = 58f;
         Vector2 _laidOutFor;
         RectTransform _shaking;
         TMP_Text _shakingLabel;
@@ -118,21 +127,15 @@ namespace PawType
             _laidOutFor = size;
             if (size.x < 10f || size.y < 10f) return;
 
-            // Two across at most the designed size, then however many more fit; rows to
-            // fill the height, shrinking the cards if fewer than minRows would fit.
-            float s = Mathf.Min(1f, (size.x - gap) / 2f / cardSize.x);
-            int cols = Mathf.Max(1, Mathf.FloorToInt((size.x + gap) / (cardSize.x * s + gap)));
-            int rows = Mathf.FloorToInt((size.y + gap) / (cardSize.y * s + gap));
-            if (rows < minRows)
-            {
-                s = Mathf.Min(s, (size.y - gap * (minRows - 1)) / minRows / cardSize.y);
-                cols = Mathf.Max(1, Mathf.FloorToInt((size.x + gap) / (cardSize.x * s + gap)));
-                rows = minRows;
-            }
-            _scale = Mathf.Max(0.1f, s);
-            _cols = cols;
+            // A fixed grid: each card gets an equal share of the space. Its height follows
+            // that share's shape, within bounds, then the card scales to fill it.
+            _cols = Mathf.Max(1, columns);
             _rows = Mathf.Max(1, rows);
             _perPage = _cols * _rows;
+            _cell = new Vector2((size.x - gap * (_cols - 1)) / _cols, (size.y - gap * (_rows - 1)) / _rows);
+            float h = Mathf.Clamp(cardWidth * _cell.y / Mathf.Max(1f, _cell.x), minCardHeight, maxCardHeight);
+            _card = new Vector2(cardWidth, h);
+            _scale = Mathf.Max(0.1f, Mathf.Min(_cell.x / _card.x, _cell.y / _card.y));
             Refresh();
         }
 
@@ -150,7 +153,7 @@ namespace PawType
             _grid.sizeDelta = Vector2.zero;
             _shaking = null;
 
-            float cw = cardSize.x * _scale, ch = cardSize.y * _scale;
+            float cw = _cell.x, ch = _cell.y;
             int first = _page * _perPage;
             int onPage = Mathf.Min(_perPage, count - first);
             // Centre the cards actually on this page, a short last page included.
@@ -203,7 +206,7 @@ namespace PawType
         {
             var rt = UiFactory.Rect(_grid, a.id);
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = cardSize;
+            rt.sizeDelta = _card;
             rt.anchoredPosition = at;
             rt.localScale = new Vector3(_scale, _scale, 1f);
 
@@ -217,7 +220,8 @@ namespace PawType
             if (a.room != null) Room(rt, a.room, chosen ? chosenFace : cardFace);
             else
             {
-                var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(290f, 186f), new Vector2(0f, 40f), false);
+                var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(_card.x - 30f, AnimalHeight() + 10f),
+                                   new Vector2(0f, AnimalCentre()), false);
                 blob.color = Richer(a.cardColor, glowRichness, 1f);
             }
             // A border on every card: green on the chosen one, else the animal's own colour.
@@ -235,12 +239,12 @@ namespace PawType
             }
 
             if (!a.Placeholder)
-                Picture(rt, "Animal", a.happy, new Vector2(cardSize.x - 20f, animalHeight), new Vector2(0f, animalY), true);
+                Picture(rt, "Animal", a.happy, new Vector2(_card.x - 20f, AnimalHeight()), new Vector2(0f, AnimalCentre()), true);
             else
-                Picture(rt, "Animal", CardArt.Paw(), new Vector2(90f, 90f), new Vector2(0f, 4f), true).color = placeholderColor;
+                Picture(rt, "Animal", CardArt.Paw(), new Vector2(90f, 90f), new Vector2(0f, AnimalCentre()), true).color = placeholderColor;
 
             var nameRt = UiFactory.Rect(rt, "Name");
-            Place(nameRt, new Vector2(240f, 44f), new Vector2(0f, 96f));
+            Place(nameRt, new Vector2(240f, 44f), new Vector2(0f, _card.y * 0.5f - NameFromTop));
             var name = UiFactory.Label(nameRt, "Label", a.displayName, 32f, nameColor);
             name.fontStyle = FontStyles.Bold;
             name.textWrappingMode = TextWrappingModes.NoWrap;
@@ -249,8 +253,8 @@ namespace PawType
             name.fontSizeMin = 20f;
 
             // The pill: what tapping does.
-            var pillAt = new Vector2(0f, -97f);
-            var pillSize = new Vector2(220f, 58f);
+            var pillAt = new Vector2(0f, -_card.y * 0.5f + PillFromBottom);
+            var pillSize = new Vector2(220f, PillHeight);
             RectTransform pill;
             TMP_Text pillLabel;
             if (a.Placeholder) pill = Pill(rt, "Soon", soonTop, soonFace, soonLip, pillSize, pillAt, out pillLabel);
@@ -260,7 +264,7 @@ namespace PawType
 
             if (chosen)
                 Picture(rt, "Check", CardArt.CheckBadge(), new Vector2(60f, 60f),
-                        new Vector2(cardSize.x * 0.5f - 18f, cardSize.y * 0.5f - 14f), false);
+                        new Vector2(_card.x * 0.5f - 18f, _card.y * 0.5f - 14f), false);
 
             var btn = rt.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
@@ -270,6 +274,20 @@ namespace PawType
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             var animal = a;
             btn.onClick.AddListener(delegate { Tapped(animal, pill, pillLabel); });
+        }
+
+        /// <summary>The open space between the name band and the price, on this card.</summary>
+        float OpenTop() { return _card.y * 0.5f - nameBandHeight; }
+        float OpenBottom() { return -_card.y * 0.5f + PillFromBottom + PillHeight * 0.5f; }
+
+        float AnimalHeight()
+        {
+            return Mathf.Min(_card.x - 20f, (OpenTop() - OpenBottom()) * animalFill);
+        }
+
+        float AnimalCentre()
+        {
+            return (OpenTop() + OpenBottom()) * 0.5f + animalY;
         }
 
         void Tapped(AnimalCatalog.Animal a, RectTransform pill, TMP_Text label)
@@ -347,7 +365,7 @@ namespace PawType
             window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
 
             // Cover the window, keeping the room's shape, showing the chosen band of it.
-            Vector2 size = cardSize - new Vector2(10f, 10f + KeyArt.FaceInset(6f));
+            Vector2 size = _card - new Vector2(10f, 10f + KeyArt.FaceInset(6f));
             float aspect = room.rect.width / Mathf.Max(1f, room.rect.height);
             Vector2 fill = size.x / size.y > aspect ? new Vector2(size.x, size.x / aspect)
                                                    : new Vector2(size.y * aspect, size.y);
@@ -360,9 +378,10 @@ namespace PawType
             band.type = Image.Type.Simple;
             band.raycastTarget = false;
             var trt = band.rectTransform;
-            trt.anchorMin = new Vector2(0f, 1f - roomTopBandHeight);
+            // Measured from the card's top edge; the window starts 5 below it.
+            trt.anchorMin = new Vector2(0f, 1f);
             trt.anchorMax = Vector2.one;
-            trt.offsetMin = Vector2.zero;
+            trt.offsetMin = new Vector2(0f, -(nameBandHeight - 5f));
             trt.offsetMax = Vector2.zero;
         }
 
