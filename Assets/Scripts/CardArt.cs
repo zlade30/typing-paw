@@ -10,32 +10,8 @@ namespace PawType
     /// </summary>
     public static class CardArt
     {
-        static Sprite _triangle, _target, _coin, _disc, _paw, _check, _fade;
+        static Sprite _triangle, _target, _coin, _disc, _paw, _check;
 
-        /// <summary>White, clear at the top and solid at the bottom: a fade to lay text on.</summary>
-        public static Sprite VerticalFade()
-        {
-            if (_fade != null) return _fade;
-            const int w = 4, h = 64;
-            var px = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-            {
-                float t = 1f - (y + 0.5f) / h;          // y up: 1 at the bottom row
-                float a = t * t * (3f - 2f * t);
-                for (int x = 0; x < w; x++) px[y * w + x] = new Color(1f, 1f, 1f, a);
-            }
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "PawType_VerticalFade"
-            };
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            _fade = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-            _fade.name = "PawType_VerticalFade";
-            return _fade;
-        }
 
         /// <summary>
         /// A white disc that fades out towards its edge: tinted, the soft colour behind an

@@ -50,10 +50,8 @@ namespace PawType
         [SerializeField, Range(0.3f, 1f)] float borderBrightness = 0.88f;
         [Tooltip("Which part of an animal's room the card shows, top (0) to bottom (1).")]
         [SerializeField, Range(0f, 1f)] float roomFocus = 0.55f;
-        [Tooltip("How much of the card, from the bottom, fades to cream behind the price.")]
-        [SerializeField, Range(0f, 1f)] float roomFadeHeight = 0.38f;
-        [Tooltip("How much of the card, from the top, fades to cream behind the name.")]
-        [SerializeField, Range(0f, 1f)] float roomTopFadeHeight = 0.3f;
+        [Tooltip("How much of the room, from its top, is covered by a solid cream band behind the name.")]
+        [SerializeField, Range(0f, 1f)] float roomTopBandHeight = 0.22f;
         [Tooltip("Multiplied over the room: below white darkens it so the animal stands out.")]
         [SerializeField] Color roomShade = new Color(0.82f, 0.82f, 0.82f, 1f);
         [Tooltip("For an animal without a room: the glow behind it, its colour made this much richer.")]
@@ -352,26 +350,15 @@ namespace PawType
             img.rectTransform.anchoredPosition = new Vector2(0f, (roomFocus - 0.5f) * (fill.y - size.y));
             img.color = roomShade;
 
-            // Cream fades: up from the bottom behind the price, down from the top behind the name.
-            var fadeColor = new Color(fadeTo.r, fadeTo.g, fadeTo.b, 0.96f);
-            var bottom = UiFactory.Panel(wrt, "FadeBottom", fadeColor, CardArt.VerticalFade());
-            bottom.type = Image.Type.Simple;
-            bottom.raycastTarget = false;
-            var brt = bottom.rectTransform;
-            brt.anchorMin = Vector2.zero;
-            brt.anchorMax = new Vector2(1f, roomFadeHeight);
-            brt.offsetMin = Vector2.zero;
-            brt.offsetMax = Vector2.zero;
-
-            var top = UiFactory.Panel(wrt, "FadeTop", fadeColor, CardArt.VerticalFade());
-            top.type = Image.Type.Simple;
-            top.raycastTarget = false;
-            var trt = top.rectTransform;
-            trt.anchorMin = new Vector2(0f, 1f - roomTopFadeHeight);
+            // A solid band of the card's cream across the top, for the name to sit on.
+            var band = UiFactory.Panel(wrt, "NameBand", new Color(fadeTo.r, fadeTo.g, fadeTo.b, 1f), UiFactory.SolidRect());
+            band.type = Image.Type.Simple;
+            band.raycastTarget = false;
+            var trt = band.rectTransform;
+            trt.anchorMin = new Vector2(0f, 1f - roomTopBandHeight);
             trt.anchorMax = Vector2.one;
             trt.offsetMin = Vector2.zero;
             trt.offsetMax = Vector2.zero;
-            trt.localScale = new Vector3(1f, -1f, 1f);     // the same fade, solid at the top
         }
 
         /// <summary>A colour with its saturation and brightness scaled, opaque.</summary>
