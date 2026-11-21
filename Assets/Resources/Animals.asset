@@ -119,14 +119,14 @@ MonoBehaviour:
     room: {fileID: 21300000, guid: 5c656ac999a740b7805466b323b1ccde, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.86, b: 0.74, a: 1}
-  - id: Chipmunk
-    displayName: Chipmunk
+  - id: RedPanda
+    displayName: Red Panda
     happy: {fileID: 21300000, guid: 3ded398a16ef4fb3b73ebd41cde701f3, type: 3}
     sad: {fileID: 21300000, guid: 42d28b9b421744c49e51239bc1a50748, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: 82d22a00165249fda46368495a5cd2c1, type: 3}
     price: 1000
-    cardColor: {r: 0.82, g: 0.9, b: 1, a: 1}
+    cardColor: {r: 1, g: 0.82, b: 0.74, a: 1}
   - id: Raccoon
     displayName: Raccoon
     happy: {fileID: 21300000, guid: eb5f2d044bb54919babc9bb49a4dab3e, type: 3}
