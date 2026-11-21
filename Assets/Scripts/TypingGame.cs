@@ -202,8 +202,13 @@ namespace PawType
         [SerializeField] Color cardTitleRimColor = new Color(0.20f, 0.42f, 0.08f, 1f);
         [Tooltip("The title on the ribbon and the words of the stats.")]
         [SerializeField] Color cardTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
-        [Tooltip("The numbers in the stats.")]
+        [Tooltip("The level number on the hills banner.")]
         [SerializeField] Color cardValueColor = new Color(0.31f, 0.60f, 0.15f, 1f);
+        [Tooltip("Each stat's number, in a colour of its own, taken from its icon: blue " +
+                 "words, the target's red, the star's amber. Deep enough to read on cream.")]
+        [SerializeField] Color statClearedColor = new Color(0.20f, 0.52f, 0.85f, 1f);
+        [SerializeField] Color statAccuracyColor = new Color(0.86f, 0.27f, 0.30f, 1f);
+        [SerializeField] Color statScoreColor = new Color(0.93f, 0.55f, 0.08f, 1f);
         [SerializeField] Color cardButtonColor = new Color(0.43f, 0.71f, 0.25f, 1f);
 
         [Header("Game over card")]
@@ -966,11 +971,11 @@ namespace PawType
             _cardStar = star != null ? star.rectTransform : UiFactory.Rect(_cardRoot, "Star");
 
             // The stats: three tiles, each an icon over a caption over the number.
-            _statCleared = StatTile(_cardRoot, new Vector2(-225f, 158f), "Cleared",
+            _statCleared = StatTile(_cardRoot, new Vector2(-225f, 158f), "Cleared", statClearedColor,
                                     Icon(cardPaperSprite, new Vector2(110f, 82f)));
-            _statAccuracy = StatTile(_cardRoot, new Vector2(0f, 158f), "Accuracy",
+            _statAccuracy = StatTile(_cardRoot, new Vector2(0f, 158f), "Accuracy", statAccuracyColor,
                                      Icon(CardArt.Target(), new Vector2(88f, 88f)));
-            _statScore = StatTile(_cardRoot, new Vector2(225f, 158f), "Score",
+            _statScore = StatTile(_cardRoot, new Vector2(225f, 158f), "Score", statScoreColor,
                                   Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
 
             // The next level: the banner of hills and a flag, an orange tab over it.
@@ -1055,7 +1060,8 @@ namespace PawType
         /// A stat tile: its icon at the top, a brown caption, and the number under it in
         /// green. Returns the number's label; a unit after it goes in at a smaller size.
         /// </summary>
-        TMP_Text StatTile(RectTransform parent, Vector2 at, string caption, TileIcon icon)
+        TMP_Text StatTile(RectTransform parent, Vector2 at, string caption, Color valueColor,
+                          TileIcon icon)
         {
             var tile = cardTileSprite != null
                 ? UiFactory.Panel(parent, caption, cardTileTint, cardTileSprite)
@@ -1074,7 +1080,7 @@ namespace PawType
 
             var valRt = UiFactory.Rect(tile.rectTransform, "Value");
             Place(valRt, new Vector2(190f, 64f), new Vector2(0f, -60f));
-            var val = UiFactory.Label(valRt, "Label", "", StatValueSize, cardValueColor);
+            var val = UiFactory.Label(valRt, "Label", "", StatValueSize, valueColor);
             val.fontStyle = FontStyles.Bold;
             val.textWrappingMode = TextWrappingModes.NoWrap;
             return val;
@@ -1230,11 +1236,11 @@ namespace PawType
             sub.fontStyle = FontStyles.Bold;
 
             // The run's stats, on the level card's tiles.
-            _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared",
+            _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared", statClearedColor,
                                     Icon(cardPaperSprite, new Vector2(110f, 82f)));
-            _overAccuracy = StatTile(_overRoot, new Vector2(0f, 78f), "Accuracy",
+            _overAccuracy = StatTile(_overRoot, new Vector2(0f, 78f), "Accuracy", statAccuracyColor,
                                      Icon(CardArt.Target(), new Vector2(88f, 88f)));
-            _overScore = StatTile(_overRoot, new Vector2(215f, 78f), "Score",
+            _overScore = StatTile(_overRoot, new Vector2(215f, 78f), "Score", statScoreColor,
                                   Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
 
             // Best level: the hills banner, an orange tab over it.
