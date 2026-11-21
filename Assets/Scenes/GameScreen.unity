@@ -1184,7 +1184,6 @@ MonoBehaviour:
   startingTurtleCharges: 10
   icePowerUpName: Ice
   startingIceCharges: 10
-  hudTextColor: {r: 0.36, g: 0.26, b: 0.2, a: 1}
   hudFigureColor: {r: 1, g: 1, b: 1, a: 1}
   hudCaptionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudOutline: 0.28
@@ -1216,6 +1215,14 @@ MonoBehaviour:
   cardTextColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
   cardValueColor: {r: 0.31, g: 0.6, b: 0.15, a: 1}
   cardButtonColor: {r: 0.43, g: 0.71, b: 0.25, a: 1}
+  overRibbonSprite: {fileID: 21300000, guid: 79b611f319d144f9a9ada208d2a4cd6d, type: 3}
+  overHeartSprite: {fileID: 21300000, guid: 26637a1e6d5645ae8276fe246fd1dc58, type: 3}
+  overRaysLeftSprite: {fileID: 21300000, guid: 4d03936e737343c9ad7f24912dc5c6a6, type: 3}
+  overRaysRightSprite: {fileID: 21300000, guid: 61fc72ae2a404c0bb84e428773198908, type: 3}
+  overPlayAgainSprite: {fileID: 21300000, guid: b4c44f6d507a44d7b58e7cef00519a5c, type: 3}
+  overHomeSprite: {fileID: 21300000, guid: ef87d1cfa03f42b1a92015b10a8cb6d3, type: 3}
+  overTitleRimColor: {r: 0.55, g: 0.1, b: 0.14, a: 1}
+  homeSceneName: HomeScreen
 --- !u!114 &2000001016
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.SceneManagement;
 
 namespace PawType
 {
@@ -148,7 +149,6 @@ namespace PawType
         [SerializeField] int startingIceCharges = 10;
 
         [Header("Look")]
-        [SerializeField] Color hudTextColor = new Color(0.36f, 0.26f, 0.20f, 1f);
         [Tooltip("The LVL and SCORE numbers. No box behind them: light text with a heavy " +
                  "dark rim reads over the sky, the paper and the dark alike.")]
         [SerializeField] Color hudFigureColor = Color.white;
@@ -206,6 +206,21 @@ namespace PawType
         [SerializeField] Color cardValueColor = new Color(0.31f, 0.60f, 0.15f, 1f);
         [SerializeField] Color cardButtonColor = new Color(0.43f, 0.71f, 0.25f, 1f);
 
+        [Header("Game over card")]
+        [Tooltip("Shares the level card's body, tiles, banner and colours; these are its own.")]
+        [SerializeField] Sprite overRibbonSprite;
+        [Tooltip("The broken heart over the ribbon, and the strokes either side of it.")]
+        [SerializeField] Sprite overHeartSprite;
+        [SerializeField] Sprite overRaysLeftSprite;
+        [SerializeField] Sprite overRaysRightSprite;
+        [Tooltip("Button art with its words painted in.")]
+        [SerializeField] Sprite overPlayAgainSprite;
+        [SerializeField] Sprite overHomeSprite;
+        [Tooltip("The dark rim round the white GAME OVER! on the red ribbon.")]
+        [SerializeField] Color overTitleRimColor = new Color(0.55f, 0.10f, 0.14f, 1f);
+        [Tooltip("Scene the Home button loads. Must be in Build Settings.")]
+        [SerializeField] string homeSceneName = "HomeScreen";
+
         State _state = State.Idle;
         float _startCountdown;
         int _fireCharges;
@@ -224,11 +239,17 @@ namespace PawType
         int _combo;
         float _comboTimer;
         int _cleared, _dropped, _keystrokes, _wrongKeys;
+        // The same tallies across the whole run, for the game over card.
+        int _runCleared, _runKeystrokes, _runWrongKeys;
         int _lives;
         bool _wasBurning;
         TMP_Text _cardTitle, _statCleared, _statAccuracy, _statScore, _nextLevel, _cardNote;
         RectTransform _cardRoot, _cardStar, _cardButton;
         float _cardAge;
+        TMP_Text _overCleared, _overAccuracy, _overScore, _overBest;
+        RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
+        float _overAge;
+        const string BestLevelKey = "PawType.BestLevel";
 
         // Measured off the ribbon art: the arc its band follows, as a share of the
         // sprite's width, and how far up the sprite the band's middle runs.
@@ -293,6 +314,7 @@ namespace PawType
             BuildLevelCard();
 
             SetAllCharges();
+            ResetRunTallies();
             BeginLevel(1);
 
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
@@ -318,6 +340,7 @@ namespace PawType
                 animal.SetPanic(_state == State.Playing && meter.Value >= mascotPanicAt);
 
             if (_state == State.LevelUp && _cardRoot != null) StepLevelCard(Time.unscaledDeltaTime);
+            if (_state == State.GameOver && _overRoot != null) StepGameOver(Time.unscaledDeltaTime);
             if (_state != State.Playing) return;
 
             if (_startCountdown > 0f)
@@ -391,6 +414,7 @@ namespace PawType
                     int points = WordPoints(mult, _cuts[i].Height01);
                     total += points;
                     _cleared++;
+                    _runCleared++;
                     if (comboFx != null) comboFx.Points(_cuts[i].World, points);
                 }
                 AddScore(total);
@@ -423,6 +447,7 @@ namespace PawType
 
             if (animal != null) animal.Flip();
             _keystrokes++;
+            _runKeystrokes++;
             buffer.Append(c);
 
             ClearInfo cleared;
@@ -440,6 +465,7 @@ namespace PawType
                 if (dead)
                 {
                     _wrongKeys++;
+                    _runWrongKeys++;
                     BreakCombo();       // the spec breaks the combo on incorrect input
                     if (wrongKey == WrongKeyBehaviour.ResetWord || autoClearOnDeadBuffer)
                         buffer.Clear();
@@ -462,6 +488,7 @@ namespace PawType
         void OnWordCleared(ClearInfo info)
         {
             _cleared++;
+            _runCleared++;
 
             // Out of order: the word was not the one marked to clear. It costs a life and
             // the combo, and scores nothing — clearing the wrong word should not pay.
@@ -624,7 +651,53 @@ namespace PawType
         {
             _state = State.GameOver;
             if (spawner != null) spawner.Running = false;
+            SaveBestLevel(_level);
+
+            int acc = _runKeystrokes > 0
+                ? Mathf.RoundToInt(100f * (_runKeystrokes - _runWrongKeys) / _runKeystrokes) : 100;
+            if (_overCleared != null)
+                _overCleared.text = _runCleared.ToString("N0") + Unit(_runCleared == 1 ? "word" : "words");
+            if (_overAccuracy != null) _overAccuracy.text = acc + "%";
+            if (_overScore != null) _overScore.text = _score.ToString("N0") + Unit("pts");
+            if (_overBest != null) _overBest.text = "Level " + BestLevel();
+
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
+            // After it is on: TMP only measures reliably once active.
+            UiFactory.FitWidth(_overCleared, StatValueSize, StatValueSize * 0.5f);
+            UiFactory.FitWidth(_overAccuracy, StatValueSize, StatValueSize * 0.5f);
+            UiFactory.FitWidth(_overScore, StatValueSize, StatValueSize * 0.5f);
+            _overAge = 0f;
+            if (_overRoot != null) StepGameOver(0f);
+        }
+
+        void ResetRunTallies()
+        {
+            _runCleared = _runKeystrokes = _runWrongKeys = 0;
+        }
+
+        /// <summary>The highest level ever reached, across runs and sessions.</summary>
+        static int BestLevel()
+        {
+            return Mathf.Max(1, PlayerPrefs.GetInt(BestLevelKey, 1));
+        }
+
+        static void SaveBestLevel(int level)
+        {
+            if (level <= BestLevel()) return;
+            PlayerPrefs.SetInt(BestLevelKey, level);
+            PlayerPrefs.Save();
+        }
+
+        void GoHome()
+        {
+            // Loading by name only works for a scene in Build Settings; say so rather
+            // than fail silently.
+            if (!Application.CanStreamedLevelBeLoaded(homeSceneName))
+            {
+                Debug.LogError("[PawType] Scene \"" + homeSceneName + "\" is not in Build Settings.");
+                return;
+            }
+            SceneManager.LoadScene(homeSceneName);
         }
 
         public void Restart()
@@ -638,6 +711,7 @@ namespace PawType
             SetAllCharges();
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
+            ResetRunTallies();
             BeginLevel(1);
             StartRun();
         }
@@ -685,6 +759,7 @@ namespace PawType
         void BeginLevel(int level)
         {
             _level = Mathf.Max(1, level);
+            SaveBestLevel(_level);
             var t = SetupFor(_level);
             _goal = t.goal;
             _levelScore = 0;
@@ -891,11 +966,11 @@ namespace PawType
             _cardStar = star != null ? star.rectTransform : UiFactory.Rect(_cardRoot, "Star");
 
             // The stats: three tiles, each an icon over a caption over the number.
-            _statCleared = StatTile(new Vector2(-225f, 158f), "Cleared",
+            _statCleared = StatTile(_cardRoot, new Vector2(-225f, 158f), "Cleared",
                                     Icon(cardPaperSprite, new Vector2(110f, 82f)));
-            _statAccuracy = StatTile(new Vector2(0f, 158f), "Accuracy",
+            _statAccuracy = StatTile(_cardRoot, new Vector2(0f, 158f), "Accuracy",
                                      Icon(CardArt.Target(), new Vector2(88f, 88f)));
-            _statScore = StatTile(new Vector2(225f, 158f), "Score",
+            _statScore = StatTile(_cardRoot, new Vector2(225f, 158f), "Score",
                                   Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
 
             // The next level: the banner of hills and a flag, an orange tab over it.
@@ -980,11 +1055,11 @@ namespace PawType
         /// A stat tile: its icon at the top, a brown caption, and the number under it in
         /// green. Returns the number's label; a unit after it goes in at a smaller size.
         /// </summary>
-        TMP_Text StatTile(Vector2 at, string caption, TileIcon icon)
+        TMP_Text StatTile(RectTransform parent, Vector2 at, string caption, TileIcon icon)
         {
             var tile = cardTileSprite != null
-                ? UiFactory.Panel(_cardRoot, caption, cardTileTint, cardTileSprite)
-                : UiFactory.Panel(_cardRoot, caption, new Color(0.99f, 0.93f, 0.85f, 1f));
+                ? UiFactory.Panel(parent, caption, cardTileTint, cardTileSprite)
+                : UiFactory.Panel(parent, caption, new Color(0.99f, 0.93f, 0.85f, 1f));
             tile.type = Image.Type.Sliced;
             tile.raycastTarget = false;
             if (cardTileSprite == null) Rounded(tile, 30f);
@@ -1089,6 +1164,9 @@ namespace PawType
         void BuildGameOver()
         {
             if (gameOverPanel == null) return;
+            // On while built, as the level card is: a TMP label that has never been on
+            // throws when given an outline.
+            gameOverPanel.gameObject.SetActive(true);
 
             var dim = gameOverPanel.GetComponent<Image>();
             if (dim != null)
@@ -1097,32 +1175,151 @@ namespace PawType
                 dim.raycastTarget = true;   // swallows clicks on the keyboard underneath
             }
 
-            var card = UiFactory.Panel(gameOverPanel, "Card", cardColor);
-            var crt = (RectTransform)card.transform;
-            crt.anchorMin = new Vector2(0.5f, 0.5f);
-            crt.anchorMax = new Vector2(0.5f, 0.5f);
-            crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(600f, 380f);
-            crt.anchoredPosition = Vector2.zero;
+            const float cardW = 700f, cardH = 800f;
+            _overRoot = UiFactory.Rect(gameOverPanel, "Card");
+            Place(_overRoot, new Vector2(cardW, cardH), new Vector2(0f, -20f));
 
-            var titleRt = UiFactory.Rect(crt, "Title");
-            titleRt.anchorMin = new Vector2(0f, 1f);
-            titleRt.anchorMax = new Vector2(1f, 1f);
-            titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.sizeDelta = new Vector2(0f, 140f);
-            titleRt.anchoredPosition = new Vector2(0f, -40f);
-            UiFactory.Label(titleRt, "Label", "GAME OVER", 64f, hudTextColor);
+            var body = Art(_overRoot, "Body", cardSprite, new Vector2(cardW, cardH), Vector2.zero);
+            if (body != null)
+            {
+                body.type = Image.Type.Sliced;
+                body.color = cardTint;
+            }
+            else UiFactory.Dress(UiFactory.Panel(_overRoot, "Body", cardColor), cardColor);
 
-            var retry = UiFactory.KeyButton(crt, "Retry", "RETRY", 40f,
-                                            new Color(0.90f, 0.35f, 0.29f, 1f), Color.white);
-            var rrt = (RectTransform)retry.transform;
-            rrt.anchorMin = new Vector2(0.5f, 0f);
-            rrt.anchorMax = new Vector2(0.5f, 0f);
-            rrt.pivot = new Vector2(0.5f, 0f);
-            rrt.sizeDelta = new Vector2(320f, 110f);
-            rrt.anchoredPosition = new Vector2(0f, 50f);
-            UiFactory.AddBorder(rrt);   // a panel button, not a keyboard key
-            retry.onClick.AddListener(Restart);
+            // The red ribbon, GAME OVER! bent along it.
+            const float ribbonW = 600f;
+            var ribbon = Art(_overRoot, "Ribbon", overRibbonSprite,
+                             new Vector2(ribbonW, Height(overRibbonSprite, ribbonW, 170f)),
+                             new Vector2(0f, 300f));
+            var titleRt = UiFactory.Rect(ribbon != null ? ribbon.rectTransform : _overRoot, "Title");
+            titleRt.anchorMin = new Vector2(0f, RibbonMidline);
+            titleRt.anchorMax = new Vector2(1f, RibbonMidline);
+            titleRt.sizeDelta = new Vector2(0f, 100f);
+            var title = UiFactory.Label(titleRt, "Label", "GAME OVER!", 58f, Color.white);
+            title.fontStyle = FontStyles.Bold;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.outlineWidth = 0.22f;
+            title.outlineColor = overTitleRimColor;
+            title.gameObject.AddComponent<CurvedText>().radius = RibbonArc * ribbonW;
+
+            // The broken heart over the ribbon, a burst of strokes either side.
+            var heart = Art(_overRoot, "Heart", overHeartSprite,
+                            new Vector2(190f, Height(overHeartSprite, 190f, 143f)), new Vector2(0f, 425f));
+            _overHeart = heart != null ? heart.rectTransform : UiFactory.Rect(_overRoot, "Heart");
+            var raysL = Art(_overRoot, "RaysLeft", overRaysLeftSprite,
+                            new Vector2(50f, Height(overRaysLeftSprite, 50f, 80f)), new Vector2(-140f, 432f));
+            var raysR = Art(_overRoot, "RaysRight", overRaysRightSprite,
+                            new Vector2(52f, Height(overRaysRightSprite, 52f, 80f)), new Vector2(140f, 432f));
+            _overRaysL = raysL != null ? raysL.rectTransform : null;
+            _overRaysR = raysR != null ? raysR.rectTransform : null;
+
+            var subRt = UiFactory.Rect(_overRoot, "Subtitle");
+            Place(subRt, new Vector2(620f, 44f), new Vector2(0f, 206f));
+            var sub = UiFactory.Label(subRt, "Label", "You ran out of lives.", 32f, cardTextColor);
+            sub.fontStyle = FontStyles.Bold;
+
+            // The run's stats, on the level card's tiles.
+            _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared",
+                                    Icon(cardPaperSprite, new Vector2(110f, 82f)));
+            _overAccuracy = StatTile(_overRoot, new Vector2(0f, 78f), "Accuracy",
+                                     Icon(CardArt.Target(), new Vector2(88f, 88f)));
+            _overScore = StatTile(_overRoot, new Vector2(215f, 78f), "Score",
+                                  Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
+
+            // Best level: the hills banner, an orange tab over it.
+            const float bestW = 590f;
+            float bestH = Height(cardNextSprite, bestW, 166f);
+            const float bestTop = -54f;
+            var best = Art(_overRoot, "Best", cardNextSprite, new Vector2(bestW, bestH),
+                           new Vector2(0f, bestTop - bestH * 0.5f));
+            var bestParent = best != null ? best.rectTransform : _overRoot;
+            var blRt = UiFactory.Rect(bestParent, "Level");
+            blRt.anchorMin = new Vector2(0.18f, 0.12f);
+            blRt.anchorMax = new Vector2(0.92f, 0.78f);
+            _overBest = UiFactory.Label(blRt, "Label", "Level 1", 54f, cardValueColor);
+            _overBest.fontStyle = FontStyles.Bold;
+            _overBest.outlineWidth = 0.18f;
+            _overBest.outlineColor = Color.white;
+            Sparkle(bestParent, new Vector2(0.80f, 0.48f));
+
+            var tab = UiFactory.Panel(_overRoot, "Tab", cardTabColor);
+            Rounded(tab, 27f);
+            Place(tab.rectTransform, new Vector2(230f, 54f), new Vector2(0f, bestTop));
+            var tabShine = UiFactory.Panel(tab.rectTransform, "Shine", new Color(1f, 1f, 1f, 0.22f));
+            Rounded(tabShine, 20f);
+            tabShine.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            tabShine.rectTransform.offsetMin = new Vector2(8f, 0f);
+            tabShine.rectTransform.offsetMax = new Vector2(-8f, -5f);
+            var tabText = UiFactory.Label(tab.rectTransform, "Label", "Best Level", 32f, Color.white);
+            tabText.fontStyle = FontStyles.Bold;
+
+            // The two buttons, drawn with their words in.
+            ArtButton(_overRoot, "PlayAgain", overPlayAgainSprite, "Play Again", 282f,
+                      new Vector2(-148f, -282f), Restart);
+            ArtButton(_overRoot, "Home", overHomeSprite, "Home", 254f,
+                      new Vector2(152f, -282f), GoHome);
+
+            // The paper stack in the bushes, over the button's corner as drawn.
+            Art(_overRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f), new Vector2(-276f, -340f));
+
+            gameOverPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// A button that is its art: the sprite at its own shape, darkened while pressed.
+        /// Without the sprite, a plain pill with the word on it so the action still exists.
+        /// </summary>
+        void ArtButton(RectTransform parent, string name, Sprite sprite, string word, float width,
+                       Vector2 at, UnityEngine.Events.UnityAction onClick)
+        {
+            Image img;
+            if (sprite != null)
+            {
+                img = UiFactory.Panel(parent, name, Color.white, sprite);
+                img.type = Image.Type.Simple;
+                img.preserveAspect = true;
+                Place(img.rectTransform, new Vector2(width, Height(sprite, width, 96f)), at);
+            }
+            else
+            {
+                img = UiFactory.Panel(parent, name, cardButtonColor);
+                Rounded(img, 44f);
+                Place(img.rectTransform, new Vector2(width, 88f), at);
+                var l = UiFactory.Label(img.rectTransform, "Label", word, 36f, Color.white);
+                l.fontStyle = FontStyles.Bold;
+            }
+            img.raycastTarget = true;
+            var btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(onClick);
+        }
+
+        /// <summary>
+        /// The game over card drops in: the card pops, the heart lands with a wobble a
+        /// beat later, and the strokes beside it flick out once it has.
+        /// </summary>
+        void StepGameOver(float dt)
+        {
+            _overAge += dt;
+            float s = Pop(_overAge / 0.35f, 0.7f);
+            _overRoot.localScale = new Vector3(s, s, 1f);
+
+            float ht = Mathf.Clamp01((_overAge - 0.15f) / 0.4f);
+            float hs = Pop(ht, 0f);
+            _overHeart.localScale = new Vector3(hs, hs, 1f);
+            // A wobble that dies away: the heart shaking at being broken.
+            float wob = Mathf.Max(0f, _overAge - 0.15f);
+            _overHeart.localRotation = Quaternion.Euler(0f, 0f,
+                Mathf.Sin(wob * 22f) * 9f * Mathf.Exp(-wob * 3.5f));
+
+            float rt = Pop(Mathf.Clamp01((_overAge - 0.45f) / 0.3f), 0f);
+            if (_overRaysL != null) _overRaysL.localScale = new Vector3(rt, rt, 1f);
+            if (_overRaysR != null) _overRaysR.localScale = new Vector3(rt, rt, 1f);
         }
     }
 }
