@@ -2055,7 +2055,7 @@ MonoBehaviour:
   minCardHeight: 250
   maxCardHeight: 460
   gap: 16
-  animalFill: 1.25
+  animalFill: 0.95
   animalY: -6
   cardTop: {r: 1, g: 0.98, b: 0.95, a: 1}
   cardFace: {r: 0.99, g: 0.93, b: 0.86, a: 1}

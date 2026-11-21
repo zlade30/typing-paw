@@ -41,7 +41,7 @@ namespace PawType
         [SerializeField] float gap = 16f;
         [Tooltip("How much of the space between the name and the price the animal fills. Above " +
                  "1 lets its ears reach the name band and its typewriter tuck behind the price.")]
-        [SerializeField, Range(0.5f, 1.6f)] float animalFill = 1.25f;
+        [SerializeField, Range(0.5f, 1.6f)] float animalFill = 0.95f;
         [Tooltip("Nudges the animal up (positive) or down, in card units.")]
         [SerializeField] float animalY = -6f;
 
