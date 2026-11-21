@@ -474,7 +474,6 @@ GameObject:
   - component: {fileID: 2100001012}
   - component: {fileID: 2100001013}
   - component: {fileID: 2100001014}
-  - component: {fileID: 2100001015}
   m_Layer: 5
   m_Name: MenuCanvas
   m_TagString: Untagged
@@ -565,20 +564,6 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
---- !u!114 &2100001015
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2100001010}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e085f3d79da64ad0a8d4ec277f8e7f93, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PawType.MenuScreen
-  screen: 1
-  homeScene: HomeScreen
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
