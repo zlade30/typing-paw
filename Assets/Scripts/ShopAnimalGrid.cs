@@ -27,6 +27,8 @@ namespace PawType
         [SerializeField] Sprite dotActive;
         [SerializeField] Sprite dotInactive;
         [SerializeField] float dotSpacing = 36f;
+        [Tooltip("Shaken along with the price when an animal cannot be afforded. Optional.")]
+        [SerializeField] CoinCounter coinCounter;
 
         [Header("Layout")]
         [Tooltip("Cards across and down a page.")]
@@ -300,6 +302,7 @@ namespace PawType
                     _shaking = pill;
                     _shakingLabel = label;
                     _shakeAge = 0f;
+                    if (coinCounter != null) coinCounter.Punch();
                     return;
                 }
                 Progress.Grant(Progress.AnimalKind, a.id);   // raises Changed, which refreshes

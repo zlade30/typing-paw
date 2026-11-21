@@ -690,6 +690,7 @@ RectTransform:
   - {fileID: 2300000002}
   - {fileID: 2300004002}
   - {fileID: 2300004008}
+  - {fileID: 2300005002}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2049,6 +2050,7 @@ MonoBehaviour:
   dotActive: {fileID: 21300000, guid: 9732b295b75440bc8a69bf3d6f8caf93, type: 3}
   dotInactive: {fileID: 21300000, guid: d2a1a89f03ca4b3c80231b5dd9e164c9, type: 3}
   dotSpacing: 36
+  coinCounter: {fileID: 2300005003}
   columns: 2
   rows: 2
   cardWidth: 320
@@ -2299,7 +2301,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 0, y: -150}
-  m_SizeDelta: {x: 480, y: 136.2}
+  m_SizeDelta: {x: 440, y: 124.9}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2300004009
 CanvasRenderer:
@@ -2393,7 +2395,59 @@ MonoBehaviour:
   bold: 1
   outlineWidth: 0.22
   outlineColor: {r: 0.2, g: 0.42, b: 0.08, a: 1}
-  curveRadius: 984
+  curveRadius: 902
+--- !u!1 &2300005001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2300005002}
+  - component: {fileID: 2300005003}
+  m_Layer: 5
+  m_Name: Coins
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2300005002
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2300005001}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2100001011}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -16, y: -150}
+  m_SizeDelta: {x: 150, y: 56}
+  m_Pivot: {x: 1, y: 0.5}
+--- !u!114 &2300005003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2300005001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96d0f8b2b8e44e62adf61b9228ae5f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PawType.CoinCounter
+  pillColor: {r: 1, g: 0.97, b: 0.91, a: 0.97}
+  edgeColor: {r: 0.88, g: 0.68, b: 0.38, a: 1}
+  fontSize: 34
+  brokeColor: {r: 0.86, g: 0.27, b: 0.3, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
