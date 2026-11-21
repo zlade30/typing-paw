@@ -202,13 +202,15 @@ namespace PawType
         [SerializeField] Color cardTitleRimColor = new Color(0.20f, 0.42f, 0.08f, 1f);
         [Tooltip("The title on the ribbon and the words of the stats.")]
         [SerializeField] Color cardTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
-        [Tooltip("The level number on the hills banner.")]
+        [Tooltip("The numbers in the stats, and the level on the hills banner. Accuracy " +
+                 "uses it too while it is good.")]
         [SerializeField] Color cardValueColor = new Color(0.31f, 0.60f, 0.15f, 1f);
-        [Tooltip("Each stat's number, in a colour of its own, taken from its icon: blue " +
-                 "words, the target's red, the star's amber. Deep enough to read on cream.")]
-        [SerializeField] Color statClearedColor = new Color(0.20f, 0.52f, 0.85f, 1f);
-        [SerializeField] Color statAccuracyColor = new Color(0.86f, 0.27f, 0.30f, 1f);
-        [SerializeField] Color statScoreColor = new Color(0.93f, 0.55f, 0.08f, 1f);
+        [Tooltip("Accuracy (%) from which it shows in the value colour, green.")]
+        [SerializeField, Range(0, 100)] int accuracyGoodAt = 80;
+        [Tooltip("Accuracy (%) from which it shows orange. Below this it is red.")]
+        [SerializeField, Range(0, 100)] int accuracyFairAt = 60;
+        [SerializeField] Color accuracyFairColor = new Color(0.93f, 0.55f, 0.08f, 1f);
+        [SerializeField] Color accuracyPoorColor = new Color(0.86f, 0.27f, 0.30f, 1f);
         [SerializeField] Color cardButtonColor = new Color(0.43f, 0.71f, 0.25f, 1f);
 
         [Header("Game over card")]
@@ -662,7 +664,11 @@ namespace PawType
                 ? Mathf.RoundToInt(100f * (_runKeystrokes - _runWrongKeys) / _runKeystrokes) : 100;
             if (_overCleared != null)
                 _overCleared.text = _runCleared.ToString("N0") + Unit(_runCleared == 1 ? "word" : "words");
-            if (_overAccuracy != null) _overAccuracy.text = acc + "%";
+            if (_overAccuracy != null)
+            {
+                _overAccuracy.text = acc + "%";
+                _overAccuracy.color = AccuracyColor(acc);
+            }
             if (_overScore != null) _overScore.text = _score.ToString("N0") + Unit("pts");
             if (_overBest != null) _overBest.text = "Level " + BestLevel();
 
@@ -798,7 +804,11 @@ namespace PawType
                 ? Mathf.RoundToInt(100f * (_keystrokes - _wrongKeys) / _keystrokes) : 100;
             if (_statCleared != null)
                 _statCleared.text = _cleared.ToString("N0") + Unit(_cleared == 1 ? "word" : "words");
-            if (_statAccuracy != null) _statAccuracy.text = acc + "%";
+            if (_statAccuracy != null)
+            {
+                _statAccuracy.text = acc + "%";
+                _statAccuracy.color = AccuracyColor(acc);
+            }
             if (_statScore != null) _statScore.text = _levelScore.ToString("N0") + Unit("pts");
             if (_nextLevel != null) _nextLevel.text = "Level " + (_level + 1);
             if (_cardNote != null)
@@ -971,11 +981,11 @@ namespace PawType
             _cardStar = star != null ? star.rectTransform : UiFactory.Rect(_cardRoot, "Star");
 
             // The stats: three tiles, each an icon over a caption over the number.
-            _statCleared = StatTile(_cardRoot, new Vector2(-225f, 158f), "Cleared", statClearedColor,
+            _statCleared = StatTile(_cardRoot, new Vector2(-225f, 158f), "Cleared", cardValueColor,
                                     Icon(cardPaperSprite, new Vector2(110f, 82f)));
-            _statAccuracy = StatTile(_cardRoot, new Vector2(0f, 158f), "Accuracy", statAccuracyColor,
+            _statAccuracy = StatTile(_cardRoot, new Vector2(0f, 158f), "Accuracy", cardValueColor,
                                      Icon(CardArt.Target(), new Vector2(88f, 88f)));
-            _statScore = StatTile(_cardRoot, new Vector2(225f, 158f), "Score", statScoreColor,
+            _statScore = StatTile(_cardRoot, new Vector2(225f, 158f), "Score", cardValueColor,
                                   Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
 
             // The next level: the banner of hills and a flag, an orange tab over it.
@@ -1084,6 +1094,14 @@ namespace PawType
             val.fontStyle = FontStyles.Bold;
             val.textWrappingMode = TextWrappingModes.NoWrap;
             return val;
+        }
+
+        /// <summary>Green while accuracy is good, orange when it slips, red when it is poor.</summary>
+        Color AccuracyColor(int percent)
+        {
+            if (percent >= accuracyGoodAt) return cardValueColor;
+            if (percent >= accuracyFairAt) return accuracyFairColor;
+            return accuracyPoorColor;
         }
 
         static string Unit(string unit)
@@ -1236,11 +1254,11 @@ namespace PawType
             sub.fontStyle = FontStyles.Bold;
 
             // The run's stats, on the level card's tiles.
-            _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared", statClearedColor,
+            _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared", cardValueColor,
                                     Icon(cardPaperSprite, new Vector2(110f, 82f)));
-            _overAccuracy = StatTile(_overRoot, new Vector2(0f, 78f), "Accuracy", statAccuracyColor,
+            _overAccuracy = StatTile(_overRoot, new Vector2(0f, 78f), "Accuracy", cardValueColor,
                                      Icon(CardArt.Target(), new Vector2(88f, 88f)));
-            _overScore = StatTile(_overRoot, new Vector2(215f, 78f), "Score", statScoreColor,
+            _overScore = StatTile(_overRoot, new Vector2(215f, 78f), "Score", cardValueColor,
                                   Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
 
             // Best level: the hills banner, an orange tab over it.

@@ -1214,9 +1214,10 @@ MonoBehaviour:
   cardTitleRimColor: {r: 0.2, g: 0.42, b: 0.08, a: 1}
   cardTextColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
   cardValueColor: {r: 0.31, g: 0.6, b: 0.15, a: 1}
-  statClearedColor: {r: 0.2, g: 0.52, b: 0.85, a: 1}
-  statAccuracyColor: {r: 0.86, g: 0.27, b: 0.3, a: 1}
-  statScoreColor: {r: 0.93, g: 0.55, b: 0.08, a: 1}
+  accuracyGoodAt: 80
+  accuracyFairAt: 60
+  accuracyFairColor: {r: 0.93, g: 0.55, b: 0.08, a: 1}
+  accuracyPoorColor: {r: 0.86, g: 0.27, b: 0.3, a: 1}
   cardButtonColor: {r: 0.43, g: 0.71, b: 0.25, a: 1}
   overRibbonSprite: {fileID: 21300000, guid: 79b611f319d144f9a9ada208d2a4cd6d, type: 3}
   overHeartSprite: {fileID: 21300000, guid: 26637a1e6d5645ae8276fe246fd1dc58, type: 3}
