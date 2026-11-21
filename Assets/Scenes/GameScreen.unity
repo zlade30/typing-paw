@@ -1178,7 +1178,6 @@ MonoBehaviour:
   autoClearOnDeadBuffer: 1
   firePowerUpName: Fire
   startingFireCharges: 10
-  scorePerBurnedWord: 50
   slashPowerUpName: Slash
   startingSlashCharges: 10
   turtlePowerUpName: Turtle

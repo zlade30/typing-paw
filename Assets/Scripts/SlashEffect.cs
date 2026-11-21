@@ -14,6 +14,8 @@ namespace PawType
         public Vector3 World;
         public float Angle;
         public float Length;
+        /// <summary>The cut word's height, 0 at the keyboard to 1 at the top, for scoring.</summary>
+        public float Height01;
     }
 
     /// <summary>

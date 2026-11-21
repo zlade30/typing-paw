@@ -1191,7 +1191,8 @@ namespace PawType
                         Angle = angle,
                         // Long enough to run clear past the parchment at either end, so the
                         // stroke never looks like it stopped inside the thing it cut.
-                        Length = w.Rect.sizeDelta.x * 1.9f + 160f
+                        Length = w.Rect.sizeDelta.x * 1.9f + 160f,
+                        Height01 = HeightOf(w)
                     });
                 }
 

@@ -252,6 +252,17 @@ namespace PawType
             }
         }
 
+        /// <summary>
+        /// Points from a word cleared without touching the streak (a Slash cut): the
+        /// "+points" pop alone, in the streak's current colour, and nothing else moves.
+        /// </summary>
+        public void Points(Vector3 worldPos, int points)
+        {
+            float size = Mathf.Min(popMaxSize, popSize + popSizePerCombo * Mathf.Max(0, _combo - 1));
+            Spawn(ToLocal(worldPos), "+" + points.ToString("N0"), HeatColor(_heat),
+                  size, popRise, popDuration);
+        }
+
         /// <summary>A life came back from the streak. Popped over the lives meter.</summary>
         public void BonusLife(Vector3 worldPos)
         {

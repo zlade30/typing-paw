@@ -128,8 +128,6 @@ namespace PawType
         [SerializeField] string firePowerUpName = "Fire";
         [Tooltip("Charges banked at the start of a run.")]
         [SerializeField] int startingFireCharges = 10;
-        [Tooltip("Score per parchment removed by a power-up. Those add no mistake.")]
-        [SerializeField] int scorePerBurnedWord = 50;
 
         [Header("Slash power-up")]
         [SerializeField] string slashPowerUpName = "Slash";
@@ -383,7 +381,19 @@ namespace PawType
                 SetSlashCharges(_slashCharges - 1);
 
                 if (cut <= 0) return;
-                AddScore(cut * scorePerBurnedWord);
+                // Each cut word pays what typing it there and then would have: its
+                // height bonus at the streak's current multiplier. It is a cleared word,
+                // so it counts as one, but it neither builds nor breaks the streak.
+                float mult = ComboMultiplier();
+                int total = 0;
+                for (int i = 0; i < _cuts.Count; i++)
+                {
+                    int points = WordPoints(mult, _cuts[i].Height01);
+                    total += points;
+                    _cleared++;
+                    if (comboFx != null) comboFx.Points(_cuts[i].World, points);
+                }
+                AddScore(total);
                 return;
             }
             if (string.Equals(powerUp, turtlePowerUpName, StringComparison.Ordinal))
@@ -472,8 +482,7 @@ namespace PawType
 
             // Typed early and typed accurately both pay: height rewards reacting to a word
             // near the top, the combo rewards not dropping any.
-            int points = Mathf.RoundToInt(
-                scorePerWord * multiplier * (1f + heightBonus * info.Height01));
+            int points = WordPoints(multiplier, info.Height01);
 
             // Before AddScore: reaching the goal there puts the level card up, and the
             // points that got there should still be seen going in.
@@ -534,6 +543,12 @@ namespace PawType
         void PushLives()
         {
             if (meter != null) meter.SetLives(_lives, livesPerLevel);
+        }
+
+        /// <summary>A cleared word's score: base, height bonus, then the streak.</summary>
+        int WordPoints(float multiplier, float height01)
+        {
+            return Mathf.RoundToInt(scorePerWord * multiplier * (1f + heightBonus * height01));
         }
 
         float ComboMultiplier()
