@@ -677,7 +677,7 @@ namespace PawType
 
             // The run's score pays out in coins for the shop.
             var shop = ShopCatalog.Load();
-            int perCoin = shop != null ? Mathf.Max(1, shop.pointsPerCoin) : 10;
+            int perCoin = shop != null ? Mathf.Max(1, shop.pointsPerCoin) : 25;
             int coins = _score / perCoin;
             Progress.AddCoins(coins);
             if (_overCoins != null) _overCoins.text = "+" + coins.ToString("N0");

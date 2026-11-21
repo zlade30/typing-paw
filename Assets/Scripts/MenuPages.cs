@@ -240,7 +240,7 @@ namespace PawType
                 var animal = a;
                 Vector2 at = new Vector2(0f, -184f), size = new Vector2(260f, 88f);
                 if (!a.Owned)
-                    PriceButton(card, a.price, size, at, delegate { BuyAnimal(animal); FillAnimals(); });
+                    PriceButton(card, a.Price, size, at, delegate { BuyAnimal(animal); FillAnimals(); });
                 else if (current == a)
                     CapButton(card, "Selected", "Selected", 34f, size, at, Grey, null);
                 else
@@ -287,7 +287,7 @@ namespace PawType
                                                 current == a ? "Your animal" : "Owned");
                 var face = Icon(r, a.happy, new Vector2(140f, 140f));
                 face.anchoredPosition = new Vector2(-300f, 6f);
-                RowAction(r, a.Owned, current == a, a.price,
+                RowAction(r, a.Owned, current == a, a.Price,
                           delegate { BuyAnimal(animal); FillShop(); },
                           delegate { UseAnimal(animal); FillShop(); });
             }
@@ -423,7 +423,7 @@ namespace PawType
 
         void BuyAnimal(AnimalCatalog.Animal a)
         {
-            if (!Progress.Spend(a.price)) { NotEnough(); return; }
+            if (!Progress.Spend(a.Price)) { NotEnough(); return; }
             Progress.Grant(Progress.AnimalKind, a.id);
             UseAnimal(a);
         }

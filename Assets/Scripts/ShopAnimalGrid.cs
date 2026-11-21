@@ -233,7 +233,7 @@ namespace PawType
             if (a.Placeholder) pill = Pill(rt, "Soon", soonTop, soonFace, soonLip, pillSize, pillAt, out pillLabel);
             else if (chosen) pill = Pill(rt, "Selected", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
             else if (a.Owned) pill = Pill(rt, "Select", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
-            else pill = PricePill(rt, a.price, pillSize, pillAt, out pillLabel);
+            else pill = PricePill(rt, a.Price, pillSize, pillAt, out pillLabel);
 
             if (chosen)
                 Picture(rt, "Check", CardArt.CheckBadge(), new Vector2(60f, 60f),
@@ -254,7 +254,7 @@ namespace PawType
             if (a.Placeholder) return;
             if (!a.Owned)
             {
-                if (!Progress.Spend(a.price))
+                if (!Progress.Spend(a.Price))
                 {
                     _shaking = pill;
                     _shakingLabel = label;

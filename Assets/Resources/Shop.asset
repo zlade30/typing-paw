@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1b5aa1946051426ea4d25cb593691b37, type: 3}
   m_Name: Shop
   m_EditorClassIdentifier: Assembly-CSharp::PawType.ShopCatalog
-  pointsPerCoin: 10
+  pointsPerCoin: 25
   defaultKeyboard: Classic
   keyboards:
   - id: Classic

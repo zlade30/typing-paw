@@ -22,7 +22,8 @@ namespace PawType
             public Sprite sad;
             [Tooltip("The scenery behind the game. Left empty, the scene's own stays.")]
             public Sprite background;
-            [Tooltip("Coins in the shop. 0 is free and always owned.")]
+            [Tooltip("0 makes this animal free and always owned. Any other value is a " +
+                     "fallback: every animal for sale costs the catalog's one animal price.")]
             public int price;
             [Tooltip("The soft colour behind the animal on its shop card.")]
             public Color cardColor = new Color(1f, 0.86f, 0.80f, 1f);
@@ -31,10 +32,24 @@ namespace PawType
             public bool Placeholder { get { return happy == null; } }
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.AnimalKind, id); } }
+
+            /// <summary>What it costs in the shop: nothing if free, else the shared price.</summary>
+            public int Price
+            {
+                get
+                {
+                    if (price <= 0) return 0;
+                    var c = Load();
+                    return c != null && c.animalPrice > 0 ? c.animalPrice : price;
+                }
+            }
         }
 
         [Tooltip("Used until the player picks one, and if their pick is no longer listed.")]
         public string defaultId = "Hedgehog";
+        [Tooltip("What every animal for sale costs, in coins. One price for all, so no animal " +
+                 "is a better buy than another; tune it against the shop's points per coin.")]
+        public int animalPrice = 1000;
         public Animal[] animals = new Animal[0];
 
         const string ResourcePath = "Animals";
