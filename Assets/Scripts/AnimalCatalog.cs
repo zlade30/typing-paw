@@ -1,0 +1,86 @@
+using System;
+using UnityEngine;
+
+namespace PawType
+{
+    /// <summary>
+    /// Every animal the player can pick, with its faces and its scenery. One asset,
+    /// Resources/Animals, read by both scenes, so adding an animal is adding an entry here.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Paw Type/Animal Catalog", fileName = "Animals")]
+    public class AnimalCatalog : ScriptableObject
+    {
+        [Serializable]
+        public class Animal
+        {
+            [Tooltip("Saved as the player's choice. Keep it stable once shipped.")]
+            public string id;
+            public string displayName;
+            [Tooltip("The everyday face.")]
+            public Sprite happy;
+            [Tooltip("Shown while lives are running low. Left empty, the face never changes.")]
+            public Sprite sad;
+            [Tooltip("The scenery behind the game. Left empty, the scene's own stays.")]
+            public Sprite background;
+        }
+
+        [Tooltip("Used until the player picks one, and if their pick is no longer listed.")]
+        public string defaultId = "Hedgehog";
+        public Animal[] animals = new Animal[0];
+
+        const string ResourcePath = "Animals";
+        static AnimalCatalog _loaded;
+
+        public static AnimalCatalog Load()
+        {
+            if (_loaded == null) _loaded = Resources.Load<AnimalCatalog>(ResourcePath);
+            return _loaded;
+        }
+
+        public Animal Find(string id)
+        {
+            if (animals == null) return null;
+            for (int i = 0; i < animals.Length; i++)
+                if (animals[i] != null && string.Equals(animals[i].id, id, StringComparison.Ordinal))
+                    return animals[i];
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The player's chosen animal, kept on the device. A chooser calls <see cref="Set"/>;
+    /// the scenes read <see cref="Current"/> as they load.
+    /// </summary>
+    public static class AnimalChoice
+    {
+        const string Key = "PawType.Animal";
+
+        public static string CurrentId
+        {
+            get
+            {
+                var catalog = AnimalCatalog.Load();
+                string fallback = catalog != null ? catalog.defaultId : "Hedgehog";
+                return PlayerPrefs.GetString(Key, fallback);
+            }
+        }
+
+        /// <summary>The chosen animal, or the catalog's default if that is not listed.</summary>
+        public static AnimalCatalog.Animal Current
+        {
+            get
+            {
+                var catalog = AnimalCatalog.Load();
+                if (catalog == null) return null;
+                return catalog.Find(CurrentId) ?? catalog.Find(catalog.defaultId)
+                       ?? (catalog.animals != null && catalog.animals.Length > 0 ? catalog.animals[0] : null);
+            }
+        }
+
+        public static void Set(string id)
+        {
+            PlayerPrefs.SetString(Key, id);
+            PlayerPrefs.Save();
+        }
+    }
+}

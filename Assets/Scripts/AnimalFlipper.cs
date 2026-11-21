@@ -75,6 +75,20 @@ namespace PawType
             if (want != null) _sr.sprite = want;
         }
 
+        /// <summary>
+        /// Gives the mascot another animal's faces, keeping its current mood: the face it
+        /// shows switches at once. Null panic means that animal's face never changes.
+        /// </summary>
+        public void SetFaces(Sprite calm, Sprite panic)
+        {
+            Resolve();
+            calmSprite = calm;
+            panicSprite = panic;
+            if (_sr == null) return;
+            var want = _panic && panicSprite != null ? panicSprite : calmSprite;
+            if (want != null) _sr.sprite = want;
+        }
+
         /// <summary>Back to the original facing. Used when a run restarts.</summary>
         public void ResetFacing()
         {
