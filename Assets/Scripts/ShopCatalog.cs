@@ -48,7 +48,7 @@ namespace PawType
         }
 
         [Tooltip("Points of score per coin earned at the end of a run.")]
-        public int pointsPerCoin = 25;
+        public int pointsPerCoin = 84;
         public string defaultKeyboard = "Classic";
         public KeyboardTheme[] keyboards = new KeyboardTheme[0];
         public PowerUpPack[] powerUps = new PowerUpPack[0];
