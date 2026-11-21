@@ -1176,16 +1176,26 @@ namespace PawType
             }
 
             const float cardW = 700f, cardH = 800f;
+            // The body runs this much further down than the content, so the bushes in
+            // its bottom corners sit below the buttons rather than behind them.
+            const float grassRoom = 110f;
             _overRoot = UiFactory.Rect(gameOverPanel, "Card");
-            Place(_overRoot, new Vector2(cardW, cardH), new Vector2(0f, -20f));
+            Place(_overRoot, new Vector2(cardW, cardH), Vector2.zero);
 
-            var body = Art(_overRoot, "Body", cardSprite, new Vector2(cardW, cardH), Vector2.zero);
+            var body = Art(_overRoot, "Body", cardSprite, new Vector2(cardW, cardH + grassRoom),
+                           new Vector2(0f, -grassRoom * 0.5f));
             if (body != null)
             {
                 body.type = Image.Type.Sliced;
                 body.color = cardTint;
             }
-            else UiFactory.Dress(UiFactory.Panel(_overRoot, "Body", cardColor), cardColor);
+            else
+            {
+                var plain = UiFactory.Panel(_overRoot, "Body", cardColor);
+                UiFactory.Dress(plain, cardColor);
+                Place(plain.rectTransform, new Vector2(cardW, cardH + grassRoom),
+                      new Vector2(0f, -grassRoom * 0.5f));
+            }
 
             // The red ribbon, GAME OVER! bent along it.
             const float ribbonW = 600f;
@@ -1260,8 +1270,9 @@ namespace PawType
             ArtButton(_overRoot, "Home", overHomeSprite, "Home", 254f,
                       new Vector2(152f, -282f), GoHome);
 
-            // The paper stack in the bushes, over the button's corner as drawn.
-            Art(_overRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f), new Vector2(-276f, -340f));
+            // The paper stack in the bushes, clear of the buttons.
+            Art(_overRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f),
+                new Vector2(-276f, -340f - grassRoom));
 
             gameOverPanel.gameObject.SetActive(false);
         }
