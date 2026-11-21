@@ -151,7 +151,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.AspectRatioFitter
   m_AspectMode: 4
-  m_AspectRatio: 0.5640719
+  m_AspectRatio: 0.5634731
 --- !u!114 &512330116
 MonoBehaviour:
   m_ObjectHideFlags: 0
