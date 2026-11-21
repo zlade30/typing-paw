@@ -50,8 +50,12 @@ namespace PawType
         [SerializeField, Range(0.3f, 1f)] float borderBrightness = 0.88f;
         [Tooltip("Which part of an animal's room the card shows, top (0) to bottom (1).")]
         [SerializeField, Range(0f, 1f)] float roomFocus = 0.55f;
-        [Tooltip("How much of the card, from the bottom, fades to cream behind the name and price.")]
-        [SerializeField, Range(0f, 1f)] float roomFadeHeight = 0.5f;
+        [Tooltip("How much of the card, from the bottom, fades to cream behind the price.")]
+        [SerializeField, Range(0f, 1f)] float roomFadeHeight = 0.38f;
+        [Tooltip("How much of the card, from the top, fades to cream behind the name.")]
+        [SerializeField, Range(0f, 1f)] float roomTopFadeHeight = 0.3f;
+        [Tooltip("Multiplied over the room: below white darkens it so the animal stands out.")]
+        [SerializeField] Color roomShade = new Color(0.82f, 0.82f, 0.82f, 1f);
         [Tooltip("For an animal without a room: the glow behind it, its colour made this much richer.")]
         [SerializeField, Range(1f, 5f)] float glowRichness = 2.0f;
         [SerializeField] Color nameColor = new Color(0.36f, 0.22f, 0.12f, 1f);
@@ -228,12 +232,12 @@ namespace PawType
             }
 
             if (!a.Placeholder)
-                Picture(rt, "Animal", a.happy, new Vector2(250f, 150f), new Vector2(0f, 42f), true);
+                Picture(rt, "Animal", a.happy, new Vector2(250f, 140f), new Vector2(0f, 4f), true);
             else
-                Picture(rt, "Animal", CardArt.Paw(), new Vector2(96f, 96f), new Vector2(0f, 42f), true).color = placeholderColor;
+                Picture(rt, "Animal", CardArt.Paw(), new Vector2(90f, 90f), new Vector2(0f, 4f), true).color = placeholderColor;
 
             var nameRt = UiFactory.Rect(rt, "Name");
-            Place(nameRt, new Vector2(300f, 44f), new Vector2(0f, -50f));
+            Place(nameRt, new Vector2(240f, 44f), new Vector2(0f, 96f));
             var name = UiFactory.Label(nameRt, "Label", a.displayName, 32f, nameColor);
             name.fontStyle = FontStyles.Bold;
             name.textWrappingMode = TextWrappingModes.NoWrap;
@@ -346,15 +350,28 @@ namespace PawType
                                                    : new Vector2(size.y * aspect, size.y);
             var img = Picture(wrt, "Picture", room, fill, Vector2.zero, false);
             img.rectTransform.anchoredPosition = new Vector2(0f, (roomFocus - 0.5f) * (fill.y - size.y));
+            img.color = roomShade;
 
-            var fade = UiFactory.Panel(wrt, "Fade", new Color(fadeTo.r, fadeTo.g, fadeTo.b, 0.96f), CardArt.VerticalFade());
-            fade.type = Image.Type.Simple;
-            fade.raycastTarget = false;
-            var frt = fade.rectTransform;
-            frt.anchorMin = Vector2.zero;
-            frt.anchorMax = new Vector2(1f, roomFadeHeight);
-            frt.offsetMin = Vector2.zero;
-            frt.offsetMax = Vector2.zero;
+            // Cream fades: up from the bottom behind the price, down from the top behind the name.
+            var fadeColor = new Color(fadeTo.r, fadeTo.g, fadeTo.b, 0.96f);
+            var bottom = UiFactory.Panel(wrt, "FadeBottom", fadeColor, CardArt.VerticalFade());
+            bottom.type = Image.Type.Simple;
+            bottom.raycastTarget = false;
+            var brt = bottom.rectTransform;
+            brt.anchorMin = Vector2.zero;
+            brt.anchorMax = new Vector2(1f, roomFadeHeight);
+            brt.offsetMin = Vector2.zero;
+            brt.offsetMax = Vector2.zero;
+
+            var top = UiFactory.Panel(wrt, "FadeTop", fadeColor, CardArt.VerticalFade());
+            top.type = Image.Type.Simple;
+            top.raycastTarget = false;
+            var trt = top.rectTransform;
+            trt.anchorMin = new Vector2(0f, 1f - roomTopFadeHeight);
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = Vector2.zero;
+            trt.offsetMax = Vector2.zero;
+            trt.localScale = new Vector3(1f, -1f, 1f);     // the same fade, solid at the top
         }
 
         /// <summary>A colour with its saturation and brightness scaled, opaque.</summary>

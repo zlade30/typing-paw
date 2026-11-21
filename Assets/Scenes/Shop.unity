@@ -2062,7 +2062,9 @@ MonoBehaviour:
   borderRichness: 2.6
   borderBrightness: 0.88
   roomFocus: 0.55
-  roomFadeHeight: 0.5
+  roomFadeHeight: 0.38
+  roomTopFadeHeight: 0.3
+  roomShade: {r: 0.82, g: 0.82, b: 0.82, a: 1}
   glowRichness: 2
   nameColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
   pillTop: {r: 0.62, g: 0.85, b: 0.38, a: 1}
