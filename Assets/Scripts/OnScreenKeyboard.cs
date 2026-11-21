@@ -57,6 +57,7 @@ namespace PawType
         [SerializeField] string shiftGlyph = "shift";
         [Tooltip("Shift key's colour while it is armed for the next letter.")]
         [SerializeField] Color shiftArmedColor = new Color(0.98f, 0.84f, 0.45f, 1f);
+        [SerializeField] Color shiftArmedLip = new Color(0.85f, 0.62f, 0.22f, 1f);
         [SerializeField] string backspaceGlyph = "del";
         [SerializeField] string spaceGlyph = "space";
 
@@ -83,16 +84,34 @@ namespace PawType
         [SerializeField] float keyFontSize = 38f;
 
         [Header("Colours")]
-        [SerializeField] Color panelColor = new Color(0.84f, 0.82f, 0.78f, 1f);
-        [SerializeField] Color letterKeyColor = Color.white;
-        [SerializeField] Color specialKeyColor = new Color(0.72f, 0.70f, 0.67f, 1f);
-        [SerializeField] Color keyTextColor = new Color(0.27f, 0.20f, 0.16f, 1f);
+        [SerializeField] Color panelColor = new Color(0.949f, 0.867f, 0.776f, 1f);
+        [SerializeField] Color letterKeyColor = new Color(0.992f, 0.922f, 0.859f, 1f);
+        [SerializeField] Color letterKeyLip = new Color(0.824f, 0.671f, 0.525f, 1f);
+        [Tooltip("Shift and del.")]
+        [SerializeField] Color specialKeyColor = new Color(0.961f, 0.769f, 0.631f, 1f);
+        [SerializeField] Color specialKeyLip = new Color(0.839f, 0.596f, 0.431f, 1f);
+        [SerializeField] Color specialTextColor = new Color(0.557f, 0.337f, 0.220f, 1f);
+        [Tooltip("The space bar's face runs from the top colour to this one.")]
+        [SerializeField] Color spaceKeyTop = new Color(0.690f, 0.839f, 0.310f, 1f);
+        [SerializeField] Color spaceKeyColor = new Color(0.533f, 0.773f, 0.184f, 1f);
+        [SerializeField] Color spaceKeyLip = new Color(0.310f, 0.576f, 0.106f, 1f);
+        [SerializeField] Color spaceTextColor = new Color(0.99f, 1f, 0.97f, 1f);
+        [SerializeField] Color keyTextColor = new Color(0.294f, 0.137f, 0.016f, 1f);
+        [Tooltip("Replaces the drawn keycap on letter and special keys when set (tinted by " +
+                 "the key colours); also the power-up keys' fallback background.")]
         [SerializeField] Sprite keySprite;
+
+        [Header("Keycaps (reference units)")]
+        [Tooltip("Depth of the darker band under each key's face.")]
+        [SerializeField] float keyLip = 5.5f;
+        [SerializeField] float spaceLip = 7f;
+        [SerializeField] float keyCornerRadius = 14f;
 
         readonly List<Key> _keys = new List<Key>();
         readonly Dictionary<string, Button> _powerUpButtons = new Dictionary<string, Button>();
         readonly Dictionary<string, TMPro.TMP_Text> _powerUpCharges = new Dictionary<string, TMPro.TMP_Text>();
         bool _built;
+        Sprite _specialCap, _shiftArmedCap;
 
         /// <summary>Where a power-up key sits, so collected orbs know what to fly to.</summary>
         /// <summary>
@@ -117,7 +136,9 @@ namespace PawType
             if (_shiftButton != null)
             {
                 var img = _shiftButton.GetComponent<Image>();
-                if (img != null) img.color = on ? shiftArmedColor : specialKeyColor;
+                if (img == null) { }
+                else if (keySprite != null) img.color = on ? shiftArmedColor : specialKeyColor;
+                else img.sprite = on ? _shiftArmedCap : _specialCap;
             }
         }
 
@@ -161,6 +182,11 @@ namespace PawType
             _keys.Clear();
             _powerUpButtons.Clear();
             _powerUpCharges.Clear();
+            _letterLabels.Clear();
+            _letterChars.Clear();
+            _shift = false;
+            _specialCap = Cap(specialKeyColor, specialKeyLip, keyLip);
+            _shiftArmedCap = Cap(shiftArmedColor, shiftArmedLip, keyLip);
 
             // Row 0 and 1 — plain letters.
             for (int row = 0; row < 2 && row < letterRows.Length; row++)
@@ -191,8 +217,9 @@ namespace PawType
         void AddLetter(RectTransform parent, char c, int row, int slot)
         {
             char lower = char.ToLowerInvariant(c);
-            var btn = UiFactory.KeyButton(parent, "Key_" + lower, lower.ToString(),
-                                          keyFontSize, letterKeyColor, keyTextColor, keySprite);
+            var btn = CapButton(parent, "Key_" + lower, lower.ToString(), keyFontSize,
+                                letterKeyColor, Cap(letterKeyColor, letterKeyLip, keyLip),
+                                keyTextColor, keyLip);
             char captured = lower;   // capture before the closure
             btn.onClick.AddListener(delegate
             {
@@ -211,8 +238,37 @@ namespace PawType
 
         void AddSpecial(RectTransform parent, Kind kind, string glyph, int row, int slot)
         {
-            var btn = UiFactory.KeyButton(parent, "Key_" + kind, glyph,
-                                          keyFontSize * 0.62f, specialKeyColor, keyTextColor, keySprite);
+            Button btn;
+            if (kind == Kind.Space)
+            {
+                btn = CapButton(parent, "Key_" + kind, glyph, keyFontSize * 0.85f, spaceKeyColor,
+                                Cap(spaceKeyColor, spaceKeyLip, spaceLip, spaceKeyTop),
+                                spaceTextColor, spaceLip);
+            }
+            else
+            {
+                btn = CapButton(parent, "Key_" + kind, glyph, keyFontSize * 0.62f, specialKeyColor,
+                                _specialCap, specialTextColor, keyLip);
+                // An icon over the word, as on a phone keyboard: the word sits low on the
+                // face and the icon fills the space above it.
+                var label = btn.GetComponentInChildren<TMPro.TMP_Text>();
+                var face = label != null ? (RectTransform)label.rectTransform.parent : null;
+                if (face != null && face != btn.transform)
+                {
+                    label.rectTransform.anchorMin = new Vector2(0f, 0.06f);
+                    label.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+                    var icon = UiFactory.Rect(face, "Icon");
+                    icon.anchorMin = new Vector2(0.2f, 0.5f);
+                    icon.anchorMax = new Vector2(0.8f, 0.9f);
+                    icon.offsetMin = Vector2.zero;
+                    icon.offsetMax = Vector2.zero;
+                    var img = icon.gameObject.AddComponent<Image>();
+                    img.sprite = kind == Kind.Shift ? KeyArt.ShiftArrow() : KeyArt.Backspace();
+                    img.preserveAspect = true;
+                    img.color = specialTextColor;
+                    img.raycastTarget = false;
+                }
+            }
             if (kind == Kind.Backspace)
             {
                 btn.onClick.AddListener(delegate
@@ -228,6 +284,38 @@ namespace PawType
             }
             // Space is deliberately inert: it animates on press and does nothing.
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = row, Slot = slot });
+        }
+
+        /// <summary>The drawn keycap for these colours; null when a key sprite overrides it.</summary>
+        Sprite Cap(Color face, Color lip, float lipUnits, Color? top = null)
+        {
+            if (keySprite != null) return null;
+            Color faceTop = top ?? Color.Lerp(face, Color.white, 0.08f);
+            return KeyArt.KeyCap(faceTop, face, lip, lipUnits, keyCornerRadius);
+        }
+
+        /// <summary>
+        /// A key on a raised cap. The cap carries its own colours, so the Image is left
+        /// white (and only the press darkens it); the label sits on the face, above the lip.
+        /// With a key sprite set, falls back to that sprite tinted the key's colour.
+        /// </summary>
+        Button CapButton(RectTransform parent, string name, string glyph, float size,
+                         Color face, Sprite cap, Color text, float lipUnits)
+        {
+            if (cap == null)
+                return UiFactory.KeyButton(parent, name, glyph, size, face, text, keySprite);
+            var btn = UiFactory.KeyButton(parent, name, glyph, size, Color.white, text, cap);
+            var label = btn.GetComponentInChildren<TMPro.TMP_Text>();
+            if (label != null)
+            {
+                var faceRt = UiFactory.Rect((RectTransform)btn.transform, "Face");
+                faceRt.anchorMin = Vector2.zero;
+                faceRt.anchorMax = Vector2.one;
+                faceRt.offsetMin = new Vector2(0f, KeyArt.FaceInset(lipUnits));
+                faceRt.offsetMax = Vector2.zero;
+                label.rectTransform.SetParent(faceRt, false);
+            }
+            return btn;
         }
 
         void AddPowerUp(RectTransform parent, string name, Kind kind, int slot)

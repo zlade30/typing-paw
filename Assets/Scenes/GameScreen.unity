@@ -2159,6 +2159,7 @@ MonoBehaviour:
   - zxcvbnm
   shiftGlyph: shift
   shiftArmedColor: {r: 0.98, g: 0.84, b: 0.45, a: 1}
+  shiftArmedLip: {r: 0.85, g: 0.62, b: 0.22, a: 1}
   backspaceGlyph: del
   spaceGlyph: space
   powerUpsLeft:
@@ -2179,11 +2180,21 @@ MonoBehaviour:
   rowGap: 24
   modifierWidthMul: 1.58
   keyFontSize: 38
-  panelColor: {r: 0.84, g: 0.82, b: 0.78, a: 1}
-  letterKeyColor: {r: 1, g: 1, b: 1, a: 1}
-  specialKeyColor: {r: 0.72, g: 0.7, b: 0.67, a: 1}
-  keyTextColor: {r: 0.27, g: 0.2, b: 0.16, a: 1}
+  panelColor: {r: 0.949, g: 0.867, b: 0.776, a: 1}
+  letterKeyColor: {r: 0.992, g: 0.922, b: 0.859, a: 1}
+  letterKeyLip: {r: 0.824, g: 0.671, b: 0.525, a: 1}
+  specialKeyColor: {r: 0.961, g: 0.769, b: 0.631, a: 1}
+  specialKeyLip: {r: 0.839, g: 0.596, b: 0.431, a: 1}
+  specialTextColor: {r: 0.557, g: 0.337, b: 0.22, a: 1}
+  spaceKeyTop: {r: 0.69, g: 0.839, b: 0.31, a: 1}
+  spaceKeyColor: {r: 0.533, g: 0.773, b: 0.184, a: 1}
+  spaceKeyLip: {r: 0.31, g: 0.576, b: 0.106, a: 1}
+  spaceTextColor: {r: 0.99, g: 1, b: 0.97, a: 1}
+  keyTextColor: {r: 0.294, g: 0.137, b: 0.016, a: 1}
   keySprite: {fileID: 0}
+  keyLip: 5.5
+  spaceLip: 7
+  keyCornerRadius: 14
 --- !u!1 &2000001090
 GameObject:
   m_ObjectHideFlags: 0

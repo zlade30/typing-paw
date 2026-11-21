@@ -86,9 +86,9 @@ namespace PawType
             return _target = Make(px, n, "PawType_Target");
         }
 
-        static float Cov(float d) { return Mathf.Clamp01(0.5f - d); }
+        internal static float Cov(float d) { return Mathf.Clamp01(0.5f - d); }
 
-        static Color Over(Color under, Color c, float a)
+        internal static Color Over(Color under, Color c, float a)
         {
             float outA = a + under.a * (1f - a);
             if (outA <= 1e-5f) return Color.clear;
@@ -113,7 +113,7 @@ namespace PawType
         }
 
         /// <summary>Signed distance to a simple polygon: negative inside.</summary>
-        static float Polygon(Vector2 p, Vector2[] v)
+        internal static float Polygon(Vector2 p, Vector2[] v)
         {
             float d = Vector2.SqrMagnitude(p - v[0]);
             float s = 1f;
