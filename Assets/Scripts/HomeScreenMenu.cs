@@ -16,6 +16,9 @@ namespace PawType
 
         [Header("Behaviour")]
         [SerializeField] string sceneToLoad = "GameScreen";
+        [Tooltip("Scenes the Animals and Shop buttons load. Must be in Build Settings.")]
+        [SerializeField] string animalsScene = "Animals";
+        [SerializeField] string shopScene = "Shop";
 
         [Header("Look")]
         [SerializeField] string label = "PLAY";
@@ -46,12 +49,12 @@ namespace PawType
             rt.anchoredPosition = Vector2.zero;
             btn.onClick.AddListener(Play);
 
-            // Animals and Shop under Play, the coin count, and their pages.
+            // Animals and Shop under Play, and the coin count.
             var canvas = playSlot.GetComponentInParent<Canvas>();
             if (canvas != null)
             {
                 _pages = new MenuPages((RectTransform)canvas.rootCanvas.transform);
-                _pages.Build(playSlot);
+                _pages.BuildHome(playSlot, animalsScene, shopScene);
             }
         }
 

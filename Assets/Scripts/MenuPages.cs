@@ -2,19 +2,23 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace PawType
 {
     /// <summary>
-    /// The home screen's other screens: choosing an animal, and the shop (animals,
-    /// keyboards, power-up packs). Each is a full-screen page over the home screen, built
-    /// at runtime like the rest of the UI, with a back button, a title and the coin count.
-    /// Lists are rebuilt whenever something is bought or chosen, so every button always
-    /// shows the current state.
+    /// The menu screens: choosing an animal, and the shop (animals, keyboards, power-up
+    /// packs), each in a scene of its own, plus the home screen's buttons that lead to
+    /// them. Built at runtime like the rest of the UI: a back button, a title and the coin
+    /// count across the top. Lists are rebuilt whenever something is bought or chosen,
+    /// so every button always shows the current state.
     /// </summary>
     public class MenuPages
     {
+        /// <summary>Which screen a menu scene shows.</summary>
+        public enum Screen { Animals, Shop }
+
         enum Tab { Animals, Keyboards, PowerUps }
 
         struct Style
@@ -40,7 +44,8 @@ namespace PawType
         const float ButtonLip = 6f;
 
         readonly RectTransform _canvas;
-        RectTransform _animalsPage, _shopPage, _animalsBody, _shopBody;
+        RectTransform _animalsBody, _shopBody;
+        string _homeScene = "HomeScreen";
         readonly List<TMP_Text> _coinLabels = new List<TMP_Text>();
         readonly List<RectTransform> _coinPills = new List<RectTransform>();
         Tab _tab = Tab.Animals;
@@ -54,10 +59,10 @@ namespace PawType
         // ------------------------------------------------------------------ building
 
         /// <summary>
-        /// The home screen's own additions: Animals and Shop buttons under Play, the coin
-        /// count in the top corner, and both pages, built hidden.
+        /// The home screen's own additions: Animals and Shop buttons under Play, which load
+        /// those screens' scenes, and the coin count in the top corner.
         /// </summary>
-        public void Build(RectTransform playSlot)
+        public void BuildHome(RectTransform playSlot, string animalsScene, string shopScene)
         {
             if (_canvas == null) return;
 
@@ -70,20 +75,47 @@ namespace PawType
                 row.sizeDelta = new Vector2(440f, 100f);
                 row.anchoredPosition = playSlot.anchoredPosition + new Vector2(0f, -165f);
                 CapButton(row, "Animals", "Animals", 36f, new Vector2(210f, 100f), new Vector2(-115f, 0f),
-                          Cream, OpenAnimals);
+                          Cream, delegate { Load(animalsScene); });
                 CapButton(row, "Shop", "Shop", 36f, new Vector2(210f, 100f), new Vector2(115f, 0f),
-                          Orange, delegate { OpenShop(Tab.Animals); });
+                          Orange, delegate { Load(shopScene); });
             }
 
             CoinPill(_canvas);
-
-            _animalsPage = Page("AnimalsPage", "Choose Your Animal", out _animalsBody);
-            _shopPage = Page("ShopPage", "Shop", out _shopBody);
-            _animalsPage.gameObject.SetActive(false);
-            _shopPage.gameObject.SetActive(false);
-
             Progress.Changed += RefreshCoins;
             RefreshCoins();
+        }
+
+        /// <summary>
+        /// A menu scene's whole content: the chosen screen, full-screen, with Back loading
+        /// <paramref name="homeScene"/>.
+        /// </summary>
+        public void BuildScreen(Screen screen, string homeScene)
+        {
+            if (_canvas == null) return;
+            _homeScene = homeScene;
+            if (screen == Screen.Animals)
+            {
+                Page("AnimalsPage", "Choose Your Animal", out _animalsBody);
+                FillAnimals();
+            }
+            else
+            {
+                Page("ShopPage", "Shop", out _shopBody);
+                FillShop();
+            }
+            Progress.Changed += RefreshCoins;
+            RefreshCoins();
+        }
+
+        /// <summary>Loads a scene by name, saying so if it is missing from Build Settings.</summary>
+        static void Load(string scene)
+        {
+            if (string.IsNullOrEmpty(scene) || !Application.CanStreamedLevelBeLoaded(scene))
+            {
+                Debug.LogError("[PawType] Scene \"" + scene + "\" is not in Build Settings, so it cannot be loaded.");
+                return;
+            }
+            SceneManager.LoadScene(scene);
         }
 
         public void Dispose()
@@ -108,7 +140,8 @@ namespace PawType
             header.sizeDelta = new Vector2(0f, 170f);
             header.anchoredPosition = Vector2.zero;
 
-            var back = CapButton(header, "Back", "Back", 32f, new Vector2(150f, 84f), Vector2.zero, Cream, CloseAll);
+            var back = CapButton(header, "Back", "Back", 32f, new Vector2(150f, 84f), Vector2.zero, Cream,
+                                 delegate { Load(_homeScene); });
             var brt = (RectTransform)back.transform;
             brt.anchorMin = brt.anchorMax = new Vector2(0f, 0.5f);
             brt.pivot = new Vector2(0f, 0.5f);
@@ -171,29 +204,6 @@ namespace PawType
             _coinLabels.Add(l);
             _coinPills.Add(rt);
             return rt;
-        }
-
-        // ------------------------------------------------------------------ navigation
-
-        public void OpenAnimals()
-        {
-            CloseAll();
-            FillAnimals();
-            _animalsPage.gameObject.SetActive(true);
-        }
-
-        void OpenShop(Tab tab)
-        {
-            CloseAll();
-            _tab = tab;
-            FillShop();
-            _shopPage.gameObject.SetActive(true);
-        }
-
-        void CloseAll()
-        {
-            if (_animalsPage != null) _animalsPage.gameObject.SetActive(false);
-            if (_shopPage != null) _shopPage.gameObject.SetActive(false);
         }
 
         // ------------------------------------------------------------------ the animals page

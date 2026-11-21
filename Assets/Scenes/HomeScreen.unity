@@ -866,6 +866,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.HomeScreenMenu
   playSlot: {fileID: 2100001021}
   sceneToLoad: GameScreen
+  animalsScene: Animals
+  shopScene: Shop
   label: PLAY
   fontSize: 52
   buttonSize: {x: 420, y: 140}
