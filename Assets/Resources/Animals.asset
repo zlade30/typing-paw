@@ -21,20 +21,6 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: edaf9351be6b74da8ba002c5115c6b6d, type: 3}
     price: 0
     cardColor: {r: 1, g: 0.85, b: 0.72, a: 1}
-  - id: RedPanda
-    displayName: Red Panda
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 1500
-    cardColor: {r: 1, g: 0.82, b: 0.8, a: 1}
-  - id: Bunny
-    displayName: Bunny
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 1500
-    cardColor: {r: 1, g: 0.84, b: 0.86, a: 1}
   - id: Capybara
     displayName: Capybara
     happy: {fileID: 21300000, guid: c29b5a83e1264f8da2b1124019459b97, type: 3}
@@ -42,115 +28,129 @@ MonoBehaviour:
     background: {fileID: 0}
     price: 1500
     cardColor: {r: 1, g: 0.86, b: 0.78, a: 1}
-  - id: Fox
-    displayName: Fox
-    happy: {fileID: 0}
-    sad: {fileID: 0}
+  - id: Bunny
+    displayName: Bunny
+    happy: {fileID: 21300000, guid: ba0ef2d7c7ff4003accf1a5b1480bcb2, type: 3}
+    sad: {fileID: 21300000, guid: acd314b5b6a94d388e40cd76d610bd19, type: 3}
     background: {fileID: 0}
-    price: 1800
-    cardColor: {r: 1, g: 0.87, b: 0.72, a: 1}
+    price: 1500
+    cardColor: {r: 1, g: 0.84, b: 0.86, a: 1}
   - id: Cat
     displayName: Cat
-    happy: {fileID: 0}
-    sad: {fileID: 0}
+    happy: {fileID: 21300000, guid: 610253cd11d2424882a36f2f61c32de2, type: 3}
+    sad: {fileID: 21300000, guid: faafbdc71306446dab8f08808b98ce6a, type: 3}
     background: {fileID: 0}
     price: 1800
-    cardColor: {r: 0.9, g: 0.84, b: 1, a: 1}
-  - id: Animal07
-    displayName: Animal 7
-    happy: {fileID: 0}
-    sad: {fileID: 0}
+    cardColor: {r: 1, g: 0.9, b: 0.76, a: 1}
+  - id: Fox
+    displayName: Fox
+    happy: {fileID: 21300000, guid: b66682a2f40c4ec88ebe05d4840c0078, type: 3}
+    sad: {fileID: 21300000, guid: 68904cd829df4baeb924a19e8ca709ad, type: 3}
     background: {fileID: 0}
-    price: 2000
-    cardColor: {r: 0.82, g: 0.95, b: 0.84, a: 1}
-  - id: Animal08
-    displayName: Animal 8
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 2000
-    cardColor: {r: 0.82, g: 0.9, b: 1, a: 1}
-  - id: Animal09
-    displayName: Animal 9
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 2000
-    cardColor: {r: 1, g: 0.94, b: 0.72, a: 1}
-  - id: Animal10
-    displayName: Animal 10
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 2000
-    cardColor: {r: 1, g: 0.85, b: 0.72, a: 1}
-  - id: Animal11
-    displayName: Animal 11
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 2500
-    cardColor: {r: 1, g: 0.82, b: 0.8, a: 1}
-  - id: Animal12
-    displayName: Animal 12
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 2500
-    cardColor: {r: 1, g: 0.84, b: 0.86, a: 1}
-  - id: Animal13
-    displayName: Animal 13
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 2500
-    cardColor: {r: 1, g: 0.86, b: 0.78, a: 1}
-  - id: Animal14
-    displayName: Animal 14
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 2500
+    price: 1800
     cardColor: {r: 1, g: 0.87, b: 0.72, a: 1}
-  - id: Animal15
-    displayName: Animal 15
-    happy: {fileID: 0}
-    sad: {fileID: 0}
+  - id: Dog
+    displayName: Dog
+    happy: {fileID: 21300000, guid: 92e12c22f28a4feeafd641001e6449db, type: 3}
+    sad: {fileID: 21300000, guid: 49210fa9f5e54692a02c8ad5ae67517f, type: 3}
     background: {fileID: 0}
-    price: 3000
-    cardColor: {r: 0.9, g: 0.84, b: 1, a: 1}
-  - id: Animal16
-    displayName: Animal 16
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 3000
-    cardColor: {r: 0.82, g: 0.95, b: 0.84, a: 1}
-  - id: Animal17
-    displayName: Animal 17
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 3000
+    price: 1800
     cardColor: {r: 0.82, g: 0.9, b: 1, a: 1}
-  - id: Animal18
-    displayName: Animal 18
-    happy: {fileID: 0}
-    sad: {fileID: 0}
+  - id: Hamster
+    displayName: Hamster
+    happy: {fileID: 21300000, guid: d7564e3aed4b4c8aa937bc0b867ade1a, type: 3}
+    sad: {fileID: 21300000, guid: 82cd05a7a3eb45bfa1e8c807e41f130a, type: 3}
+    background: {fileID: 0}
+    price: 2000
+    cardColor: {r: 1, g: 0.88, b: 0.74, a: 1}
+  - id: Pig
+    displayName: Pig
+    happy: {fileID: 21300000, guid: 3ed974a9468f498184865e9bc7c2cc3f, type: 3}
+    sad: {fileID: 21300000, guid: b05fcdea618f4d85860fedde282213ab, type: 3}
+    background: {fileID: 0}
+    price: 2000
+    cardColor: {r: 1, g: 0.84, b: 0.86, a: 1}
+  - id: Frog
+    displayName: Frog
+    happy: {fileID: 21300000, guid: 2b988f3dff294557a4b26217b1885718, type: 3}
+    sad: {fileID: 21300000, guid: 11fafbc46bfe47ec9e163ae6bfbcfe85, type: 3}
+    background: {fileID: 0}
+    price: 2000
+    cardColor: {r: 0.84, g: 0.95, b: 0.8, a: 1}
+  - id: Chicken
+    displayName: Chicken
+    happy: {fileID: 21300000, guid: ea8c06f292b8421eb638be5bf6a6ce56, type: 3}
+    sad: {fileID: 21300000, guid: 5a138c7c51df4cc38fefd4f570236488, type: 3}
+    background: {fileID: 0}
+    price: 2200
+    cardColor: {r: 1, g: 0.94, b: 0.72, a: 1}
+  - id: Sheep
+    displayName: Sheep
+    happy: {fileID: 21300000, guid: fbaa68bdd3d84ffaa6e2bb716bfe1dff, type: 3}
+    sad: {fileID: 21300000, guid: 2cf0471e063e4d4680346fae8f2b75c9, type: 3}
+    background: {fileID: 0}
+    price: 2200
+    cardColor: {r: 0.9, g: 0.86, b: 1, a: 1}
+  - id: Cow
+    displayName: Cow
+    happy: {fileID: 21300000, guid: 9b757f59e0b442dbbb57ee7dfc880eb8, type: 3}
+    sad: {fileID: 21300000, guid: 5ed694a8d76744debb4c356f5ea9a2f0, type: 3}
+    background: {fileID: 0}
+    price: 2200
+    cardColor: {r: 0.84, g: 0.95, b: 0.86, a: 1}
+  - id: Squirrel
+    displayName: Squirrel
+    happy: {fileID: 21300000, guid: 09e5922a4ca146838eef586434fc27a9, type: 3}
+    sad: {fileID: 21300000, guid: 81a6c8d1446e4a55b4f3e4ba5358bfc2, type: 3}
+    background: {fileID: 0}
+    price: 2500
+    cardColor: {r: 1, g: 0.86, b: 0.74, a: 1}
+  - id: Chipmunk
+    displayName: Chipmunk
+    happy: {fileID: 21300000, guid: 3ded398a16ef4fb3b73ebd41cde701f3, type: 3}
+    sad: {fileID: 21300000, guid: 42d28b9b421744c49e51239bc1a50748, type: 3}
+    background: {fileID: 0}
+    price: 2500
+    cardColor: {r: 0.82, g: 0.9, b: 1, a: 1}
+  - id: Raccoon
+    displayName: Raccoon
+    happy: {fileID: 21300000, guid: eb5f2d044bb54919babc9bb49a4dab3e, type: 3}
+    sad: {fileID: 21300000, guid: 1ec6fe628738476a86c184264ffe8def, type: 3}
+    background: {fileID: 0}
+    price: 2500
+    cardColor: {r: 0.84, g: 0.9, b: 1, a: 1}
+  - id: Owl
+    displayName: Owl
+    happy: {fileID: 21300000, guid: a693d9a255914d59888276816854e814, type: 3}
+    sad: {fileID: 21300000, guid: 3f18d67f5b7f4f279374249f54de035d, type: 3}
+    background: {fileID: 0}
+    price: 2800
+    cardColor: {r: 1, g: 0.86, b: 0.8, a: 1}
+  - id: Koala
+    displayName: Koala
+    happy: {fileID: 21300000, guid: e535204d5fc748c88a0001c25a42de41, type: 3}
+    sad: {fileID: 21300000, guid: b05c70a16730499b965a1d29f88210cc, type: 3}
+    background: {fileID: 0}
+    price: 2800
+    cardColor: {r: 0.86, g: 0.95, b: 0.84, a: 1}
+  - id: Turtle
+    displayName: Turtle
+    happy: {fileID: 21300000, guid: e2e27936c42a49108892d1973b22eb43, type: 3}
+    sad: {fileID: 21300000, guid: fb2435b49c6b4a95878986e596c4b287, type: 3}
+    background: {fileID: 0}
+    price: 2800
+    cardColor: {r: 0.9, g: 0.86, b: 1, a: 1}
+  - id: Pony
+    displayName: Pony
+    happy: {fileID: 21300000, guid: 9faa434ee53243e59ff23aa76907e1af, type: 3}
+    sad: {fileID: 21300000, guid: d1a8a0c8869840938bd82351567b48de, type: 3}
     background: {fileID: 0}
     price: 3000
-    cardColor: {r: 1, g: 0.94, b: 0.72, a: 1}
-  - id: Animal19
-    displayName: Animal 19
-    happy: {fileID: 0}
-    sad: {fileID: 0}
+    cardColor: {r: 0.86, g: 0.95, b: 0.84, a: 1}
+  - id: Lion
+    displayName: Lion
+    happy: {fileID: 21300000, guid: f0cddcff0c0948a8bd7d6f09638cc120, type: 3}
+    sad: {fileID: 21300000, guid: c405829417c148a7ae12692aea688a36, type: 3}
     background: {fileID: 0}
     price: 3500
-    cardColor: {r: 1, g: 0.85, b: 0.72, a: 1}
-  - id: Animal20
-    displayName: Animal 20
-    happy: {fileID: 0}
-    sad: {fileID: 0}
-    background: {fileID: 0}
-    price: 3500
-    cardColor: {r: 1, g: 0.82, b: 0.8, a: 1}
+    cardColor: {r: 1, g: 0.85, b: 0.84, a: 1}

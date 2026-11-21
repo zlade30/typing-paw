@@ -215,12 +215,12 @@ namespace PawType
             if (catalog == null || catalog.animals == null) return;
 
             var current = AnimalChoice.Current;
-            // Only animals with art: this page has no paging, and the catalog lists
-            // placeholders for animals still to be drawn.
+            // Only the animals already owned: this page chooses among them, buying is
+            // the shop's, and it has no paging for all twenty.
             int i = -1;
             foreach (var a in catalog.animals)
             {
-                if (a == null || a.Placeholder) continue;
+                if (a == null || a.Placeholder || !a.Owned) continue;
                 i++;
                 float x = (i % 2 == 0 ? -1f : 1f) * 196f;
                 float y = -300f - (i / 2) * 520f;
