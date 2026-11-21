@@ -2052,6 +2052,8 @@ MonoBehaviour:
   cardSize: {x: 320, y: 250}
   gap: 16
   minRows: 2
+  animalHeight: 175
+  animalY: -10
   cardTop: {r: 1, g: 0.98, b: 0.95, a: 1}
   cardFace: {r: 0.99, g: 0.93, b: 0.86, a: 1}
   cardLip: {r: 0.9, g: 0.79, b: 0.67, a: 1}

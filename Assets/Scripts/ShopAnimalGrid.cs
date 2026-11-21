@@ -34,6 +34,11 @@ namespace PawType
         [SerializeField] float gap = 16f;
         [Tooltip("Shrink the cards rather than show fewer rows than this.")]
         [SerializeField] int minRows = 2;
+        [Tooltip("The animal's height on its card (card units; the card is 250 tall). It may " +
+                 "overlap the name band and tuck behind the price.")]
+        [SerializeField] float animalHeight = 175f;
+        [Tooltip("The animal's centre, up from the card's middle.")]
+        [SerializeField] float animalY = -10f;
 
         [Header("Card look")]
         [SerializeField] Color cardTop = new Color(1f, 0.98f, 0.95f, 1f);
@@ -230,7 +235,7 @@ namespace PawType
             }
 
             if (!a.Placeholder)
-                Picture(rt, "Animal", a.happy, new Vector2(250f, 140f), new Vector2(0f, 4f), true);
+                Picture(rt, "Animal", a.happy, new Vector2(cardSize.x - 20f, animalHeight), new Vector2(0f, animalY), true);
             else
                 Picture(rt, "Animal", CardArt.Paw(), new Vector2(90f, 90f), new Vector2(0f, 4f), true).color = placeholderColor;
 
