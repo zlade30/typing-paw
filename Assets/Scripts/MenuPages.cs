@@ -215,10 +215,13 @@ namespace PawType
             if (catalog == null || catalog.animals == null) return;
 
             var current = AnimalChoice.Current;
-            for (int i = 0; i < catalog.animals.Length; i++)
+            // Only animals with art: this page has no paging, and the catalog lists
+            // placeholders for animals still to be drawn.
+            int i = -1;
+            foreach (var a in catalog.animals)
             {
-                var a = catalog.animals[i];
-                if (a == null) continue;
+                if (a == null || a.Placeholder) continue;
+                i++;
                 float x = (i % 2 == 0 ? -1f : 1f) * 196f;
                 float y = -300f - (i / 2) * 520f;
                 var card = CapPanel(_animalsBody, a.id, Card, new Vector2(370f, 480f), 34f, 10f);

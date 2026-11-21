@@ -24,6 +24,11 @@ namespace PawType
             public Sprite background;
             [Tooltip("Coins in the shop. 0 is free and always owned.")]
             public int price;
+            [Tooltip("The soft colour behind the animal on its shop card.")]
+            public Color cardColor = new Color(1f, 0.86f, 0.80f, 1f);
+
+            /// <summary>No art yet: shown as a placeholder, and not for sale.</summary>
+            public bool Placeholder { get { return happy == null; } }
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.AnimalKind, id); } }
         }

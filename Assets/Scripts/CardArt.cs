@@ -10,7 +10,82 @@ namespace PawType
     /// </summary>
     public static class CardArt
     {
-        static Sprite _triangle, _target, _coin;
+        static Sprite _triangle, _target, _coin, _disc, _paw, _check;
+
+        /// <summary>
+        /// A white disc that fades out towards its edge: tinted, the soft colour behind an
+        /// animal on its shop card. Stretch it to an ellipse with its rect.
+        /// </summary>
+        public static Sprite SoftDisc()
+        {
+            if (_disc != null) return _disc;
+            const int n = 128;
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float r = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(64f, 64f)) / 64f;
+                    float a = Mathf.Clamp01((1f - r) / 0.45f);
+                    a = a * a * (3f - 2f * a);
+                    px[y * n + x] = new Color(1f, 1f, 1f, a);
+                }
+            return _disc = Make(px, n, "PawType_SoftDisc");
+        }
+
+        /// <summary>A paw print, white: an animal's place on a card until its art exists.</summary>
+        public static Sprite Paw()
+        {
+            if (_paw != null) return _paw;
+            const int n = 128;
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    // The pad: an ellipse a little wider than tall, low in the middle.
+                    var q = new Vector2((p.x - 64f) / 1.2f, p.y - 42f);
+                    float pad = q.magnitude - 26f;
+                    float toes = Mathf.Min(
+                        Mathf.Min(Vector2.Distance(p, new Vector2(26f, 74f)), Vector2.Distance(p, new Vector2(50f, 96f))),
+                        Mathf.Min(Vector2.Distance(p, new Vector2(78f, 96f)), Vector2.Distance(p, new Vector2(102f, 74f)))) - 14f;
+                    px[y * n + x] = new Color(1f, 1f, 1f, Cov(Mathf.Min(pad, toes)));
+                }
+            return _paw = Make(px, n, "PawType_Paw");
+        }
+
+        /// <summary>A green disc in a white ring with a white tick: the chosen card's badge.</summary>
+        public static Sprite CheckBadge()
+        {
+            if (_check != null) return _check;
+            const int n = 96;
+            var ring = Color.white;
+            var green = new Color(0.40f, 0.72f, 0.20f, 1f);
+            var greenLow = new Color(0.30f, 0.60f, 0.13f, 1f);
+            var c0 = new Vector2(48f, 48f);
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    float r = Vector2.Distance(p, c0);
+                    var c = Color.clear;
+                    c = Over(c, ring, Cov(r - 45f));
+                    c = Over(c, Color.Lerp(greenLow, green, Mathf.Clamp01((p.y - 14f) / 68f)), Cov(r - 38f));
+                    // The tick, y up: down to its corner, then up to the right.
+                    float tick = Mathf.Min(Segment(p, new Vector2(29f, 50f), new Vector2(43f, 35f)),
+                                           Segment(p, new Vector2(43f, 35f), new Vector2(68f, 62f))) - 6f;
+                    c = Over(c, Color.white, Cov(tick));
+                    px[y * n + x] = c;
+                }
+            return _check = Make(px, n, "PawType_CheckBadge");
+        }
+
+        static float Segment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
+        }
 
         /// <summary>Deep amber, for a coin count beside the coin: readable on cream.</summary>
         public static readonly Color CoinTextColor = new Color(0.80f, 0.47f, 0.04f, 1f);

@@ -851,6 +851,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2300000021}
+  - component: {fileID: 2300002001}
   m_Layer: 5
   m_Name: Content
   m_TagString: Untagged
@@ -2027,6 +2028,43 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &2300002001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2300000020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99fd23b728014d11846539d3a8b88df2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PawType.ShopAnimalGrid
+  prevButton: {fileID: 2300000027}
+  nextButton: {fileID: 2300000032}
+  pageDots: {fileID: 2300000034}
+  dotActive: {fileID: 21300000, guid: 9732b295b75440bc8a69bf3d6f8caf93, type: 3}
+  dotInactive: {fileID: 21300000, guid: d2a1a89f03ca4b3c80231b5dd9e164c9, type: 3}
+  dotSpacing: 36
+  cardSize: {x: 320, y: 250}
+  gap: 16
+  minRows: 2
+  cardTop: {r: 1, g: 0.98, b: 0.95, a: 1}
+  cardFace: {r: 0.99, g: 0.93, b: 0.86, a: 1}
+  cardLip: {r: 0.9, g: 0.79, b: 0.67, a: 1}
+  chosenTop: {r: 0.95, g: 0.99, b: 0.88, a: 1}
+  chosenFace: {r: 0.89, g: 0.96, b: 0.78, a: 1}
+  chosenLip: {r: 0.6, g: 0.8, b: 0.36, a: 1}
+  chosenOutline: {r: 0.45, g: 0.74, b: 0.22, a: 1}
+  nameColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
+  pillTop: {r: 0.62, g: 0.85, b: 0.38, a: 1}
+  pillFace: {r: 0.45, g: 0.73, b: 0.25, a: 1}
+  pillLip: {r: 0.3, g: 0.55, b: 0.15, a: 1}
+  soonTop: {r: 0.9, g: 0.88, b: 0.85, a: 1}
+  soonFace: {r: 0.82, g: 0.8, b: 0.76, a: 1}
+  soonLip: {r: 0.64, g: 0.61, b: 0.56, a: 1}
+  placeholderColor: {r: 0.8, g: 0.66, b: 0.54, a: 1}
+  brokeColor: {r: 0.86, g: 0.27, b: 0.3, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
