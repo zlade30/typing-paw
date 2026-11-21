@@ -22,6 +22,9 @@ namespace PawType
             public Sprite sad;
             [Tooltip("The scenery behind the game. Left empty, the scene's own stays.")]
             public Sprite background;
+            [Tooltip("The animal's room, shown behind it on its shop card. Left empty, the card " +
+                     "shows a soft glow in the card colour instead.")]
+            public Sprite room;
             [Tooltip("0 makes this animal free and always owned. Any other value is a " +
                      "fallback: every animal for sale costs the catalog's one animal price.")]
             public int price;

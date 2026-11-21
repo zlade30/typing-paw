@@ -48,7 +48,11 @@ namespace PawType
         [SerializeField, Range(1f, 5f)] float borderRichness = 2.6f;
         [Tooltip("... and this much darker (brightness times this).")]
         [SerializeField, Range(0.3f, 1f)] float borderBrightness = 0.88f;
-        [Tooltip("The glow behind the animal: its colour made this much richer.")]
+        [Tooltip("Which part of an animal's room the card shows, top (0) to bottom (1).")]
+        [SerializeField, Range(0f, 1f)] float roomFocus = 0.55f;
+        [Tooltip("How much of the card, from the bottom, fades to cream behind the name and price.")]
+        [SerializeField, Range(0f, 1f)] float roomFadeHeight = 0.5f;
+        [Tooltip("For an animal without a room: the glow behind it, its colour made this much richer.")]
         [SerializeField, Range(1f, 5f)] float glowRichness = 2.0f;
         [SerializeField] Color nameColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [SerializeField] Color pillTop = new Color(0.62f, 0.85f, 0.38f, 1f);
@@ -202,6 +206,13 @@ namespace PawType
             bg.type = Image.Type.Sliced;
             bg.raycastTarget = true;
 
+            // The soft colour behind the animal, then the animal (or a paw for now).
+            if (a.room != null) Room(rt, a.room, chosen ? chosenFace : cardFace);
+            else
+            {
+                var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(290f, 186f), new Vector2(0f, 40f), false);
+                blob.color = Richer(a.cardColor, glowRichness, 1f);
+            }
             // A border on every card: green on the chosen one, else the animal's own colour.
             {
                 var edge = chosen ? chosenOutline : Richer(a.cardColor, borderRichness, borderBrightness);
@@ -216,9 +227,6 @@ namespace PawType
                 rrt.offsetMax = new Vector2(3f, 3f);
             }
 
-            // The soft colour behind the animal, then the animal (or a paw for now).
-            var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(290f, 186f), new Vector2(0f, 40f), false);
-            blob.color = Richer(a.cardColor, glowRichness, 1f);
             if (!a.Placeholder)
                 Picture(rt, "Animal", a.happy, new Vector2(250f, 150f), new Vector2(0f, 42f), true);
             else
@@ -311,6 +319,42 @@ namespace PawType
                                new Vector2(-total * 0.5f + coin * 0.5f, 0f), false);
             icon.raycastTarget = false;
             return pill;
+        }
+
+        /// <summary>
+        /// The animal's room behind it: cropped to fill the card inside its border, with a
+        /// fade to the card's cream along the bottom so the name and price stay readable.
+        /// </summary>
+        void Room(RectTransform card, Sprite room, Color fadeTo)
+        {
+            // A rounded window inside the card's edge, above its lip, that clips the room.
+            var window = UiFactory.Panel(card, "Room", Color.white, UiFactory.RoundedRect());
+            window.type = Image.Type.Sliced;
+            window.pixelsPerUnitMultiplier = 20f / 22f;
+            window.raycastTarget = false;
+            var wrt = window.rectTransform;
+            wrt.anchorMin = Vector2.zero;
+            wrt.anchorMax = Vector2.one;
+            wrt.offsetMin = new Vector2(5f, 5f + KeyArt.FaceInset(6f));
+            wrt.offsetMax = new Vector2(-5f, -5f);
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+
+            // Cover the window, keeping the room's shape, showing the chosen band of it.
+            Vector2 size = cardSize - new Vector2(10f, 10f + KeyArt.FaceInset(6f));
+            float aspect = room.rect.width / Mathf.Max(1f, room.rect.height);
+            Vector2 fill = size.x / size.y > aspect ? new Vector2(size.x, size.x / aspect)
+                                                   : new Vector2(size.y * aspect, size.y);
+            var img = Picture(wrt, "Picture", room, fill, Vector2.zero, false);
+            img.rectTransform.anchoredPosition = new Vector2(0f, (roomFocus - 0.5f) * (fill.y - size.y));
+
+            var fade = UiFactory.Panel(wrt, "Fade", new Color(fadeTo.r, fadeTo.g, fadeTo.b, 0.96f), CardArt.VerticalFade());
+            fade.type = Image.Type.Simple;
+            fade.raycastTarget = false;
+            var frt = fade.rectTransform;
+            frt.anchorMin = Vector2.zero;
+            frt.anchorMax = new Vector2(1f, roomFadeHeight);
+            frt.offsetMin = Vector2.zero;
+            frt.offsetMax = Vector2.zero;
         }
 
         /// <summary>A colour with its saturation and brightness scaled, opaque.</summary>

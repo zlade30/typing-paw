@@ -20,6 +20,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 268913fde90a46e0b13d6b4e886ae01e, type: 3}
     sad: {fileID: 21300000, guid: 7e79cb9068814baab827669e1d0433fd, type: 3}
     background: {fileID: 21300000, guid: edaf9351be6b74da8ba002c5115c6b6d, type: 3}
+    room: {fileID: 21300000, guid: c0fa74dc72174641a3310f25c6f630f3, type: 3}
     price: 0
     cardColor: {r: 1, g: 0.85, b: 0.72, a: 1}
   - id: Capybara
@@ -27,6 +28,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: c29b5a83e1264f8da2b1124019459b97, type: 3}
     sad: {fileID: 21300000, guid: 682194f37426481fa0e2f66203b6a900, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: e528c1de90bd49b7af6da4c694bcf0c4, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.86, b: 0.78, a: 1}
   - id: Bunny
@@ -34,6 +36,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: ba0ef2d7c7ff4003accf1a5b1480bcb2, type: 3}
     sad: {fileID: 21300000, guid: acd314b5b6a94d388e40cd76d610bd19, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 0f97ea58741343eebf48ce0f6238b78c, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.84, b: 0.86, a: 1}
   - id: Cat
@@ -41,6 +44,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 610253cd11d2424882a36f2f61c32de2, type: 3}
     sad: {fileID: 21300000, guid: faafbdc71306446dab8f08808b98ce6a, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: f501de6c65594a208f1c56674fda103c, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.9, b: 0.76, a: 1}
   - id: Fox
@@ -48,6 +52,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: b66682a2f40c4ec88ebe05d4840c0078, type: 3}
     sad: {fileID: 21300000, guid: 68904cd829df4baeb924a19e8ca709ad, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: a12ee0ffa8354f21ad8ae9ed6fbe70ba, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.87, b: 0.72, a: 1}
   - id: Dog
@@ -55,6 +60,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 92e12c22f28a4feeafd641001e6449db, type: 3}
     sad: {fileID: 21300000, guid: 49210fa9f5e54692a02c8ad5ae67517f, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: b23c76d9013c492db4b52464b2ccddda, type: 3}
     price: 1000
     cardColor: {r: 0.82, g: 0.9, b: 1, a: 1}
   - id: Hamster
@@ -62,6 +68,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: d7564e3aed4b4c8aa937bc0b867ade1a, type: 3}
     sad: {fileID: 21300000, guid: 82cd05a7a3eb45bfa1e8c807e41f130a, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: deea6c4bca994b2da9fa73b8bb9956f2, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.88, b: 0.74, a: 1}
   - id: Pig
@@ -69,6 +76,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 3ed974a9468f498184865e9bc7c2cc3f, type: 3}
     sad: {fileID: 21300000, guid: b05fcdea618f4d85860fedde282213ab, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 69c9ef0057724a618c9c8c2391b8f5ce, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.84, b: 0.86, a: 1}
   - id: Frog
@@ -76,6 +84,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 2b988f3dff294557a4b26217b1885718, type: 3}
     sad: {fileID: 21300000, guid: 11fafbc46bfe47ec9e163ae6bfbcfe85, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 1b40d0ad991a4e85ba8e6da32c2c1330, type: 3}
     price: 1000
     cardColor: {r: 0.84, g: 0.95, b: 0.8, a: 1}
   - id: Chicken
@@ -83,6 +92,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: ea8c06f292b8421eb638be5bf6a6ce56, type: 3}
     sad: {fileID: 21300000, guid: 5a138c7c51df4cc38fefd4f570236488, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 502d542658704f598635a8921bb398eb, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.94, b: 0.72, a: 1}
   - id: Sheep
@@ -90,6 +100,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: fbaa68bdd3d84ffaa6e2bb716bfe1dff, type: 3}
     sad: {fileID: 21300000, guid: 2cf0471e063e4d4680346fae8f2b75c9, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 55e62d1657234ea39381f81fa37c8035, type: 3}
     price: 1000
     cardColor: {r: 0.9, g: 0.86, b: 1, a: 1}
   - id: Cow
@@ -97,6 +108,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 9b757f59e0b442dbbb57ee7dfc880eb8, type: 3}
     sad: {fileID: 21300000, guid: 5ed694a8d76744debb4c356f5ea9a2f0, type: 3}
     background: {fileID: 0}
+    room: {fileID: 0}
     price: 1000
     cardColor: {r: 0.84, g: 0.95, b: 0.86, a: 1}
   - id: Squirrel
@@ -104,6 +116,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 09e5922a4ca146838eef586434fc27a9, type: 3}
     sad: {fileID: 21300000, guid: 81a6c8d1446e4a55b4f3e4ba5358bfc2, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 5c656ac999a740b7805466b323b1ccde, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.86, b: 0.74, a: 1}
   - id: Chipmunk
@@ -111,6 +124,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 3ded398a16ef4fb3b73ebd41cde701f3, type: 3}
     sad: {fileID: 21300000, guid: 42d28b9b421744c49e51239bc1a50748, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 82d22a00165249fda46368495a5cd2c1, type: 3}
     price: 1000
     cardColor: {r: 0.82, g: 0.9, b: 1, a: 1}
   - id: Raccoon
@@ -118,6 +132,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: eb5f2d044bb54919babc9bb49a4dab3e, type: 3}
     sad: {fileID: 21300000, guid: 1ec6fe628738476a86c184264ffe8def, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 1c4b006367834513b4eb48e1a20b07d6, type: 3}
     price: 1000
     cardColor: {r: 0.84, g: 0.9, b: 1, a: 1}
   - id: Owl
@@ -125,6 +140,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: a693d9a255914d59888276816854e814, type: 3}
     sad: {fileID: 21300000, guid: 3f18d67f5b7f4f279374249f54de035d, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 449c5aebfbac4e3e995665a6e3835fce, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.86, b: 0.8, a: 1}
   - id: Koala
@@ -132,6 +148,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: e535204d5fc748c88a0001c25a42de41, type: 3}
     sad: {fileID: 21300000, guid: b05c70a16730499b965a1d29f88210cc, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: a243dfa13842457d9f4fbd4160d2ee23, type: 3}
     price: 1000
     cardColor: {r: 0.86, g: 0.95, b: 0.84, a: 1}
   - id: Turtle
@@ -139,6 +156,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: e2e27936c42a49108892d1973b22eb43, type: 3}
     sad: {fileID: 21300000, guid: fb2435b49c6b4a95878986e596c4b287, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 382a674c25a5400989e738437d946e01, type: 3}
     price: 1000
     cardColor: {r: 0.9, g: 0.86, b: 1, a: 1}
   - id: Pony
@@ -146,6 +164,7 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: 9faa434ee53243e59ff23aa76907e1af, type: 3}
     sad: {fileID: 21300000, guid: d1a8a0c8869840938bd82351567b48de, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: 065b0d1710d647f1b5d8b766c82df2d5, type: 3}
     price: 1000
     cardColor: {r: 0.86, g: 0.95, b: 0.84, a: 1}
   - id: Lion
@@ -153,5 +172,6 @@ MonoBehaviour:
     happy: {fileID: 21300000, guid: f0cddcff0c0948a8bd7d6f09638cc120, type: 3}
     sad: {fileID: 21300000, guid: c405829417c148a7ae12692aea688a36, type: 3}
     background: {fileID: 0}
+    room: {fileID: 21300000, guid: e6be9afac86340e5be8ff643f71e3a4e, type: 3}
     price: 1000
     cardColor: {r: 1, g: 0.85, b: 0.84, a: 1}
