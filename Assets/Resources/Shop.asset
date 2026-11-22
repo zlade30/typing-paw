@@ -230,7 +230,7 @@ MonoBehaviour:
     displayName: Fire
     amount: 5
     price: 100
-    blurb: Burns the pile away and refills your lives.
+    blurb: Burns away the pile and resets the limit.
     cardColor: {r: 0.965, g: 0.668, b: 0.566, a: 1}
     iconInCard: 0
     nameFromTop: 0
