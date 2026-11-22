@@ -496,7 +496,11 @@ namespace PawType
                 label.fontStyle = FontStyles.Bold;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
             }
-            if (onClick != null) btn.onClick.AddListener(delegate { onClick(); });
+            if (onClick != null)
+            {
+                btn.onClick.AddListener(delegate { onClick(); });
+                GameAudio.TapOn(btn);
+            }
             else btn.interactable = false;
             // A disabled button keeps its own grey rather than Unity's faded tint.
             var colors = btn.colors;

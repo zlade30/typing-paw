@@ -172,11 +172,17 @@ namespace PawType
 
         void Start()
         {
+            if (prevButton != null) GameAudio.TapOn(prevButton);
             if (prevButton != null) prevButton.onClick.AddListener(delegate { Turn(-1); });
+            if (nextButton != null) GameAudio.TapOn(nextButton);
             if (nextButton != null) nextButton.onClick.AddListener(delegate { Turn(1); });
+            if (animalsTab.button != null) GameAudio.TapOn(animalsTab.button);
             if (animalsTab.button != null) animalsTab.button.onClick.AddListener(delegate { Show(Shelf.Animals); });
+            if (keyboardsTab.button != null) GameAudio.TapOn(keyboardsTab.button);
             if (keyboardsTab.button != null) keyboardsTab.button.onClick.AddListener(delegate { Show(Shelf.Keyboards); });
+            if (powerUpsTab.button != null) GameAudio.TapOn(powerUpsTab.button);
             if (powerUpsTab.button != null) powerUpsTab.button.onClick.AddListener(delegate { Show(Shelf.PowerUps); });
+            if (dealsTab.button != null) GameAudio.TapOn(dealsTab.button);
             if (dealsTab.button != null) dealsTab.button.onClick.AddListener(delegate { Show(Shelf.Deals); });
             Progress.Changed += Refresh;
             PaintTabs();
@@ -421,7 +427,8 @@ namespace PawType
             if (a.Placeholder) return;
             if (!a.Owned)
             {
-                if (!Progress.Spend(a.Price)) { Broke(pill, label); return; }
+                if (!Progress.Spend(a.Price)) { Broke(pill, label); GameAudio.Play(Sfx.Denied); return; }
+                GameAudio.Play(Sfx.Coin);
                 Progress.Grant(Progress.AnimalKind, a.id);   // raises Changed, which refreshes
             }
             AnimalChoice.Set(a.id);
@@ -489,7 +496,8 @@ namespace PawType
         {
             if (!t.Owned)
             {
-                if (!Progress.Spend(t.Price)) { Broke(pill, label); return; }
+                if (!Progress.Spend(t.Price)) { Broke(pill, label); GameAudio.Play(Sfx.Denied); return; }
+                GameAudio.Play(Sfx.Coin);
                 Progress.Grant(Progress.KeyboardKind, t.id);   // raises Changed, which refreshes
             }
             KeyboardChoice.Set(t.id);
@@ -556,7 +564,8 @@ namespace PawType
 
         void Tapped(ShopCatalog.PowerUpPack p, RectTransform pill, TMP_Text label)
         {
-            if (!Progress.Spend(Mathf.Max(0, p.price))) { Broke(pill, label); return; }
+            if (!Progress.Spend(Mathf.Max(0, p.price))) { Broke(pill, label); GameAudio.Play(Sfx.Denied); return; }
+            GameAudio.Play(Sfx.Coin);
             Progress.SetBanked(p.powerUp, Progress.Banked(p.powerUp) + Mathf.Max(1, p.amount));
         }
 
@@ -786,7 +795,7 @@ namespace PawType
                 _shaking = pill; _shakingLabel = null; _shakeAge = 0f;
                 return;
             }
-            if (!Progress.Spend(Mathf.Max(0, d.price))) { Broke(pill, label); return; }
+            if (!Progress.Spend(Mathf.Max(0, d.price))) { Broke(pill, label); GameAudio.Play(Sfx.Denied); return; }
             GiveDeal(d);
         }
 
@@ -797,6 +806,7 @@ namespace PawType
         /// </summary>
         void GiveDeal(ShopCatalog.Deal d)
         {
+            GameAudio.Play(Sfx.SavePoint);
             if (d.animals != null)
                 foreach (var id in d.animals) if (!Progress.Owns(Progress.AnimalKind, id)) Progress.Grant(Progress.AnimalKind, id);
             if (d.keyboards != null)
@@ -1158,6 +1168,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.onClick.AddListener(onClick);
+            GameAudio.TapOn(btn);
         }
 
         /// <summary>Not enough coins: the price shakes and the coin counter jolts.</summary>

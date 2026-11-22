@@ -435,13 +435,14 @@ namespace PawType
 
             if (string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal))
             {
-                if (_fireCharges <= 0) return;
+                if (_fireCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
 
                 // Fire is the mistake pile's power-up and nothing else. It no longer
                 // touches the falling parchments — Slash cuts those — so an empty pile
                 // means there is genuinely nothing to do and the charge is kept. The
                 // player can see the pile, so this gives nothing away.
-                if (meter == null || !meter.BurnAway()) return;
+                if (meter == null || !meter.BurnAway()) { GameAudio.Play(Sfx.Denied); return; }
+                GameAudio.Play(Sfx.Fire);
 
                 // Burning the pile away resets it to the limit's full room. The count
                 // moves now; the display catches up when the burn finishes, since
@@ -453,16 +454,18 @@ namespace PawType
 
             if (string.Equals(powerUp, icePowerUpName, StringComparison.Ordinal))
             {
-                if (_iceCharges <= 0) return;
+                if (_iceCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
                 // Also free, for the same reason as Slash: freezing stops the danger
                 // line advancing without adding to the pile or costing the combo.
-                if (!spawner.FreezeAll()) return;   // already frozen; keep the charge
+                if (!spawner.FreezeAll()) { GameAudio.Play(Sfx.Denied); return; }   // already frozen; keep the charge
+                GameAudio.Play(Sfx.Ice);
                 SetIceCharges(_iceCharges - 1);
                 return;
             }
             if (string.Equals(powerUp, slashPowerUpName, StringComparison.Ordinal))
             {
-                if (_slashCharges <= 0) return;
+                if (_slashCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
+                GameAudio.Play(Sfx.Slash);
 
                 // The blades swing whether or not anything was in the way. A slash that
                 // visibly does nothing still reads as the power-up firing, where silence
@@ -497,8 +500,9 @@ namespace PawType
             }
             if (string.Equals(powerUp, turtlePowerUpName, StringComparison.Ordinal))
             {
-                if (_turtleCharges <= 0) return;
-                if (!spawner.SlowAll()) return;      // already slowed; keep the charge
+                if (_turtleCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
+                if (!spawner.SlowAll()) { GameAudio.Play(Sfx.Denied); return; }      // already slowed; keep the charge
+                GameAudio.Play(Sfx.Turtle);
                 SetTurtleCharges(_turtleCharges - 1);
                 return;
             }
@@ -522,6 +526,7 @@ namespace PawType
 
             if (animal != null) animal.Flip();
             if (keyboard != null) keyboard.PlayPress(c);
+            GameAudio.Play(Sfx.Key, 1f, UnityEngine.Random.Range(0.94f, 1.06f));
             _keystrokes++;
             _runKeystrokes++;
             buffer.Append(c);
@@ -542,6 +547,7 @@ namespace PawType
                 {
                     _wrongKeys++;
                     _runWrongKeys++;
+                    GameAudio.Play(Sfx.Wrong);
                     BreakCombo();       // the spec breaks the combo on incorrect input
                     if (wrongKey == WrongKeyBehaviour.ResetWord || autoClearOnDeadBuffer)
                         buffer.Reject();    // flashes, shakes and drops the letters
@@ -560,6 +566,7 @@ namespace PawType
             if (_state != State.Playing || buffer == null) return;
             if (animal != null) animal.Flip();
             if (keyboard != null) keyboard.PlayBackspacePress();
+            GameAudio.Play(Sfx.Backspace, 1f, UnityEngine.Random.Range(0.95f, 1.05f));
             buffer.Backspace();
             if (spawner != null) spawner.SetTypedPrefix(buffer.Value);
         }
@@ -583,6 +590,9 @@ namespace PawType
             _combo++;
             _comboTimer = comboWindow;
             float multiplier = ComboMultiplier();
+            // The word's chime climbs a little with the streak; a bigger multiplier adds a run.
+            GameAudio.Play(Sfx.Word, 1f, 1f + Mathf.Min(_combo - 1, 10) * 0.025f);
+            if (multiplier > before) GameAudio.Play(Sfx.ComboUp, 0.8f);
             // Every 15th in a row takes a sheet off the pile, if there is one.
             bool bonus = pileBonusEvery > 0 && _combo % pileBonusEvery == 0 && TakeFromPile();
 
@@ -645,6 +655,7 @@ namespace PawType
             int have = Progress.Banked(savePointName);
             if (have <= 0) { DeclineSavePoint(); return; }
             Progress.SetBanked(savePointName, have - 1);
+            GameAudio.Play(Sfx.SavePoint);
 
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             if (slash != null) slash.StopAll();
@@ -693,6 +704,7 @@ namespace PawType
         void BreakCombo()
         {
             if (_combo > 0 && comboFx != null) comboFx.Broke();
+            if (_combo >= 5) GameAudio.Play(Sfx.ComboBreak);
             _combo = 0;
         }
 
@@ -740,6 +752,7 @@ namespace PawType
             int earned = _score / perCoin;
             if (earned <= _coinsPaid) return;
             Progress.AddCoins(earned - _coinsPaid);
+            GameAudio.Play(Sfx.Coin, 0.8f);
             _coinsPaid = earned;
             UpdateCoins();
             _coinPop = 0f;
@@ -763,6 +776,7 @@ namespace PawType
 
         void OnOrbArrived(WordVariant variant)
         {
+            GameAudio.Play(Sfx.Orb);
             if (variant == WordVariant.Blue) SetIceCharges(_iceCharges + 1);
             else if (variant == WordVariant.Red) SetFireCharges(_fireCharges + 1);
         }
@@ -822,6 +836,7 @@ namespace PawType
         {
             if (_state != State.Playing || meter == null) return;
             _dropped++;
+            GameAudio.Play(Sfx.Drop);
             BreakCombo();        // the whole point of a combo is that a drop costs it
             AddToPile();
         }
@@ -829,6 +844,7 @@ namespace PawType
         void GameOver()
         {
             _state = State.GameOver;
+            GameAudio.Play(Sfx.GameOver);
             if (spawner != null) spawner.Running = false;
             SaveBestLevel(_level);
 
@@ -966,6 +982,7 @@ namespace PawType
         void FinishLevel()
         {
             _state = State.LevelUp;
+            GameAudio.Play(Sfx.LevelClear);
             if (spawner != null) spawner.Running = false;
             if (buffer != null) buffer.Clear();
             if (spawner != null) spawner.SetTypedPrefix("");
@@ -1261,6 +1278,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.onClick.AddListener(NextLevel);
+            GameAudio.TapOn(btn);
 
             var label = UiFactory.Label(_cardButton, "Label", "CONTINUE", 44f, Color.white);
             UiFactory.ShrinkToFit(label, 22f, 24f);
@@ -1614,6 +1632,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.onClick.AddListener(onClick);
+            GameAudio.TapOn(btn);
         }
 
         /// <summary>The Save Point card pops in and its icon bobs gently while it waits.</summary>
@@ -1661,6 +1680,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.onClick.AddListener(onClick);
+            GameAudio.TapOn(btn);
         }
 
         /// <summary>

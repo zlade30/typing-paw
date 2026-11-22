@@ -235,6 +235,7 @@ namespace PawType
             rt.sizeDelta = new Vector2(settingsSize, settingsSize);
             rt.anchoredPosition = new Vector2(-settingsFromCorner.x, -settingsFromCorner.y);
             b.onClick.AddListener(OpenSettings);
+            GameAudio.TapOn(b);
 
             // Its name under it, so it reads as Settings and not just a gear.
             var caption = UiFactory.Label(rt, "Caption", "Settings", settingsCaptionSize, Color.white);
@@ -358,6 +359,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             btn.onClick.AddListener(CloseSettings);
+            GameAudio.TapOn(btn);
             var label = UiFactory.Label(face.rectTransform, "Label", "CLOSE", 42f, Color.white);
             UiFactory.ShrinkToFit(label, 22f, 24f);
             label.fontStyle = FontStyles.Bold;
@@ -428,6 +430,7 @@ namespace PawType
             {
                 sw.Value = !sw.Value;
                 if (set != null) set(sw.Value);
+                GameAudio.Play(Sfx.Tap);
             });
             _switches.Add(sw);
             _knobShadows.Add(shadowRt);
@@ -522,6 +525,7 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             if (onClick != null) btn.onClick.AddListener(delegate { onClick(); });
+            GameAudio.TapOn(btn);
 
             _pressables.Add(new Pressable { Rt = rt, Hold = img.gameObject.AddComponent<PressHold>() });
             Dress(rt, at, face);
@@ -722,12 +726,14 @@ namespace PawType
                     Progress.SetAdsTowardSavePoint(0);
                     Progress.SetBanked(savePointName, Progress.Banked(savePointName) + 1);
                     Toast("+1 Save Point!");
+                    GameAudio.Play(Sfx.SavePoint);
                 }
                 else
                 {
                     Progress.SetAdsTowardSavePoint(ads);
                     int left = adsPerSavePoint - ads;
                     Toast(left + (left == 1 ? " more ad" : " more ads") + " for a Save Point");
+                    GameAudio.Play(Sfx.Orb);
                 }
             });
         }
