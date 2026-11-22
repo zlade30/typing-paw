@@ -72,7 +72,7 @@ namespace PawType
             public int price = 100;
             [Tooltip("What it does, in a few words, for its shop card.")]
             public string blurb;
-            [Tooltip("Its card's border. Left clear, a plain border.")]
+            [Tooltip("Its theme colour: the words on its shop card are a dark shade of it.")]
             public Color cardColor = Color.clear;
         }
 

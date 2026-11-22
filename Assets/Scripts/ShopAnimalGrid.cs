@@ -219,6 +219,8 @@ namespace PawType
             _cell = new Vector2((size.x - gap * (_cols - 1)) / _cols, (size.y - gap * (_rows - 1)) / _rows);
             float h = Mathf.Clamp(cardWidth * _cell.y / Mathf.Max(1f, _cell.x), minCardHeight, maxCardHeight);
             _card = new Vector2(cardWidth, h);
+            // Power-up cards are drawn art, so they keep its shape rather than the space's.
+            if (_shelf == Shelf.PowerUps) _card = new Vector2(cardWidth, cardWidth * PowerUpCardAspect);
             _scale = Mathf.Max(0.1f, Mathf.Min(_cell.x / _card.x, _cell.y / _card.y));
             Refresh();
         }
@@ -523,12 +525,16 @@ namespace PawType
         // ------------------------------------------------------------------ a power-up card
 
         /// <summary>
-        /// A pack of charges: its name, its key's art with the pack size on it, what it
-        /// does, how many are banked, and its price. Tapping buys it if there are coins
-        /// enough; the charges go to the bank the game draws on.
+        /// A pack of charges, drawn from its own card art: the themed card, its name on the
+        /// ribbon, its icon with the pack size tagged beside it, what it does, and the price
+        /// on the green button. Each pack's pieces are Resources/PowerUps/Cards/<name>Card,
+        /// <name>Ribbon and <name>Icon (the key's icon when there is no card icon); the tag,
+        /// button and coin are shared. Tapping buys it if there are coins enough; the
+        /// charges go to the bank the game draws on.
         /// </summary>
         void PowerUpCard(ShopCatalog.PowerUpPack p, Vector2 at)
         {
+            float w = _card.x, h = _card.y;
             var rt = UiFactory.Rect(_grid, p.powerUp);
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = _card;
@@ -536,88 +542,85 @@ namespace PawType
             rt.localScale = new Vector3(_scale, _scale, 1f);
 
             var bg = rt.gameObject.AddComponent<Image>();
-            bg.sprite = KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
-            bg.type = Image.Type.Sliced;
+            bg.sprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Card");
+            if (bg.sprite == null) bg.sprite = KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
+            bg.type = bg.sprite.border.sqrMagnitude > 0f ? Image.Type.Sliced : Image.Type.Simple;
             bg.raycastTarget = true;
 
-            bool coloured = p.cardColor.a > 0f;
-            var edge = coloured ? Richer(p.cardColor, borderRichness, borderBrightness) : keyboardOutline;
-            var ring = UiFactory.Panel(rt, "Outline", edge, UiFactory.RoundedRectOutline());
-            ring.type = Image.Type.Sliced;
-            ring.pixelsPerUnitMultiplier = 20f / 26f;
-            ring.raycastTarget = false;
-            var rrt = ring.rectTransform;
-            rrt.anchorMin = Vector2.zero;
-            rrt.anchorMax = Vector2.one;
-            rrt.offsetMin = new Vector2(-3f, -3f);
-            rrt.offsetMax = new Vector2(3f, 3f);
+            // Measured off the design, as shares of the card down from its top.
+            float Y(float fromTop) { return h * 0.5f - fromTop * h; }
 
-            // The middle, between the name and the price: the key's art, then what it
-            // does, then how many are banked just above the price.
-            float top = _card.y * 0.5f - nameBandHeight;
-            float bottom = OpenBottom();
-            const float haveH = 26f, blurbH = 50f;
-            float haveY = bottom + 6f + haveH * 0.5f;
-            float blurbY = haveY + haveH * 0.5f + 2f + blurbH * 0.5f;
-            float artTop = top - 4f, artBottom = blurbY + blurbH * 0.5f + 6f;
-            float art = Mathf.Clamp(artTop - artBottom, 60f, 150f);
-            var artAt = new Vector2(0f, (artTop + artBottom) * 0.5f);
-
-            var tile = Resources.Load<Sprite>(PowerUpArt + p.powerUp + "Tile");
-            var icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
-            if (tile != null)
-            {
-                Picture(rt, "Tile", tile, new Vector2(art, art), artAt, true);
-                float inner = art * (1f - 2f * PowerUpIconInset);
-                if (icon != null) Picture(rt, "Icon", icon, new Vector2(inner, inner), artAt, true);
-            }
-            else if (icon != null) Picture(rt, "Icon", icon, new Vector2(art, art), artAt, true);
-
-            // The pack size, as a little tag on the art's corner.
-            if (p.amount > 1)
-            {
-                var tagAt = artAt + new Vector2(art * 0.42f, art * 0.40f);
-                var tag = UiFactory.Panel(rt, "Amount", Color.white, KeyArt.KeyCap(soonTop, Color.white, cardLip, 3f, 18f));
-                tag.type = Image.Type.Sliced;
-                tag.raycastTarget = false;
-                Place(tag.rectTransform, new Vector2(64f, 40f), tagAt);
-                var tl = UiFactory.Label(tag.rectTransform, "Label", "\u00d7" + p.amount, 26f, nameColor);
-                tl.fontStyle = FontStyles.Bold;
-                tl.textWrappingMode = TextWrappingModes.NoWrap;
-                tl.rectTransform.offsetMin = new Vector2(0f, KeyArt.FaceInset(3f));
-            }
-
+            var ribbonSprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Ribbon");
+            var ribbonAt = new Vector2(0f, Y(0.088f));
+            if (ribbonSprite != null) Picture(rt, "Ribbon", ribbonSprite, new Vector2(w * 0.82f, h * 0.2f), ribbonAt, true);
             var nameRt = UiFactory.Rect(rt, "Name");
-            Place(nameRt, new Vector2(_card.x - 40f, 44f), new Vector2(0f, _card.y * 0.5f - NameFromTop));
-            var name = UiFactory.Label(nameRt, "Label", string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName, 32f, nameColor);
+            Place(nameRt, new Vector2(w * 0.52f, 46f), ribbonAt + new Vector2(0f, 3f));
+            var name = UiFactory.Label(nameRt, "Label", string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName, 36f, nameColor);
             name.fontStyle = FontStyles.Bold;
             name.textWrappingMode = TextWrappingModes.NoWrap;
             name.enableAutoSizing = true;
-            name.fontSizeMax = 32f;
-            name.fontSizeMin = 20f;
+            name.fontSizeMax = 36f;
+            name.fontSizeMin = 18f;
 
+            var icon = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Icon");
+            if (icon == null) icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
+            if (icon != null) Picture(rt, "Icon", icon, new Vector2(w * 0.5f, h * 0.38f), new Vector2(0f, Y(0.41f)), true);
+
+            // The pack size, on a tag pointing at the icon.
+            if (p.amount > 1)
+            {
+                var tagAt = new Vector2(w * 0.28f, Y(0.255f));
+                var tagSprite = Resources.Load<Sprite>(PowerUpCards + "Tag");
+                if (tagSprite != null) Picture(rt, "Tag", tagSprite, new Vector2(w * 0.27f, h * 0.15f), tagAt, true);
+                var tagRt = UiFactory.Rect(rt, "Amount");
+                Place(tagRt, new Vector2(w * 0.22f, h * 0.11f), tagAt + new Vector2(w * 0.014f, 1f));
+                var tl = UiFactory.Label(tagRt, "Label", "\u00d7" + p.amount, 30f, nameColor);
+                tl.fontStyle = FontStyles.Bold;
+                tl.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+
+            // What it does, in a darker shade of the card's own colour.
             if (!string.IsNullOrEmpty(p.blurb))
             {
                 var bRt = UiFactory.Rect(rt, "Blurb");
-                Place(bRt, new Vector2(_card.x - 36f, blurbH), new Vector2(0f, blurbY));
-                var b = UiFactory.Label(bRt, "Label", p.blurb, 21f, nameColor);
+                Place(bRt, new Vector2(w * 0.86f, h * 0.16f), new Vector2(0f, Y(0.68f)));
+                var ink = p.cardColor.a > 0f ? Richer(p.cardColor, 1.6f, 0.32f) : nameColor;
+                var b = UiFactory.Label(bRt, "Label", p.blurb, 23f, ink);
+                b.fontStyle = FontStyles.Bold;
                 b.textWrappingMode = TextWrappingModes.Normal;
                 b.enableAutoSizing = true;
-                b.fontSizeMax = 21f;
+                b.fontSizeMax = 23f;
                 b.fontSizeMin = 15f;
-                b.lineSpacing = -8f;
+                b.lineSpacing = -10f;
             }
 
-            var hRt = UiFactory.Rect(rt, "Have");
-            Place(hRt, new Vector2(_card.x - 40f, haveH), new Vector2(0f, haveY));
-            var have = UiFactory.Label(hRt, "Label", "You have " + Progress.Banked(p.powerUp).ToString("N0"), 20f,
-                                       new Color(nameColor.r, nameColor.g, nameColor.b, 0.7f));
-            have.fontStyle = FontStyles.Bold;
-            have.textWrappingMode = TextWrappingModes.NoWrap;
-
-            TMP_Text pillLabel;
-            var pill = PricePill(rt, Mathf.Max(0, p.price), new Vector2(220f, PillHeight),
-                                 new Vector2(0f, -_card.y * 0.5f + PillFromBottom), out pillLabel);
+            // The price on the green button, the coin beside it.
+            var pillSprite = Resources.Load<Sprite>(PowerUpCards + "Pill");
+            var pillAt = new Vector2(0f, Y(0.86f));
+            var pillSize = new Vector2(w * 0.66f, w * 0.66f * 120f / 428f);
+            RectTransform pill;
+            if (pillSprite != null)
+            {
+                var pi = Picture(rt, "Pill", pillSprite, pillSize, pillAt, true);
+                pill = pi.rectTransform;
+            }
+            else pill = UiFactory.Rect(rt, "Pill");
+            Place(pill, pillSize, pillAt);
+            var price = UiFactory.Label(pill, "Label", Mathf.Max(0, p.price).ToString("N0"), 34f, Color.white);
+            price.fontStyle = FontStyles.Bold;
+            price.textWrappingMode = TextWrappingModes.NoWrap;
+            price.outlineWidth = 0.16f;
+            price.outlineColor = new Color(0.20f, 0.45f, 0.08f, 1f);
+            float coin = pillSize.y * 0.78f, space = 8f;
+            float textW = price.GetPreferredValues(price.text).x;
+            float total = coin + space + textW;
+            var prt = price.rectTransform;
+            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
+            prt.sizeDelta = new Vector2(textW + 6f, pillSize.y);
+            prt.anchoredPosition = new Vector2(-total * 0.5f + coin + space + textW * 0.5f, 2f);
+            var coinSprite = Resources.Load<Sprite>(PowerUpCards + "Coin");
+            Picture(pill, "Coin", coinSprite != null ? coinSprite : CardArt.Coin(), new Vector2(coin, coin),
+                    new Vector2(-total * 0.5f + coin * 0.5f, 1f), true);
 
             var btn = rt.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
@@ -626,12 +629,14 @@ namespace PawType
             btn.colors = colors;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
             var pack = p;
-            btn.onClick.AddListener(delegate { Tapped(pack, pill, pillLabel); });
+            var shakeLabel = price;
+            btn.onClick.AddListener(delegate { Tapped(pack, pill, shakeLabel); });
         }
 
         const string PowerUpArt = "PowerUps/";
-        // Where the power-up keys' icons sit in their tiles, as in the game.
-        const float PowerUpIconInset = 0.105f;
+        const string PowerUpCards = "PowerUps/Cards/";
+        // The card art's height over its width.
+        const float PowerUpCardAspect = 435f / 370f;
 
         void Tapped(ShopCatalog.PowerUpPack p, RectTransform pill, TMP_Text label)
         {
