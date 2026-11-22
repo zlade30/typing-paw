@@ -55,7 +55,7 @@ namespace PawType
         [Tooltip("The keyboard's size in the game, in canvas units. Each card builds the real " +
                  "keyboard at this size and shrinks it to fit, so it looks just as it will.")]
         [SerializeField] Vector2 keyboardSize = new Vector2(852f, 500f);
-        [Tooltip("Border of a keyboard card that is not the one in use.")]
+        [Tooltip("Border of a keyboard card not in use whose theme has no card colour (the original keyboard).")]
         [SerializeField] Color keyboardOutline = new Color(0.80f, 0.62f, 0.45f, 1f);
 
         [Header("Layout")]
@@ -114,7 +114,8 @@ namespace PawType
         Vector2 _card = new Vector2(320f, 250f);     // the card as built, before scaling
         Vector2 _cell;                               // each card's share of the page
 
-        const float NameFromTop = 29f, PillFromBottom = 28f, PillHeight = 58f;
+        // The pill sits clear of the card's bottom edge and its lip.
+        const float NameFromTop = 29f, PillFromBottom = 44f, PillHeight = 58f;
         const float PreviewInset = 12f, PreviewGap = 8f;
 
         enum Shelf { Animals, Keyboards }
@@ -427,7 +428,10 @@ namespace PawType
             var centre = new Vector2(0f, _card.y * 0.5f - nameBandHeight - PreviewGap - size.y * 0.5f);
             GameKeyboard(rt, t, size, centre);
 
-            var ring = UiFactory.Panel(rt, "Outline", chosen ? chosenOutline : keyboardOutline, UiFactory.RoundedRectOutline());
+            // Green on the one in use, as with the animals; else the theme's own colour.
+            var edge = chosen ? chosenOutline
+                     : t.cardColor.a > 0f ? Richer(t.cardColor, 1f, borderBrightness) : keyboardOutline;
+            var ring = UiFactory.Panel(rt, "Outline", edge, UiFactory.RoundedRectOutline());
             ring.type = Image.Type.Sliced;
             ring.pixelsPerUnitMultiplier = 20f / 26f;
             ring.raycastTarget = false;

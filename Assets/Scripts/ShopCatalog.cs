@@ -42,6 +42,9 @@ namespace PawType
                      "height down from the frame's top. The animal stands there, not on the " +
                      "see-through strip above it that only holds the corner decorations.")]
             [Range(0f, 0.5f)] public float seat;
+            [Tooltip("The theme's colour, taken from its frame: its shop card's border. Left " +
+                     "clear, the card keeps the shop's plain border.")]
+            public Color cardColor = Color.clear;
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
 
