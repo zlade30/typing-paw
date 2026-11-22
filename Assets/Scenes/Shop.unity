@@ -2067,17 +2067,20 @@ MonoBehaviour:
   rows: 2
   cardWidth: 320
   gap: 16
+  animalTop: 0.15
+  animalBottom: 0.86
   animalFill: 0.95
   animalY: -6
   keyboardSize: {x: 852, y: 500}
   cardBody: {fileID: 21300000, guid: 8adee93b0b6549e49a84a3fb1d9a2d58, type: 3}
-  cardGlow: {fileID: 21300000, guid: 3afeb22059be4310941b22ac6b2246dc, type: 3}
-  cardGlowPlain: {fileID: 21300000, guid: b2a62dd0733540e58ff90b418d769ff1, type: 3}
+  cardLight: {fileID: 21300000, guid: b2a62dd0733540e58ff90b418d769ff1, type: 3}
   animalRibbon: {fileID: 21300000, guid: d98c16d8efe8408c95d950993c42a61e, type: 3}
   keyboardRibbon: {fileID: 21300000, guid: 61b6dc716e4a4628ad54c7b2cf8c263d, type: 3}
   cardColourRichness: 2.6
   plainKeyboardColour: {r: 0.86, g: 0.64, b: 0.42, a: 1}
   chosenOutline: {r: 0.45, g: 0.74, b: 0.22, a: 1}
+  faceInset: {x: 8, y: 12, z: 8, w: 8}
+  faceRadius: 28
   roomFocus: 0.55
   roomShade: {r: 0.86, g: 0.86, b: 0.86, a: 1}
   nameColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}

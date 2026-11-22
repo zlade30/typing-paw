@@ -9,9 +9,10 @@ namespace PawType
     /// animals, the keyboard themes and the power-up packs, one tab each.
     ///
     /// Every card is built the same way, as the power-up cards were designed: a coloured
-    /// card with soft clouds, the name on a ribbon across the top (paws at its ends for animals, keyboards for keyboards), the item in the middle
-    /// and the price (or Select / Selected) on a green button. An animal's card is its own
-    /// colour with its room in a window; a keyboard's is its theme's colour with the real
+    /// card, the name on a ribbon across the top (paws at its ends for animals, keyboards
+    /// for keyboards), the item in the middle
+    /// and the price (or Select / Selected) on a green button. An animal's card is its room,
+    /// framed in its own colour; a keyboard's is its theme's colour with the real
     /// keyboard on it; a power-up's is its own art. The page dots are rebuilt to the page
     /// count and the arrows step through the pages.
     ///
@@ -56,7 +57,11 @@ namespace PawType
                  "whole card is scaled to fit its share of the page.")]
         [SerializeField] float cardWidth = 320f;
         [SerializeField] float gap = 16f;
-        [Tooltip("How much of its window an animal fills.")]
+        [Tooltip("The space an animal stands in, as shares of the card down from its top: from " +
+                 "under the ribbon to the middle of the button, which its desk tucks behind.")]
+        [SerializeField, Range(0f, 1f)] float animalTop = 0.15f;
+        [SerializeField, Range(0f, 1f)] float animalBottom = 0.86f;
+        [Tooltip("How much of that space the animal fills.")]
         [SerializeField, Range(0.5f, 1.6f)] float animalFill = 0.95f;
         [Tooltip("Nudges the animal up (positive) or down, in card units.")]
         [SerializeField] float animalY = -6f;
@@ -67,10 +72,8 @@ namespace PawType
         [Header("Card look")]
         [Tooltip("The card, grey: it takes each card's colour.")]
         [SerializeField] Sprite cardBody;
-        [Tooltip("The white light over it: the shine inside the rim, the clouds and sparkles.")]
-        [SerializeField] Sprite cardGlow;
-        [Tooltip("The same light without the clouds, for the animal cards.")]
-        [SerializeField] Sprite cardGlowPlain;
+        [Tooltip("The white light over a keyboard's card: the shine inside the rim and the sparkles.")]
+        [SerializeField] Sprite cardLight;
         [Tooltip("The ribbon an animal's name sits on, a paw at each end.")]
         [SerializeField] Sprite animalRibbon;
         [Tooltip("The ribbon a keyboard's name sits on, a keyboard at each end.")]
@@ -81,7 +84,11 @@ namespace PawType
         [SerializeField] Color plainKeyboardColour = new Color(0.86f, 0.64f, 0.42f, 1f);
         [Tooltip("The border round the card in use, beside its check mark.")]
         [SerializeField] Color chosenOutline = new Color(0.45f, 0.74f, 0.22f, 1f);
-        [Tooltip("Which part of an animal's room its window shows, top (0) to bottom (1).")]
+        [Tooltip("Where the card's face starts inside its rim, in card units: left, bottom, right, top.")]
+        [SerializeField] Vector4 faceInset = new Vector4(8f, 12f, 8f, 8f);
+        [Tooltip("The face's corner radius, in card units.")]
+        [SerializeField] float faceRadius = 28f;
+        [Tooltip("Which part of an animal's room the card shows, top (0) to bottom (1).")]
         [SerializeField, Range(0f, 1f)] float roomFocus = 0.55f;
         [Tooltip("Multiplied over the room: below white darkens it so the animal stands out.")]
         [SerializeField] Color roomShade = new Color(0.86f, 0.86f, 0.86f, 1f);
@@ -270,18 +277,18 @@ namespace PawType
         void AnimalCard(AnimalCatalog.Animal a, bool chosen, Vector2 at)
         {
             var rt = NewCard(a.id, at);
-            var bg = ColouredCard(rt, Richer(a.cardColor, cardColourRichness, 1f), cardGlowPlain);
+            // The animal's colour is the card's rim; its room fills the card inside it.
+            var bg = ColouredCard(rt, Richer(a.cardColor, cardColourRichness, 1f), null);
+            var face = RoomFill(rt, a.room);
 
-            // The room in a window between the ribbon and the button, the animal in it.
-            float top = Y(0.175f), bottom = Y(0.715f);
-            float width = _card.x * 0.78f;
-            var mid = new Vector2(0f, (top + bottom) * 0.5f);
-            var window = Window(rt, new Vector2(width, top - bottom), mid, a.room);
-            float tall = Mathf.Min(width, (top - bottom) * animalFill);
+            // The animal between the ribbon and the button, its desk tucked behind the button.
+            float top = Y(animalTop), bottom = Y(animalBottom);
+            float tall = (top - bottom) * animalFill;
+            var mid = new Vector2(0f, (top + bottom) * 0.5f + animalY);
             if (!a.Placeholder)
-                Picture(window, "Animal", a.happy, new Vector2(width, tall), new Vector2(0f, animalY), true);
+                Picture(face, "Animal", a.happy, new Vector2(_card.x * 0.92f, tall), mid, true);
             else
-                Picture(window, "Animal", CardArt.Paw(), new Vector2(90f, 90f), Vector2.zero, true).color = placeholderColor;
+                Picture(face, "Animal", CardArt.Paw(), new Vector2(90f, 90f), mid, true).color = placeholderColor;
 
             NameRibbon(rt, animalRibbon, a.displayName, 0.088f, 0f);
 
@@ -310,37 +317,32 @@ namespace PawType
         }
 
         /// <summary>
-        /// A rounded window on the card, clipping what is put in it: the room, filling it
-        /// and darkened a little, and a white rim round it. Returns the window, to put the
-        /// animal in.
+        /// The card's face, inside its rim, filled with the animal's room: cropped to cover
+        /// it, darkened a little so the animal stands out. Returns the face, clipped to its
+        /// rounded shape, to put the animal in.
         /// </summary>
-        RectTransform Window(RectTransform card, Vector2 size, Vector2 at, Sprite room)
+        RectTransform RoomFill(RectTransform card, Sprite room)
         {
-            var window = UiFactory.Panel(card, "Window", Color.white, UiFactory.RoundedRect());
-            window.type = Image.Type.Sliced;
-            window.pixelsPerUnitMultiplier = 1f;
-            window.raycastTarget = false;
-            Place(window.rectTransform, size, at);
-            window.gameObject.AddComponent<Mask>().showMaskGraphic = room == null;
-            if (room == null) window.color = new Color(1f, 1f, 1f, 0.35f);
-            var wrt = window.rectTransform;
+            var face = UiFactory.Panel(card, "Face", Color.white, UiFactory.RoundedRect());
+            face.type = Image.Type.Sliced;
+            face.pixelsPerUnitMultiplier = 20f / faceRadius;
+            face.raycastTarget = false;
+            var frt = face.rectTransform;
+            frt.anchorMin = Vector2.zero;
+            frt.anchorMax = Vector2.one;
+            frt.offsetMin = new Vector2(faceInset.x, faceInset.y);
+            frt.offsetMax = new Vector2(-faceInset.z, -faceInset.w);
+            face.gameObject.AddComponent<Mask>().showMaskGraphic = room == null;
+            if (room == null) { face.color = new Color(1f, 1f, 1f, 0.35f); return frt; }
 
-            if (room != null)
-            {
-                float aspect = room.rect.width / Mathf.Max(1f, room.rect.height);
-                Vector2 fill = size.x / size.y > aspect ? new Vector2(size.x, size.x / aspect)
-                                                       : new Vector2(size.y * aspect, size.y);
-                var img = Picture(wrt, "Room", room, fill, Vector2.zero, false);
-                img.rectTransform.anchoredPosition = new Vector2(0f, (roomFocus - 0.5f) * (fill.y - size.y));
-                img.color = roomShade;
-            }
-
-            var rim = UiFactory.Panel(card, "WindowRim", new Color(1f, 1f, 1f, 0.95f), UiFactory.RoundedRectOutline());
-            rim.type = Image.Type.Sliced;
-            rim.pixelsPerUnitMultiplier = 1f;
-            rim.raycastTarget = false;
-            Place(rim.rectTransform, size + new Vector2(4f, 4f), at);
-            return wrt;
+            var size = _card - new Vector2(faceInset.x + faceInset.z, faceInset.y + faceInset.w);
+            float aspect = room.rect.width / Mathf.Max(1f, room.rect.height);
+            Vector2 fill = size.x / size.y > aspect ? new Vector2(size.x, size.x / aspect)
+                                                   : new Vector2(size.y * aspect, size.y);
+            var img = Picture(frt, "Room", room, fill, Vector2.zero, false);
+            img.rectTransform.anchoredPosition = new Vector2(0f, (roomFocus - 0.5f) * (fill.y - size.y));
+            img.color = roomShade;
+            return frt;
         }
 
         // ------------------------------------------------------------------ a keyboard card
@@ -349,7 +351,7 @@ namespace PawType
         {
             var rt = NewCard(t.id, at);
             var colour = t.cardColor.a > 0f ? Richer(t.cardColor, 1f, 0.95f) : plainKeyboardColour;
-            var bg = ColouredCard(rt, colour, cardGlow);
+            var bg = ColouredCard(rt, colour, cardLight);
 
             // The keyboard as it looks in the game, between the ribbon and the button.
             float width = _card.x * 0.88f;
@@ -415,7 +417,7 @@ namespace PawType
             var rt = NewCard(p.powerUp, at);
             var bg = rt.gameObject.AddComponent<Image>();
             bg.sprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Card");
-            if (bg.sprite == null) bg = ColouredCard(rt, p.cardColor.a > 0f ? p.cardColor : plainKeyboardColour, cardGlow);
+            if (bg.sprite == null) bg = ColouredCard(rt, p.cardColor.a > 0f ? p.cardColor : plainKeyboardColour, cardLight);
             bg.raycastTarget = true;
 
             NameRibbon(rt, Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Ribbon"),
@@ -482,8 +484,7 @@ namespace PawType
 
         /// <summary>
         /// The coloured card: the body in this colour, its rim a soft shade of it, and over
-        /// it the light — the shine inside the rim and the sparkles, with or without the
-        /// clouds along the bottom.
+        /// it the light, when given: the shine inside the rim and the sparkles.
         /// </summary>
         Image ColouredCard(RectTransform card, Color colour, Sprite light)
         {
