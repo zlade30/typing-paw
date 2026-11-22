@@ -125,6 +125,9 @@ namespace PawType
         [SerializeField, Range(0f, 0.8f)] float dealFrontOverlap = 0.36f;
         [Tooltip("... and how far they tilt, in degrees.")]
         [SerializeField] float dealTilt = 8f;
+        [Tooltip("The Save Point's icon in a deal, drawn this much bigger than the rest: its " +
+                 "crystal is small inside its leaves and stone.")]
+        [SerializeField, Range(1f, 2f)] float dealSavePointGrow = 1.3f;
         [Tooltip("The green button, greyed this much for an animal still to come.")]
         [SerializeField] Color soonTint = new Color(0.78f, 0.78f, 0.78f, 1f);
         [SerializeField] Color placeholderColor = new Color(0.80f, 0.66f, 0.54f, 1f);
@@ -133,6 +136,7 @@ namespace PawType
         const string PowerUpArt = "PowerUps/";
         const string PowerUpCards = "PowerUps/Cards/";
         const string DealArt = "Deals/";
+        const string SavePointName = "SavePoint";
         // The card art's height over its width.
         const float CardAspect = 435f / 370f;
 
@@ -593,7 +597,13 @@ namespace PawType
                     // A gentle arc, the middle ones a touch higher, alternately tilted.
                     float t = front.Count > 1 ? (float)i / (front.Count - 1) * 2f - 1f : 0f;
                     var at = new Vector2(x + wi * 0.5f, frontY + (1f - t * t) * frontH * 0.08f);
-                    var img = Picture(card, "DealFront", front[i], new Vector2(wi, frontH * scale), at, true);
+                    // The Save Point's picture is mostly leaves and stone around a small
+                    // crystal, so it is drawn bigger to read as clearly as the rest; its
+                    // foot stays on the row.
+                    float grow = front[i].name.StartsWith(SavePointName) ? dealSavePointGrow : 1f;
+                    var size = new Vector2(wi, frontH * scale) * grow;
+                    at.y += (grow - 1f) * frontH * scale * 0.5f;
+                    var img = Picture(card, "DealFront", front[i], size, at, true);
                     Tilt(img.rectTransform, (i % 2 == 0 ? -1f : 1f) * dealTilt * 0.8f + t * dealTilt * 0.6f);
                     x += wi * (1f - dealFrontOverlap);
                 }
