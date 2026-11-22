@@ -35,12 +35,15 @@ namespace PawType
                 if (flipper != null) flipper.SetFaces(animal.happy, animal.sad);
             }
 
-            if (animal.background != null && background != null)
+            // Its own scenery, or else its room (the scene on its shop card), so the game
+            // always plays in the chosen animal's place.
+            var scenery = animal.background != null ? animal.background : animal.room;
+            if (scenery != null && background != null)
             {
-                background.sprite = animal.background;
+                background.sprite = scenery;
                 if (backgroundFitter != null)
                 {
-                    var r = animal.background.rect;
+                    var r = scenery.rect;
                     backgroundFitter.aspectRatio = r.width / Mathf.Max(1f, r.height);
                 }
             }

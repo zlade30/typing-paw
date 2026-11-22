@@ -20,9 +20,10 @@ namespace PawType
             public Sprite happy;
             [Tooltip("Shown while the pile is near the limit. Left empty, the face never changes.")]
             public Sprite sad;
-            [Tooltip("The scenery behind the game. Left empty, the scene's own stays.")]
+            [Tooltip("The scenery behind the game. Left empty, its room is used instead.")]
             public Sprite background;
-            [Tooltip("The animal's room, shown behind it on its shop card. Left empty, the card " +
+            [Tooltip("The animal's room, shown behind it on its shop card (and behind the game " +
+                     "when it has no scenery of its own). Left empty, the card " +
                      "shows a soft glow in the card colour instead.")]
             public Sprite room;
             [Tooltip("0 makes this animal free and always owned. Any other value is a " +
