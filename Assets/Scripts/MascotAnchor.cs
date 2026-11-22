@@ -22,16 +22,21 @@ namespace PawType
         [SerializeField] float gap = 0f;
 
         SpriteRenderer _sr;
+        OnScreenKeyboard _keyboard;
 
         void Awake()
         {
             _sr = GetComponent<SpriteRenderer>();
+            if (keyboardPanel != null) _keyboard = keyboardPanel.GetComponent<OnScreenKeyboard>();
         }
 
         void LateUpdate()
         {
             if (keyboardPanel == null || _sr == null || _sr.sprite == null) return;
-            float top = keyboardPanel.TransformPoint(new Vector3(0f, keyboardPanel.rect.yMax, 0f)).y;
+            // A themed keyboard's frame has a see-through strip along its top for its
+            // decorations; stand on the solid part below it, not on thin air.
+            float drop = _keyboard != null ? _keyboard.SurfaceDrop : 0f;
+            float top = keyboardPanel.TransformPoint(new Vector3(0f, keyboardPanel.rect.yMax - drop, 0f)).y;
             // How far the sprite's bottom sits below the object's position, at its scale.
             float below = transform.position.y - _sr.bounds.min.y;
             var p = transform.position;

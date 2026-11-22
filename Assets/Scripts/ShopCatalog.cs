@@ -40,6 +40,10 @@ namespace PawType
             [Tooltip("Where the keys sit inside the frame, as shares of it: left, top, right, " +
                      "bottom (top and bottom measured down from the frame's top).")]
             public Vector4 keysArea = new Vector4(0.05f, 0.25f, 0.95f, 0.905f);
+            [Tooltip("Where the frame's solid top starts under the animal, as a share of its " +
+                     "height down from the frame's top. The animal stands there, not on the " +
+                     "see-through strip above it that only holds the corner decorations.")]
+            [Range(0f, 0.5f)] public float seat;
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
 

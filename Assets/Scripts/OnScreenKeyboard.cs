@@ -117,6 +117,18 @@ namespace PawType
         Sprite _specialCap, _shiftArmedCap;
         Sprite _frame;                 // the chosen theme's frame, drawn behind the keys
         Vector4 _keysArea;             // where the keys sit in it: left, top, right, bottom
+        float _seat;                   // where its solid top starts, as a share down from its top
+
+        /// <summary>
+        /// How far below the panel's top edge the keyboard's visible surface starts, in the
+        /// panel's units. Zero for the plain panel; with a theme's frame, the strip above
+        /// its solid top only holds decorations, so things standing on the keyboard stand
+        /// lower.
+        /// </summary>
+        public float SurfaceDrop
+        {
+            get { return _frame != null ? _seat * ((RectTransform)transform).rect.height : 0f; }
+        }
 
         /// <summary>Where a power-up key sits, so collected orbs know what to fly to.</summary>
         /// <summary>
@@ -313,6 +325,7 @@ namespace PawType
             if (t == null || t.keepSceneColours) return;
             _frame = t.frame;
             _keysArea = t.keysArea;
+            _seat = t.seat;
             panelColor = t.panel;
             letterKeyColor = t.letterFace;
             letterKeyLip = t.letterLip;

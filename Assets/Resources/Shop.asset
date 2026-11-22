@@ -34,6 +34,7 @@ MonoBehaviour:
     preview: {fileID: 0}
     frame: {fileID: 0}
     keysArea: {x: 0, y: 0, z: 1, w: 1}
+    seat: 0
   - id: FireIce
     displayName: Fire & Ice
     price: 1000
@@ -52,6 +53,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 416d9c560e034f1e855499f54ca68156, type: 3}
     frame: {fileID: 21300000, guid: 4a69e6e589df41e0b8983e1ad6386665, type: 3}
     keysArea: {x: 0.05, y: 0.195, z: 0.948, w: 0.915}
+    seat: 0.143
   - id: Forest
     displayName: Forest
     price: 1000
@@ -70,6 +72,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: a24b20428eaf41dc9ed15ed0be08f1af, type: 3}
     frame: {fileID: 21300000, guid: 0868577423bc4f5fb36d23447fdd9702, type: 3}
     keysArea: {x: 0.055, y: 0.252, z: 0.943, w: 0.908}
+    seat: 0.179
   - id: Ocean
     displayName: Ocean
     price: 1000
@@ -88,6 +91,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 5918c9d7499742d19180c3c74ffbb38f, type: 3}
     frame: {fileID: 21300000, guid: c5fc092774a34847af8d4e8dc9ead0cf, type: 3}
     keysArea: {x: 0.055, y: 0.266, z: 0.945, w: 0.905}
+    seat: 0.225
   - id: Night
     displayName: Starry Night
     price: 1000
@@ -106,6 +110,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 0f9ecb7bd2884eb3a12e4f544d751819, type: 3}
     frame: {fileID: 21300000, guid: 840c357eb297466c8e2ef303be6a58f5, type: 3}
     keysArea: {x: 0.055, y: 0.27, z: 0.945, w: 0.905}
+    seat: 0.141
   - id: Sakura
     displayName: Sakura
     price: 1000
@@ -124,6 +129,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: f4714a1677284a15bace7ac5d6d81051, type: 3}
     frame: {fileID: 21300000, guid: 0906700923ad4df8903e759fd7425835, type: 3}
     keysArea: {x: 0.05, y: 0.285, z: 0.95, w: 0.914}
+    seat: 0.152
   - id: Autumn
     displayName: Autumn
     price: 1000
@@ -142,6 +148,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 9e7beeba43644f989ecea9cb04854293, type: 3}
     frame: {fileID: 21300000, guid: a6a0d491f5534763b7a8ae988d78efc9, type: 3}
     keysArea: {x: 0.066, y: 0.284, z: 0.924, w: 0.909}
+    seat: 0.187
   - id: Winter
     displayName: Winter
     price: 1000
@@ -160,6 +167,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 8f3c972687fe4f8a9b15dcaaf85ada7e, type: 3}
     frame: {fileID: 21300000, guid: 016ef166d7744977a2016fe9497b3f04, type: 3}
     keysArea: {x: 0.055, y: 0.287, z: 0.945, w: 0.905}
+    seat: 0.187
   - id: Space
     displayName: Space
     price: 1000
@@ -178,6 +186,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 9b8262b6f511439db2788a7e657546c0, type: 3}
     frame: {fileID: 21300000, guid: d2c98d205c7f473eae14ff617925facd, type: 3}
     keysArea: {x: 0.056, y: 0.27, z: 0.948, w: 0.902}
+    seat: 0.151
   - id: Beach
     displayName: Beach
     price: 1000
@@ -196,6 +205,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 9a6c391828264e6085d885a635b18fb4, type: 3}
     frame: {fileID: 21300000, guid: f7a141100311461f95cc8e0008d75a51, type: 3}
     keysArea: {x: 0.058, y: 0.269, z: 0.95, w: 0.902}
+    seat: 0.191
   - id: Candy
     displayName: Candy
     price: 1000
@@ -214,6 +224,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: b3788dddaf774e1ea088d50af15d0c7a, type: 3}
     frame: {fileID: 21300000, guid: 37bf616430c64f3485103b84ef04c6b0, type: 3}
     keysArea: {x: 0.051, y: 0.269, z: 0.951, w: 0.899}
+    seat: 0.159
   powerUps:
   - powerUp: Fire
     displayName: Fire
