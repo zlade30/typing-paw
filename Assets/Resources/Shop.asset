@@ -35,6 +35,8 @@ MonoBehaviour:
     keysArea: {x: 0, y: 0, z: 1, w: 1}
     seat: 0
     cardColor: {r: 0, g: 0, b: 0, a: 0}
+    pressStyle: 1
+    pressColors: []
   - id: FireIce
     displayName: Fire & Ice
     price: 1000
@@ -58,6 +60,8 @@ MonoBehaviour:
     typedFace: {r: 0.3, g: 0.76, b: 1, a: 1}
     typedLip: {r: 1, g: 0.42, b: 0.1, a: 1}
     typedText: {r: 1, g: 1, b: 1, a: 1}
+    pressStyle: 2
+    pressColors: []
   - id: Forest
     displayName: Forest
     price: 1000
@@ -81,6 +85,8 @@ MonoBehaviour:
     typedFace: {r: 0.22, g: 0.58, b: 0.14, a: 1}
     typedLip: {r: 0.45, g: 0.28, b: 0.12, a: 1}
     typedText: {r: 1, g: 1, b: 1, a: 1}
+    pressStyle: 3
+    pressColors: []
   - id: Ocean
     displayName: Ocean
     price: 1000
@@ -104,6 +110,8 @@ MonoBehaviour:
     typedFace: {r: 0.05, g: 0.58, b: 0.78, a: 1}
     typedLip: {r: 0.02, g: 0.3, b: 0.52, a: 1}
     typedText: {r: 1, g: 1, b: 1, a: 1}
+    pressStyle: 5
+    pressColors: []
   - id: Night
     displayName: Starry Night
     price: 1000
@@ -127,6 +135,8 @@ MonoBehaviour:
     typedFace: {r: 0.1, g: 0.08, b: 0.36, a: 1}
     typedLip: {r: 0.04, g: 0.03, b: 0.18, a: 1}
     typedText: {r: 1, g: 0.84, b: 0.32, a: 1}
+    pressStyle: 6
+    pressColors: []
   - id: Sakura
     displayName: Sakura
     price: 1000
@@ -150,6 +160,8 @@ MonoBehaviour:
     typedFace: {r: 0.92, g: 0.42, b: 0.63, a: 1}
     typedLip: {r: 0.72, g: 0.22, b: 0.45, a: 1}
     typedText: {r: 1, g: 1, b: 1, a: 1}
+    pressStyle: 7
+    pressColors: []
   - id: Autumn
     displayName: Autumn
     price: 1000
@@ -173,6 +185,8 @@ MonoBehaviour:
     typedFace: {r: 0.88, g: 0.38, b: 0.08, a: 1}
     typedLip: {r: 0.55, g: 0.2, b: 0.05, a: 1}
     typedText: {r: 1, g: 1, b: 1, a: 1}
+    pressStyle: 4
+    pressColors: []
   - id: Winter
     displayName: Winter
     price: 1000
@@ -196,6 +210,8 @@ MonoBehaviour:
     typedFace: {r: 0.8, g: 0.91, b: 1, a: 1}
     typedLip: {r: 0.42, g: 0.62, b: 0.9, a: 1}
     typedText: {r: 0.1, g: 0.4, b: 0.85, a: 1}
+    pressStyle: 8
+    pressColors: []
   - id: Space
     displayName: Space
     price: 1000
@@ -219,6 +235,8 @@ MonoBehaviour:
     typedFace: {r: 0.22, g: 0.08, b: 0.52, a: 1}
     typedLip: {r: 0.1, g: 0.03, b: 0.28, a: 1}
     typedText: {r: 0.6, g: 0.95, b: 1, a: 1}
+    pressStyle: 9
+    pressColors: []
   - id: Beach
     displayName: Beach
     price: 1000
@@ -242,6 +260,8 @@ MonoBehaviour:
     typedFace: {r: 0.98, g: 0.8, b: 0.42, a: 1}
     typedLip: {r: 0.8, g: 0.56, b: 0.24, a: 1}
     typedText: {r: 0, g: 0.52, b: 0.58, a: 1}
+    pressStyle: 10
+    pressColors: []
   - id: Candy
     displayName: Candy
     price: 1000
@@ -265,6 +285,8 @@ MonoBehaviour:
     typedFace: {r: 0.42, g: 0.86, b: 0.76, a: 1}
     typedLip: {r: 1, g: 0.42, b: 0.68, a: 1}
     typedText: {r: 1, g: 1, b: 1, a: 1}
+    pressStyle: 11
+    pressColors: []
   powerUps:
   - powerUp: Fire
     displayName: Fire

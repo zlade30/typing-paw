@@ -110,7 +110,30 @@ namespace PawType
                  "frame's border takes some of the height.")]
         [SerializeField] float framedRowGap = 12f;
 
+        [Header("Press effects")]
+        [Tooltip("A pressed key shines, sends a ring out from it and gives off its theme's " +
+                 "burst: sparkles, leaves, snow and so on, chosen per theme in the shop " +
+                 "catalog. Off for none.")]
+        [SerializeField] bool pressEffects = true;
+        [Tooltip("How many pieces a burst has, against its theme's usual.")]
+        [SerializeField, Range(0f, 2f)] float pressAmount = 1f;
+        [Tooltip("How big the pieces are, against their theme's usual.")]
+        [SerializeField, Range(0.3f, 2f)] float pressSize = 1f;
+        [Tooltip("How far the pieces fly, against their theme's usual.")]
+        [SerializeField, Range(0.3f, 2f)] float pressDistance = 1f;
+        [Tooltip("How long a burst lasts, against its theme's usual.")]
+        [SerializeField, Range(0.3f, 2f)] float pressDuration = 1f;
+        [Tooltip("How strong the ring is; its colour is the theme's.")]
+        [SerializeField, Range(0f, 1f)] float pressRingAlpha = 0.9f;
+
         readonly List<Key> _keys = new List<Key>();
+        readonly Dictionary<char, RectTransform> _letterKeys = new Dictionary<char, RectTransform>();
+        RectTransform _backspaceKey;
+        RectTransform _fx;                       // the press bursts, over the keys
+
+        KeyPressFx _press;                       // the theme's bursts, drawn in _fx
+        KeyPressStyle _pressStyle;
+        Color[] _pressColors;
         readonly Dictionary<string, Button> _powerUpButtons = new Dictionary<string, Button>();
         readonly Dictionary<string, TMPro.TMP_Text> _powerUpCharges = new Dictionary<string, TMPro.TMP_Text>();
         bool _built;
@@ -251,6 +274,9 @@ namespace PawType
             _powerUpCharges.Clear();
             _letterLabels.Clear();
             _letterChars.Clear();
+            _letterKeys.Clear();
+            _press = null;
+            _backspaceKey = null;
             _shift = false;
             _specialCap = Cap(specialKeyColor, specialKeyLip, keyLip);
             _shiftArmedCap = Cap(shiftArmedColor, shiftArmedLip, keyLip);
@@ -277,9 +303,64 @@ namespace PawType
             AddSpecial(rt, Kind.Space, spaceGlyph, 3, -1);
             for (int i = 0; i < powerUpsRight.Length; i++) AddPowerUp(rt, powerUpsRight[i], Kind.PowerUpRight, i);
 
+            // The keys can shine; the bursts draw over them all.
+            if (pressEffects)
+            {
+                foreach (var k in _keys)
+                    if (k.Kind != Kind.PowerUpLeft && k.Kind != Kind.PowerUpRight)
+                        UiShine.On(k.Rt.GetComponent<Image>(), 0f);
+                _fx = UiFactory.Rect(rt, "PressFx");
+                _fx.anchorMin = Vector2.zero;
+                _fx.anchorMax = Vector2.one;
+                _fx.offsetMin = _fx.offsetMax = Vector2.zero;
+                _fx.SetAsLastSibling();
+                // The theme's deeper colour (its typed letters' lip), so the ring shows
+                // on pale keys too.
+                var deep = _typedLip.a > 0f ? _typedLip : spaceKeyLip;
+                _press = new KeyPressFx(_fx, _pressStyle, deep, _pressColors, new KeyPressFx.Tuning
+                {
+                    Amount = pressAmount, Size = pressSize, Reach = pressDistance,
+                    Duration = pressDuration, RingAlpha = pressRingAlpha
+                });
+            }
+
             _built = true;
             Layout();
         }
+
+        // ------------------------------------------------------------------ press effects
+
+        /// <summary>The key for this letter flashes its press effect (from screen or a hardware keyboard).</summary>
+        public void PlayPress(char c)
+        {
+            RectTransform key;
+            if (_letterKeys.TryGetValue(char.ToLowerInvariant(c), out key)) PlayPress(key);
+        }
+
+        public void PlayBackspacePress()
+        {
+            if (_backspaceKey != null) PlayPress(_backspaceKey);
+        }
+
+        /// <summary>A shine across the key, a ring out from it, and its theme's burst.</summary>
+        void PlayPress(RectTransform key)
+        {
+            if (!pressEffects || _press == null || key == null) return;
+            var shine = key.GetComponent<UiShine>();
+            if (shine != null) shine.Play(0.32f);
+            var size = key.rect.size;
+            // Keys hang from the panel's top left, as the burst layer's children do.
+            _press.Play(key.anchoredPosition + new Vector2(size.x * 0.5f, -size.y * 0.5f),
+                        Mathf.Max(size.x, size.y));
+        }
+
+        void Update()
+        {
+            // A long frame (a hitch, or loading) moves the bursts on no more than a
+            // twentieth of a second, so one never vanishes before it is seen.
+            if (_press != null) _press.Update(Mathf.Min(Time.unscaledDeltaTime, 0.05f));
+        }
+
 
         void AddLetter(RectTransform parent, char c, int row, int slot)
         {
@@ -300,6 +381,7 @@ namespace PawType
 
             var lbl = btn.GetComponentInChildren<TMPro.TMP_Text>();
             if (lbl != null) { _letterLabels.Add(lbl); _letterChars.Add(lower); }
+            _letterKeys[lower] = (RectTransform)btn.transform;
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = Kind.Letter, Row = row, Slot = slot });
         }
 
@@ -336,6 +418,12 @@ namespace PawType
                     img.raycastTarget = false;
                 }
             }
+            var keyRt = (RectTransform)btn.transform;
+            if (kind == Kind.Backspace) _backspaceKey = keyRt;
+            // Space does nothing but show it was pressed; shift's own press shows here
+            // too. Letters and delete show theirs when the game takes the keystroke.
+            if (kind == Kind.Space || kind == Kind.Shift)
+                btn.onClick.AddListener(delegate { PlayPress(keyRt); });
             if (kind == Kind.Backspace)
             {
                 btn.onClick.AddListener(delegate
@@ -361,8 +449,12 @@ namespace PawType
         {
             _frame = null;
             _typedTop = _typedFace = _typedLip = _typedText = Color.clear;
+            _pressStyle = KeyPressStyle.Sparkles;
+            _pressColors = null;
             if (t != null)
             {
+                _pressStyle = t.pressStyle;
+                _pressColors = t.pressColors;
                 _typedTop = t.typedTop;
                 _typedFace = t.typedFace;
                 _typedLip = t.typedLip;

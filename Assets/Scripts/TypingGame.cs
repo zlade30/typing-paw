@@ -521,6 +521,7 @@ namespace PawType
             if ((c < 'a' || c > 'z') && (c < 'A' || c > 'Z')) return;
 
             if (animal != null) animal.Flip();
+            if (keyboard != null) keyboard.PlayPress(c);
             _keystrokes++;
             _runKeystrokes++;
             buffer.Append(c);
@@ -558,6 +559,7 @@ namespace PawType
         {
             if (_state != State.Playing || buffer == null) return;
             if (animal != null) animal.Flip();
+            if (keyboard != null) keyboard.PlayBackspacePress();
             buffer.Backspace();
             if (spawner != null) spawner.SetTypedPrefix(buffer.Value);
         }

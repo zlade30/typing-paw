@@ -53,6 +53,12 @@ namespace PawType
             public Color typedFace = Color.clear;
             public Color typedLip = Color.clear;
             public Color typedText = Color.clear;
+            [Tooltip("What its keys give off when pressed: sparkles, paw prints, leaves, snow " +
+                     "and so on, each with its own shapes, colours and motion.")]
+            public KeyPressStyle pressStyle = KeyPressStyle.Sparkles;
+            [Tooltip("Colours for the pressed keys' pieces instead of the style's own. Left " +
+                     "empty, the style's own.")]
+            public Color[] pressColors = new Color[0];
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
 

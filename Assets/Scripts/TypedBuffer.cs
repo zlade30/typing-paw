@@ -42,6 +42,11 @@ namespace PawType
         [Tooltip("... and how far past full size it swells before settling.")]
         [SerializeField, Range(0f, 0.6f)] float popOvershoot = 0.22f;
 
+        [Tooltip("A shine sweeps across each new letter as it pops up, taking this long ...")]
+        [SerializeField, Range(0.1f, 1.2f)] float shineTime = 0.45f;
+        [Tooltip("... and glitter twinkles on the letters, this much (0 for none).")]
+        [SerializeField, Range(0f, 1f)] float tileGlitter = 0.7f;
+
         [Header("A wrong word")]
         [Tooltip("How long the rejected letters take to go, in seconds ...")]
         [SerializeField, Range(0.1f, 1.5f)] float rejectTime = 0.55f;
@@ -56,6 +61,8 @@ namespace PawType
         RectTransform[] _tiles;
         Image[] _images;
         TMP_Text[] _labels;
+        UiShine[] _shines;
+        Material _glitterMat;
         float[] _age;                 // seconds since each tile appeared
         float[] _restX;               // each tile's place along the row
         string _value = string.Empty;
@@ -89,6 +96,7 @@ namespace PawType
             _tiles = new RectTransform[maxTiles];
             _images = new Image[maxTiles];
             _labels = new TMP_Text[maxTiles];
+            _shines = new UiShine[maxTiles];
             _age = new float[maxTiles];
             _restX = new float[maxTiles];
             _tileTint = tileColor;
@@ -106,6 +114,7 @@ namespace PawType
             for (int i = 0; i < maxTiles; i++)
             {
                 MakeTile(rt, "Tile" + i, out _tiles[i], out _images[i], out _labels[i]);
+                _shines[i] = UiShine.On(_images[i], tileGlitter);
                 _tiles[i].gameObject.SetActive(false);
                 _age[i] = 99f;
                 MakeTile(_ghostRow, "Ghost" + i, out _ghosts[i], out _ghostImages[i], out _ghostLabels[i]);
@@ -147,9 +156,13 @@ namespace PawType
             _tileTint = Color.white;
             _textTint = text;
             _outline = outline;
+            // The letters glitter in their own colour: it shows on the cap, pale or dark.
+            if (_glitterMat != null) Destroy(_glitterMat);
+            _glitterMat = UiShine.WithGlitter(text);
             for (int i = 0; i < maxTiles; i++)
             {
                 Dress(_images[i], _labels[i], cap, lipUnits);
+                if (_glitterMat != null) UiShine.On(_images[i], tileGlitter, _glitterMat);
                 Dress(_ghostImages[i], _ghostLabels[i], cap, lipUnits);
             }
         }
@@ -253,7 +266,12 @@ namespace PawType
                 if (_tiles[i].gameObject.activeSelf != on) _tiles[i].gameObject.SetActive(on);
                 if (!on) { _age[i] = 99f; continue; }
                 // A tile that wasn't showing before this keystroke is the new letter.
-                if (i >= _shownBefore) _age[i] = 0f;
+                if (i >= _shownBefore)
+                {
+                    _age[i] = 0f;
+                    // The shine crosses it as it lands.
+                    if (_shines[i] != null) _shines[i].Play(shineTime, popTime * 0.5f);
+                }
                 _tiles[i].sizeDelta = new Vector2(tw, th);
                 _restX[i] = startX + i * (tw + tg);
                 _tiles[i].anchoredPosition = new Vector2(_restX[i], 0f);

@@ -223,6 +223,44 @@ namespace PawType
         /// A soft glowing disc — solid core fading to nothing at the rim. White, so a
         /// tint gives it whatever colour the power-up needs.
         /// </summary>
+        static Sprite _sparkle;
+
+        /// <summary>
+        /// A four-pointed sparkle: long thin rays crossing over a soft bright core. White,
+        /// so a tint sets its colour.
+        /// </summary>
+        public static Sprite Sparkle(int size = 64)
+        {
+            if (_sparkle != null) return _sparkle;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                name = "PawType_Sparkle"
+            };
+            var px = new Color32[size * size];
+            float r = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Abs(x + 0.5f - r) / r, dy = Mathf.Abs(y + 0.5f - r) / r;
+                    // Rays thin out towards their tips; the core glows round the middle.
+                    float rayX = Mathf.Clamp01(1f - dx) * Mathf.Clamp01(1f - dy / Mathf.Max(0.02f, 0.16f * (1f - dx)));
+                    float rayY = Mathf.Clamp01(1f - dy) * Mathf.Clamp01(1f - dx / Mathf.Max(0.02f, 0.16f * (1f - dy)));
+                    float core = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) / 0.32f);
+                    float a = Mathf.Clamp01(Mathf.Max(Mathf.Max(rayX, rayY), core * core));
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            _sparkle = Sprite.Create(tex, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+                                     100f, 0, SpriteMeshType.FullRect);
+            _sparkle.name = "PawType_Sparkle";
+            return _sparkle;
+        }
+
         public static Sprite Orb(int size = 64)
         {
             if (_orb != null) return _orb;
@@ -384,6 +422,16 @@ namespace PawType
             if (_ring != null) return _ring;
             _ring = Arc(size, sweepDegrees, thickness, "PawType_Ring");
             return _ring;
+        }
+
+        static Sprite _fullRing;
+
+        /// <summary>A closed ring with a soft stroke, white: the ring a pressed key sends out.</summary>
+        public static Sprite FullRing()
+        {
+            if (_fullRing != null) return _fullRing;
+            _fullRing = Arc(256, 360f, 20f, "PawType_FullRing");
+            return _fullRing;
         }
 
         public static Sprite Bow(int size = 256, float sweepDegrees = 300f, float thickness = 3.4f)
