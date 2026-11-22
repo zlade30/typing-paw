@@ -1335,7 +1335,7 @@ namespace PawType
             // The subtitle, and beside it what the run earned in coins.
             var subRt = UiFactory.Rect(_overRoot, "Subtitle");
             Place(subRt, new Vector2(400f, 44f), new Vector2(-82f, 206f));
-            var sub = UiFactory.Label(subRt, "Label", "You ran out of lives.", 32f, cardTextColor);
+            var sub = UiFactory.Label(subRt, "Label", "You reached the limit.", 32f, cardTextColor);
             sub.fontStyle = FontStyles.Bold;
             var coinRt = UiFactory.Rect(_overRoot, "Coins");
             Place(coinRt, new Vector2(170f, 50f), new Vector2(208f, 206f));
@@ -1444,7 +1444,7 @@ namespace PawType
 
             var textRt = UiFactory.Rect(_saveRoot, "Text");
             Place(textRt, new Vector2(520f, 80f), new Vector2(0f, -36f));
-            var text = UiFactory.Label(textRt, "Label", "Use a Save Point to carry on with all your lives back.",
+            var text = UiFactory.Label(textRt, "Label", "Use a Save Point to carry on with the limit reset.",
                                        30f, cardTextColor);
             text.textWrappingMode = TextWrappingModes.Normal;
 
