@@ -45,6 +45,14 @@ namespace PawType
             [Tooltip("The theme's colour, taken from its frame: its shop card's border. Left " +
                      "clear, the card keeps the shop's plain border.")]
             public Color cardColor = Color.clear;
+            [Tooltip("The letters typed above the keyboard, as keycaps in the theme's own " +
+                     "colours: the face's top and bottom, the lip under it, and the letter " +
+                     "(outlined in a dark shade of the lip). Left clear, they wear the space " +
+                     "bar's colours.")]
+            public Color typedTop = Color.clear;
+            public Color typedFace = Color.clear;
+            public Color typedLip = Color.clear;
+            public Color typedText = Color.clear;
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
 

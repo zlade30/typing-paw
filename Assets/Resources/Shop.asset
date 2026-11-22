@@ -54,6 +54,10 @@ MonoBehaviour:
     keysArea: {x: 0.05, y: 0.195, z: 0.948, w: 0.915}
     seat: 0.143
     cardColor: {r: 0.242, g: 0.863, b: 0.99, a: 1}
+    typedTop: {r: 0.8, g: 0.97, b: 1, a: 1}
+    typedFace: {r: 0.3, g: 0.76, b: 1, a: 1}
+    typedLip: {r: 1, g: 0.42, b: 0.1, a: 1}
+    typedText: {r: 1, g: 1, b: 1, a: 1}
   - id: Forest
     displayName: Forest
     price: 1000
@@ -73,6 +77,10 @@ MonoBehaviour:
     keysArea: {x: 0.055, y: 0.252, z: 0.943, w: 0.908}
     seat: 0.179
     cardColor: {r: 0.18, g: 0.5, b: 0.12, a: 1}
+    typedTop: {r: 0.55, g: 0.84, b: 0.3, a: 1}
+    typedFace: {r: 0.22, g: 0.58, b: 0.14, a: 1}
+    typedLip: {r: 0.45, g: 0.28, b: 0.12, a: 1}
+    typedText: {r: 1, g: 1, b: 1, a: 1}
   - id: Ocean
     displayName: Ocean
     price: 1000
@@ -92,6 +100,10 @@ MonoBehaviour:
     keysArea: {x: 0.055, y: 0.266, z: 0.945, w: 0.905}
     seat: 0.225
     cardColor: {r: 0.114, g: 0.892, b: 0.983, a: 1}
+    typedTop: {r: 0.55, g: 0.95, b: 0.95, a: 1}
+    typedFace: {r: 0.05, g: 0.58, b: 0.78, a: 1}
+    typedLip: {r: 0.02, g: 0.3, b: 0.52, a: 1}
+    typedText: {r: 1, g: 1, b: 1, a: 1}
   - id: Night
     displayName: Starry Night
     price: 1000
@@ -111,6 +123,10 @@ MonoBehaviour:
     keysArea: {x: 0.055, y: 0.27, z: 0.945, w: 0.905}
     seat: 0.141
     cardColor: {r: 0.21, g: 0.121, b: 0.802, a: 1}
+    typedTop: {r: 0.28, g: 0.24, b: 0.62, a: 1}
+    typedFace: {r: 0.1, g: 0.08, b: 0.36, a: 1}
+    typedLip: {r: 0.04, g: 0.03, b: 0.18, a: 1}
+    typedText: {r: 1, g: 0.84, b: 0.32, a: 1}
   - id: Sakura
     displayName: Sakura
     price: 1000
@@ -130,6 +146,10 @@ MonoBehaviour:
     keysArea: {x: 0.05, y: 0.285, z: 0.95, w: 0.914}
     seat: 0.152
     cardColor: {r: 0.944, g: 0.37, b: 0.622, a: 1}
+    typedTop: {r: 1, g: 0.74, b: 0.85, a: 1}
+    typedFace: {r: 0.92, g: 0.42, b: 0.63, a: 1}
+    typedLip: {r: 0.72, g: 0.22, b: 0.45, a: 1}
+    typedText: {r: 1, g: 1, b: 1, a: 1}
   - id: Autumn
     displayName: Autumn
     price: 1000
@@ -149,6 +169,10 @@ MonoBehaviour:
     keysArea: {x: 0.066, y: 0.284, z: 0.924, w: 0.909}
     seat: 0.187
     cardColor: {r: 0.903, g: 0.344, b: 0.039, a: 1}
+    typedTop: {r: 1, g: 0.7, b: 0.22, a: 1}
+    typedFace: {r: 0.88, g: 0.38, b: 0.08, a: 1}
+    typedLip: {r: 0.55, g: 0.2, b: 0.05, a: 1}
+    typedText: {r: 1, g: 1, b: 1, a: 1}
   - id: Winter
     displayName: Winter
     price: 1000
@@ -168,6 +192,10 @@ MonoBehaviour:
     keysArea: {x: 0.055, y: 0.287, z: 0.945, w: 0.905}
     seat: 0.187
     cardColor: {r: 0.286, g: 0.652, b: 0.935, a: 1}
+    typedTop: {r: 1, g: 1, b: 1, a: 1}
+    typedFace: {r: 0.8, g: 0.91, b: 1, a: 1}
+    typedLip: {r: 0.42, g: 0.62, b: 0.9, a: 1}
+    typedText: {r: 0.1, g: 0.4, b: 0.85, a: 1}
   - id: Space
     displayName: Space
     price: 1000
@@ -187,6 +215,10 @@ MonoBehaviour:
     keysArea: {x: 0.056, y: 0.27, z: 0.948, w: 0.902}
     seat: 0.151
     cardColor: {r: 0.203, g: 0.098, b: 0.732, a: 1}
+    typedTop: {r: 0.48, g: 0.28, b: 0.86, a: 1}
+    typedFace: {r: 0.22, g: 0.08, b: 0.52, a: 1}
+    typedLip: {r: 0.1, g: 0.03, b: 0.28, a: 1}
+    typedText: {r: 0.6, g: 0.95, b: 1, a: 1}
   - id: Beach
     displayName: Beach
     price: 1000
@@ -206,6 +238,10 @@ MonoBehaviour:
     keysArea: {x: 0.058, y: 0.269, z: 0.95, w: 0.902}
     seat: 0.191
     cardColor: {r: 0.983, g: 0.721, b: 0.291, a: 1}
+    typedTop: {r: 1, g: 0.94, b: 0.66, a: 1}
+    typedFace: {r: 0.98, g: 0.8, b: 0.42, a: 1}
+    typedLip: {r: 0.8, g: 0.56, b: 0.24, a: 1}
+    typedText: {r: 0, g: 0.52, b: 0.58, a: 1}
   - id: Candy
     displayName: Candy
     price: 1000
@@ -225,6 +261,10 @@ MonoBehaviour:
     keysArea: {x: 0.051, y: 0.269, z: 0.951, w: 0.899}
     seat: 0.159
     cardColor: {r: 0.979, g: 0.405, b: 0.656, a: 1}
+    typedTop: {r: 0.82, g: 1, b: 0.95, a: 1}
+    typedFace: {r: 0.42, g: 0.86, b: 0.76, a: 1}
+    typedLip: {r: 1, g: 0.42, b: 0.68, a: 1}
+    typedText: {r: 1, g: 1, b: 1, a: 1}
   powerUps:
   - powerUp: Fire
     displayName: Fire

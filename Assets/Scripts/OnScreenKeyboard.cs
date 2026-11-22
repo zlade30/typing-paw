@@ -119,6 +119,7 @@ namespace PawType
         Vector4 _keysArea;             // where the keys sit in it: left, top, right, bottom
         float _seat;                   // where its solid top starts, as a share down from its top
         float _plainHeight = -1f;      // the panel's height as set up, before any frame grew it
+        Color _typedTop, _typedFace, _typedLip, _typedText;   // clear: the space bar's
 
         /// <summary>
         /// How far below the panel's top edge the keyboard's visible surface starts, in the
@@ -138,6 +139,23 @@ namespace PawType
         public float Growth
         {
             get { return _plainHeight > 0f ? ((RectTransform)transform).rect.height - _plainHeight : 0f; }
+        }
+
+        /// <summary>
+        /// The space bar's keycap as built for the theme in use, its text colour and lip:
+        /// the typed letters above the keyboard wear it, so each theme's row matches its
+        /// keyboard. Null when the keys use a plain key sprite instead of drawn caps.
+        /// </summary>
+        public Sprite TypedCap(out Color text, out Color outline, out float lipUnits)
+        {
+            bool own = _typedFace.a > 0f;
+            var face = own ? _typedFace : spaceKeyColor;
+            var top = own && _typedTop.a > 0f ? _typedTop : (own ? Color.Lerp(face, Color.white, 0.25f) : spaceKeyTop);
+            var lip = own && _typedLip.a > 0f ? _typedLip : (own ? Color.Lerp(face, Color.black, 0.35f) : spaceKeyLip);
+            text = own && _typedText.a > 0f ? _typedText : spaceTextColor;
+            outline = Color.Lerp(lip, Color.black, 0.45f);
+            lipUnits = spaceLip;
+            return Cap(face, lip, spaceLip, top);
         }
 
         /// <summary>Where a power-up key sits, so collected orbs know what to fly to.</summary>
@@ -342,6 +360,14 @@ namespace PawType
         void ApplyTheme(ShopCatalog.KeyboardTheme t)
         {
             _frame = null;
+            _typedTop = _typedFace = _typedLip = _typedText = Color.clear;
+            if (t != null)
+            {
+                _typedTop = t.typedTop;
+                _typedFace = t.typedFace;
+                _typedLip = t.typedLip;
+                _typedText = t.typedText;
+            }
             if (t == null || t.keepSceneColours) return;
             _frame = t.frame;
             _keysArea = t.keysArea;

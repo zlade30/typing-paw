@@ -359,7 +359,18 @@ namespace PawType
             // Explicit ordered init rather than relying on Awake order across components.
             if (keyboard != null) keyboard.Build();
             MakeRoomForKeyboard();
-            if (buffer != null) buffer.Build();
+            if (buffer != null)
+            {
+                buffer.Build();
+                // The typed letters wear the keyboard theme's space-bar keycap.
+                if (keyboard != null)
+                {
+                    Color capText, capOutline;
+                    float capLip;
+                    var cap = keyboard.TypedCap(out capText, out capOutline, out capLip);
+                    buffer.SetCapLook(cap, capText, capOutline, capLip);
+                }
+            }
             if (spawner != null) spawner.Build();
             if (meter != null) meter.Build();
             // After the meter: it stands as tall as the meter does.
@@ -532,7 +543,9 @@ namespace PawType
                     _runWrongKeys++;
                     BreakCombo();       // the spec breaks the combo on incorrect input
                     if (wrongKey == WrongKeyBehaviour.ResetWord || autoClearOnDeadBuffer)
-                        buffer.Clear();
+                        buffer.Reject();    // flashes, shakes and drops the letters
+                    else
+                        buffer.Wobble();    // the wrong letter stays, and shakes
                 }
             }
 
@@ -717,6 +730,7 @@ namespace PawType
         /// points: each lands in the bank straight away and the coins box in the corner
         /// counts it in with a little pop. Nothing is left to pay at the end of the run.
         /// </summary>
+
         void PayCoins()
         {
             var shop = ShopCatalog.Load();
