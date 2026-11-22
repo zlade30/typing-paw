@@ -37,6 +37,7 @@ MonoBehaviour:
     cardColor: {r: 0, g: 0, b: 0, a: 0}
     pressStyle: 1
     pressColors: []
+    keySound: 0
   - id: FireIce
     displayName: Fire & Ice
     price: 1000
@@ -62,6 +63,7 @@ MonoBehaviour:
     typedText: {r: 1, g: 1, b: 1, a: 1}
     pressStyle: 2
     pressColors: []
+    keySound: 1
   - id: Forest
     displayName: Forest
     price: 1000
@@ -87,6 +89,7 @@ MonoBehaviour:
     typedText: {r: 1, g: 1, b: 1, a: 1}
     pressStyle: 3
     pressColors: []
+    keySound: 2
   - id: Ocean
     displayName: Ocean
     price: 1000
@@ -112,6 +115,7 @@ MonoBehaviour:
     typedText: {r: 1, g: 1, b: 1, a: 1}
     pressStyle: 5
     pressColors: []
+    keySound: 3
   - id: Night
     displayName: Starry Night
     price: 1000
@@ -137,6 +141,7 @@ MonoBehaviour:
     typedText: {r: 1, g: 0.84, b: 0.32, a: 1}
     pressStyle: 6
     pressColors: []
+    keySound: 4
   - id: Sakura
     displayName: Sakura
     price: 1000
@@ -162,6 +167,7 @@ MonoBehaviour:
     typedText: {r: 1, g: 1, b: 1, a: 1}
     pressStyle: 7
     pressColors: []
+    keySound: 5
   - id: Autumn
     displayName: Autumn
     price: 1000
@@ -187,6 +193,7 @@ MonoBehaviour:
     typedText: {r: 1, g: 1, b: 1, a: 1}
     pressStyle: 4
     pressColors: []
+    keySound: 6
   - id: Winter
     displayName: Winter
     price: 1000
@@ -212,6 +219,7 @@ MonoBehaviour:
     typedText: {r: 0.1, g: 0.4, b: 0.85, a: 1}
     pressStyle: 8
     pressColors: []
+    keySound: 7
   - id: Space
     displayName: Space
     price: 1000
@@ -237,6 +245,7 @@ MonoBehaviour:
     typedText: {r: 0.6, g: 0.95, b: 1, a: 1}
     pressStyle: 9
     pressColors: []
+    keySound: 8
   - id: Beach
     displayName: Beach
     price: 1000
@@ -262,6 +271,7 @@ MonoBehaviour:
     typedText: {r: 0, g: 0.52, b: 0.58, a: 1}
     pressStyle: 10
     pressColors: []
+    keySound: 9
   - id: Candy
     displayName: Candy
     price: 1000
@@ -287,6 +297,7 @@ MonoBehaviour:
     typedText: {r: 1, g: 1, b: 1, a: 1}
     pressStyle: 11
     pressColors: []
+    keySound: 10
   powerUps:
   - powerUp: Fire
     displayName: Fire

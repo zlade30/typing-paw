@@ -59,6 +59,9 @@ namespace PawType
             [Tooltip("Colours for the pressed keys' pieces instead of the style's own. Left " +
                      "empty, the style's own.")]
             public Color[] pressColors = new Color[0];
+            [Tooltip("What its keys sound like when typed: Classic is a typewriter; the others " +
+                     "match their theme (wood, water drops, bells, a laser...).")]
+            public KeySound keySound = KeySound.Typewriter;
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
 

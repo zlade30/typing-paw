@@ -3,6 +3,22 @@ using UnityEngine;
 
 namespace PawType
 {
+    /// <summary>What a keyboard theme's keys sound like when typed. Saved by number: add new ones at the end.</summary>
+    public enum KeySound
+    {
+        Typewriter,     // Classic: a typewriter's clack
+        FireIce,        // a crackle and an icy tink
+        Wood,           // Forest: a wooden knock
+        Water,          // Ocean: a water drop
+        Twinkle,        // Starry Night: a tiny bell
+        Blossom,        // Sakura: a soft plucked string
+        Leaf,           // Autumn: a dry leaf's crunch
+        Snow,           // Winter: a step in snow, with a frosty tink
+        Laser,          // Space: a little laser
+        Shell,          // Beach: a hollow shell's tock
+        Bubble,         // Candy: a bubblegum pop
+    }
+
     /// <summary>
     /// The sound effects, made in code the first time each is played: tones with pitch
     /// sweeps and decaying envelopes, and filtered noise, mixed into a short clip. Cosy and
@@ -14,6 +30,136 @@ namespace PawType
         static readonly Dictionary<Sfx, AudioClip> Made = new Dictionary<Sfx, AudioClip>();
 
         enum Wave { Sine, Triangle, Soft }   // Soft: a rounded square, a few odd harmonics
+
+        static readonly Dictionary<int, AudioClip> Keys = new Dictionary<int, AudioClip>();
+
+        /// <summary>A typed key's sound for a keyboard theme; Backspace's is lower and duller.</summary>
+        public static AudioClip GetKey(KeySound sound, bool backspace)
+        {
+            int id = (int)sound * 2 + (backspace ? 1 : 0);
+            AudioClip clip;
+            if (Keys.TryGetValue(id, out clip) && clip != null) return clip;
+            var b = BuildKey(sound, backspace ? 0.72f : 1f, backspace ? 0.6f : 1f);
+            clip = AudioClip.Create("Key_" + sound + (backspace ? "_Back" : ""), b.Length, 1, Rate, false);
+            clip.SetData(b, 0);
+            Keys[id] = clip;
+            return clip;
+        }
+
+        /// <summary>Whether a key sound is a note, so each press should land on a scale.</summary>
+        public static bool IsTuned(KeySound sound)
+        {
+            return sound == KeySound.Twinkle || sound == KeySound.Blossom || sound == KeySound.Water;
+        }
+
+        const float KeyPeak = 0.7f;
+
+        /// <summary>
+        /// A key's sound: <paramref name="p"/> scales its pitch, <paramref name="bright"/> its
+        /// brightness (Backspace is lower and duller).
+        /// </summary>
+        static float[] BuildKey(KeySound sound, float p, float bright)
+        {
+            switch (sound)
+            {
+                case KeySound.FireIce:
+                {
+                    // A crackle of flame and a tink of ice, together.
+                    var b = Buffer(0.12f);
+                    Crackle(b, 0f, 0.025f, 3, 0.9f, 101);
+                    Noise(b, 0f, 0.03f, 0.5f, 3000f * bright, 1500f * bright, 0.001f, 0.008f, 102);
+                    Tone(b, 0.004f, 0.1f, 3500f * p, 3400f * p, 0.35f, 0.001f, 0.03f, Wave.Sine);
+                    return Finish(b, KeyPeak);
+                }
+                case KeySound.Wood:
+                {
+                    // A woodblock: two inharmonic partials, quick to die, on a click.
+                    var b = Buffer(0.1f);
+                    Tone(b, 0f, 0.09f, 820f * p, 790f * p, 0.8f, 0.001f, 0.022f, Wave.Sine);
+                    Tone(b, 0f, 0.06f, 1960f * p, 1900f * p, 0.35f * bright, 0.001f, 0.012f, Wave.Sine);
+                    Noise(b, 0f, 0.01f, 0.4f, 5000f * bright, 3000f, 0.0005f, 0.002f, 103);
+                    return Finish(b, KeyPeak);
+                }
+                case KeySound.Water:
+                {
+                    // A drop: a quick upward bloop.
+                    var b = Buffer(0.1f);
+                    Tone(b, 0f, 0.07f, 380f * p, 1150f * p, 0.9f, 0.002f, 0.025f, Wave.Sine);
+                    Tone(b, 0.01f, 0.05f, 1400f * p, 1700f * p, 0.15f * bright, 0.001f, 0.012f, Wave.Sine);
+                    return Finish(b, KeyPeak);
+                }
+                case KeySound.Twinkle:
+                {
+                    // A tiny bell, bright and short.
+                    var b = Buffer(0.22f);
+                    Bell(b, 0f, 0.2f, C7 * p, 0.7f, 0.06f + 0.02f * bright);
+                    Noise(b, 0f, 0.008f, 0.15f, 8000f * bright, 6000f, 0.0005f, 0.002f, 104);
+                    return Finish(b, KeyPeak * 0.85f);
+                }
+                case KeySound.Blossom:
+                {
+                    // A soft pluck, like a koto string.
+                    var b = Buffer(0.25f);
+                    Tone(b, 0f, 0.24f, G5 * p, G5 * p, 0.7f, 0.001f, 0.07f, Wave.Triangle);
+                    Tone(b, 0f, 0.12f, G5 * 2f * p, G5 * 2f * p, 0.3f * bright, 0.001f, 0.03f, Wave.Sine);
+                    Noise(b, 0f, 0.006f, 0.25f, 6000f * bright, 4000f, 0.0003f, 0.0015f, 105);
+                    return Finish(b, KeyPeak * 0.85f);
+                }
+                case KeySound.Leaf:
+                {
+                    // A dry crunch: a few crisp crackles close together.
+                    var b = Buffer(0.07f);
+                    Crackle(b, 0f, 0.045f, 5, 1f, 106);
+                    Noise(b, 0f, 0.05f, 0.35f, 4500f * bright, 2500f * bright, 0.001f, 0.012f, 107);
+                    return Finish(b, KeyPeak);
+                }
+                case KeySound.Snow:
+                {
+                    // Pressed snow, soft and grainy, with a frosty tink on top.
+                    var b = Buffer(0.12f);
+                    Noise(b, 0f, 0.06f, 0.7f, 1800f * bright, 900f * bright, 0.004f, 0.018f, 108);
+                    Crackle(b, 0.003f, 0.04f, 4, 0.35f, 109);
+                    Tone(b, 0.002f, 0.1f, 2800f * p, 2750f * p, 0.2f * bright, 0.001f, 0.025f, Wave.Sine);
+                    return Finish(b, KeyPeak);
+                }
+                case KeySound.Laser:
+                {
+                    // A little "pew", sliding down.
+                    var b = Buffer(0.09f);
+                    Tone(b, 0f, 0.085f, 1900f * p, 420f * p, 0.7f, 0.001f, 0.04f, Wave.Soft);
+                    return Finish(b, KeyPeak * 0.85f);
+                }
+                case KeySound.Shell:
+                {
+                    // A hollow tock with a hiss of surf.
+                    var b = Buffer(0.1f);
+                    Tone(b, 0f, 0.07f, 1150f * p, 1050f * p, 0.7f, 0.001f, 0.018f, Wave.Sine);
+                    Tone(b, 0f, 0.05f, 2650f * p, 2500f * p, 0.25f * bright, 0.001f, 0.01f, Wave.Sine);
+                    Noise(b, 0f, 0.06f, 0.15f, 6000f * bright, 3000f, 0.005f, 0.02f, 110);
+                    return Finish(b, KeyPeak);
+                }
+                case KeySound.Bubble:
+                {
+                    // A bubblegum pop: a quick rising blip on a snap.
+                    var b = Buffer(0.07f);
+                    Tone(b, 0f, 0.05f, 300f * p, 950f * p, 0.9f, 0.001f, 0.015f, Wave.Sine);
+                    Noise(b, 0.018f, 0.012f, 0.5f, 6000f * bright, 3000f, 0.0003f, 0.003f, 111);
+                    return Finish(b, KeyPeak);
+                }
+                default:
+                {
+                    // A typewriter: the type bar's sharp strike, a second smaller clack as it
+                    // lands, a woody thunk from the body, and a faint ring of metal.
+                    var b = Buffer(0.12f);
+                    Noise(b, 0f, 0.012f, 1f, 7000f * bright, 4000f * bright, 0.0003f, 0.003f, 112);
+                    Noise(b, 0.011f, 0.01f, 0.55f, 5000f * bright, 3000f * bright, 0.0003f, 0.0025f, 113);
+                    Tone(b, 0f, 0.06f, 190f * p, 120f * p, 0.7f, 0.001f, 0.016f, Wave.Sine);
+                    Tone(b, 0f, 0.08f, 2350f * p, 2300f * p, 0.12f * bright, 0.001f, 0.02f, Wave.Sine);
+                    Tone(b, 0f, 0.08f, 3420f * p, 3380f * p, 0.08f * bright, 0.001f, 0.015f, Wave.Sine);
+                    return Finish(b, KeyPeak);
+                }
+            }
+        }
 
         public static AudioClip Get(Sfx sfx)
         {
@@ -36,22 +182,6 @@ namespace PawType
         {
             switch (sfx)
             {
-                case Sfx.Key:
-                {
-                    // A soft keycap tick: a breath of noise and a tiny high blip.
-                    var b = Buffer(0.05f);
-                    Noise(b, 0f, 0.04f, 0.7f, 3800f, 2500f, 0.001f, 0.006f, 11);
-                    Tone(b, 0f, 0.04f, 1900f, 1700f, 0.25f, 0.001f, 0.008f, Wave.Sine);
-                    return Finish(b, 0.32f);
-                }
-                case Sfx.Backspace:
-                {
-                    // The same tick, lower and duller.
-                    var b = Buffer(0.06f);
-                    Noise(b, 0f, 0.05f, 0.6f, 2200f, 1200f, 0.001f, 0.008f, 12);
-                    Tone(b, 0f, 0.05f, 900f, 700f, 0.3f, 0.001f, 0.012f, Wave.Sine);
-                    return Finish(b, 0.32f);
-                }
                 case Sfx.Wrong:
                 {
                     // A gentle "bonk": a falling triangle tone over a thud.

@@ -358,6 +358,9 @@ namespace PawType
 
             // Explicit ordered init rather than relying on Awake order across components.
             if (keyboard != null) keyboard.Build();
+            // Typing sounds like the chosen keyboard: a typewriter for Classic, and so on.
+            var theme = KeyboardChoice.Current;
+            _keySound = theme != null ? theme.keySound : KeySound.Typewriter;
             MakeRoomForKeyboard();
             if (buffer != null)
             {
@@ -517,6 +520,8 @@ namespace PawType
         }
 
         /// <summary>Single entry point for every character, from any input source.</summary>
+        KeySound _keySound;
+
         public void HandleChar(char c)
         {
             if (_state != State.Playing || buffer == null) return;
@@ -526,7 +531,7 @@ namespace PawType
 
             if (animal != null) animal.Flip();
             if (keyboard != null) keyboard.PlayPress(c);
-            GameAudio.Play(Sfx.Key, 1f, UnityEngine.Random.Range(0.94f, 1.06f));
+            GameAudio.PlayKey(_keySound, false);
             _keystrokes++;
             _runKeystrokes++;
             buffer.Append(c);
@@ -566,7 +571,7 @@ namespace PawType
             if (_state != State.Playing || buffer == null) return;
             if (animal != null) animal.Flip();
             if (keyboard != null) keyboard.PlayBackspacePress();
-            GameAudio.Play(Sfx.Backspace, 1f, UnityEngine.Random.Range(0.95f, 1.05f));
+            GameAudio.PlayKey(_keySound, true);
             buffer.Backspace();
             if (spawner != null) spawner.SetTypedPrefix(buffer.Value);
         }

@@ -4,11 +4,12 @@ using UnityEngine.UI;
 
 namespace PawType
 {
-    /// <summary>The game's sound effects (made in code by <see cref="SfxSynth"/>).</summary>
+    /// <summary>
+    /// The game's sound effects (made in code by <see cref="SfxSynth"/>). Typed keys have
+    /// their own, one per keyboard theme: see <see cref="KeySound"/>.
+    /// </summary>
     public enum Sfx
     {
-        Key,            // a letter typed
-        Backspace,
         Wrong,          // a letter that fits no falling word
         Word,           // a word cleared
         ComboUp,        // the combo's multiplier went up
@@ -46,6 +47,7 @@ namespace PawType
         const string MusicPath = "Audio/TypingPawMusic";
         const float MusicFade = 0.8f;       // seconds to glide to a new volume
         const float EffectsVolume = 0.85f;
+        const float KeyVolume = 1.15f;      // typing sits a little above the other effects
         const int Voices = 10;              // effects that can sound at once
 
         static GameAudio _instance;
@@ -130,6 +132,24 @@ namespace PawType
             var clip = SfxSynth.Get(sfx);
             if (clip == null) return;
             _instance.Voice(clip, volume, pitch);
+        }
+
+        // A pentatonic scale, as pitch steps: a tuned key sound lands on one of these.
+        static readonly float[] Scale = { 1f, 1.125f, 1.25f, 1.5f, 1.6667f, 2f };
+
+        /// <summary>
+        /// A typed key (or Backspace) in the keyboard theme's own sound, a little louder
+        /// than the other effects and varied a touch each time so typing never drones.
+        /// </summary>
+        public static void PlayKey(KeySound sound, bool backspace)
+        {
+            if (_instance == null || !GameSound.SoundOn) return;
+            var clip = SfxSynth.GetKey(sound, backspace);
+            if (clip == null) return;
+            float pitch = SfxSynth.IsTuned(sound) && !backspace
+                ? Scale[UnityEngine.Random.Range(0, Scale.Length)] * 0.8f
+                : UnityEngine.Random.Range(0.93f, 1.07f);
+            _instance.Voice(clip, KeyVolume, pitch);
         }
 
         /// <summary>Makes a menu button click when pressed.</summary>
