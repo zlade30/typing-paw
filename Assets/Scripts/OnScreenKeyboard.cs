@@ -106,12 +106,17 @@ namespace PawType
         [SerializeField] float keyLip = 5.5f;
         [SerializeField] float spaceLip = 7f;
         [SerializeField] float keyCornerRadius = 14f;
+        [Tooltip("Gap between key rows when a keyboard theme's frame is shown: tighter, as the " +
+                 "frame's border takes some of the height.")]
+        [SerializeField] float framedRowGap = 12f;
 
         readonly List<Key> _keys = new List<Key>();
         readonly Dictionary<string, Button> _powerUpButtons = new Dictionary<string, Button>();
         readonly Dictionary<string, TMPro.TMP_Text> _powerUpCharges = new Dictionary<string, TMPro.TMP_Text>();
         bool _built;
         Sprite _specialCap, _shiftArmedCap;
+        Sprite _frame;                 // the chosen theme's frame, drawn behind the keys
+        Vector4 _keysArea;             // where the keys sit in it: left, top, right, bottom
 
         /// <summary>Where a power-up key sits, so collected orbs know what to fly to.</summary>
         /// <summary>
@@ -177,7 +182,18 @@ namespace PawType
             ApplyTheme(KeyboardChoice.Current);
 
             var panel = GetComponent<Image>();
-            if (panel != null) UiFactory.Dress(panel, panelColor);
+            if (panel != null)
+            {
+                if (_frame != null)
+                {
+                    // The theme's frame fills the keyboard; the keys sit in its open middle.
+                    panel.sprite = _frame;
+                    panel.type = Image.Type.Simple;
+                    panel.preserveAspect = false;
+                    panel.color = Color.white;
+                }
+                else UiFactory.Dress(panel, panelColor);
+            }
 
             for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
             _keys.Clear();
@@ -293,7 +309,10 @@ namespace PawType
         /// </summary>
         void ApplyTheme(ShopCatalog.KeyboardTheme t)
         {
+            _frame = null;
             if (t == null || t.keepSceneColours) return;
+            _frame = t.frame;
+            _keysArea = t.keysArea;
             panelColor = t.panel;
             letterKeyColor = t.letterFace;
             letterKeyLip = t.letterLip;
@@ -386,43 +405,56 @@ namespace PawType
             float h = rt.rect.height;
             if (w <= 1f || h <= 1f) return;   // canvas not sized yet; OnRectTransformDimensionsChange will retry
 
-            float kw = (w - 2f * sidePadding - 9f * keyGap) / 10f;
-            float kh = (h - topPadding - bottomPadding - 3f * rowGap) / 4f;
+            // Margins: the panel's own, or, with a theme's frame, its open middle.
+            float padL = sidePadding, padR = sidePadding, padT = topPadding, padB = bottomPadding;
+            float gapY = rowGap;
+            if (_frame != null)
+            {
+                padL = _keysArea.x * w;
+                padT = _keysArea.y * h;
+                padR = (1f - _keysArea.z) * w;
+                padB = (1f - _keysArea.w) * h;
+                gapY = framedRowGap;
+            }
+            float innerW = w - padL - padR;
+
+            float kw = (innerW - 9f * keyGap) / 10f;
+            float kh = (h - padT - padB - 3f * gapY) / 4f;
             float modW = kw * modifierWidthMul;
 
             int row1Count = letterRows.Length > 1 ? letterRows[1].Length : 0;
             int row2Count = letterRows.Length > 2 ? letterRows[2].Length : 0;
-            float row1X0 = (w - (row1Count * kw + Mathf.Max(0, row1Count - 1) * keyGap)) * 0.5f;
-            float row2X0 = (w - (row2Count * kw + Mathf.Max(0, row2Count - 1) * keyGap)) * 0.5f;
+            float row1X0 = padL + (innerW - (row1Count * kw + Mathf.Max(0, row1Count - 1) * keyGap)) * 0.5f;
+            float row2X0 = padL + (innerW - (row2Count * kw + Mathf.Max(0, row2Count - 1) * keyGap)) * 0.5f;
 
             // Row 3: [power-ups] [space fills the gap] [power-ups], flush to both margins.
             int nL = powerUpsLeft.Length, nR = powerUpsRight.Length;
             float leftBlock = nL > 0 ? nL * kw + nL * keyGap : 0f;              // includes trailing gap
             float rightBlock = nR > 0 ? nR * kw + nR * keyGap : 0f;             // includes leading gap
-            float spaceX = sidePadding + leftBlock;
-            float spaceW = Mathf.Max(kw, w - 2f * sidePadding - leftBlock - rightBlock);
-            float rightFirstX = w - sidePadding - nR * kw - Mathf.Max(0, nR - 1) * keyGap;
+            float spaceX = padL + leftBlock;
+            float spaceW = Mathf.Max(kw, innerW - leftBlock - rightBlock);
+            float rightFirstX = w - padR - nR * kw - Mathf.Max(0, nR - 1) * keyGap;
 
             for (int i = 0; i < _keys.Count; i++)
             {
                 Key k = _keys[i];
-                float y = topPadding + k.Row * (kh + rowGap);
+                float y = padT + k.Row * (kh + gapY);
                 float x;
                 float kwThis = kw;
 
                 switch (k.Kind)
                 {
                     case Kind.Letter:
-                        if (k.Row == 0) x = sidePadding + k.Slot * (kw + keyGap);
+                        if (k.Row == 0) x = padL + k.Slot * (kw + keyGap);
                         else if (k.Row == 1) x = row1X0 + k.Slot * (kw + keyGap);
                         else x = row2X0 + k.Slot * (kw + keyGap);
                         break;
                     case Kind.Shift:
-                        x = sidePadding; kwThis = modW; break;
+                        x = padL; kwThis = modW; break;
                     case Kind.Backspace:
-                        kwThis = modW; x = w - sidePadding - modW; break;
+                        kwThis = modW; x = w - padR - modW; break;
                     case Kind.PowerUpLeft:
-                        x = sidePadding + k.Slot * (kw + keyGap); break;
+                        x = padL + k.Slot * (kw + keyGap); break;
                     case Kind.PowerUpRight:
                         x = rightFirstX + k.Slot * (kw + keyGap); break;
                     default: // Space

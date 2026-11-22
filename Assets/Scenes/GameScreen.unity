@@ -2150,6 +2150,7 @@ MonoBehaviour:
   keyLip: 5.5
   spaceLip: 7
   keyCornerRadius: 14
+  framedRowGap: 12
 --- !u!1 &2000001090
 GameObject:
   m_ObjectHideFlags: 0

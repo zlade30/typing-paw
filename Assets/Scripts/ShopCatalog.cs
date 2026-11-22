@@ -32,8 +32,27 @@ namespace PawType
             public Color spaceFace = new Color(0.533f, 0.773f, 0.184f, 1f);
             public Color spaceLip = new Color(0.310f, 0.576f, 0.106f, 1f);
             public Color spaceText = new Color(0.99f, 1f, 0.97f, 1f);
+            [Tooltip("How the keyboard looks in the shop.")]
+            public Sprite preview;
+            [Tooltip("Drawn behind the keys in the game, filling the keyboard. Left empty, the " +
+                     "keyboard is the plain panel colour.")]
+            public Sprite frame;
+            [Tooltip("Where the keys sit inside the frame, as shares of it: left, top, right, " +
+                     "bottom (top and bottom measured down from the frame's top).")]
+            public Vector4 keysArea = new Vector4(0.05f, 0.25f, 0.95f, 0.905f);
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
+
+            /// <summary>What it costs: nothing if free, else the shop's one keyboard price.</summary>
+            public int Price
+            {
+                get
+                {
+                    if (price <= 0) return 0;
+                    var c = Load();
+                    return c != null && c.keyboardPrice > 0 ? c.keyboardPrice : price;
+                }
+            }
         }
 
         [Serializable]
@@ -50,6 +69,8 @@ namespace PawType
         [Tooltip("Points of score per coin earned at the end of a run.")]
         public int pointsPerCoin = 84;
         public string defaultKeyboard = "Classic";
+        [Tooltip("What every keyboard for sale costs, in coins.")]
+        public int keyboardPrice = 1000;
         public KeyboardTheme[] keyboards = new KeyboardTheme[0];
         public PowerUpPack[] powerUps = new PowerUpPack[0];
 

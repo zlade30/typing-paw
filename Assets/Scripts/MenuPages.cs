@@ -305,10 +305,10 @@ namespace PawType
                 var theme = k;
                 var r = Row(row++, k.displayName, current == k ? "On your keyboard" : "Keyboard colours");
                 KeyboardSwatch(r, k, new Vector2(-300f, 6f));
-                RowAction(r, k.Owned, current == k, k.price,
+                RowAction(r, k.Owned, current == k, k.Price,
                           delegate
                           {
-                              if (Progress.Spend(theme.price))
+                              if (Progress.Spend(theme.Price))
                               {
                                   Progress.Grant(Progress.KeyboardKind, theme.id);
                                   KeyboardChoice.Set(theme.id);

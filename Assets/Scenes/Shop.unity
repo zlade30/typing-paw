@@ -2051,6 +2051,18 @@ MonoBehaviour:
   dotInactive: {fileID: 21300000, guid: d2a1a89f03ca4b3c80231b5dd9e164c9, type: 3}
   dotSpacing: 36
   coinCounter: {fileID: 2300005003}
+  animalsTab:
+    button: {fileID: 2300001005}
+    active: {fileID: 21300000, guid: e8fb4ccdd04944b096bc6d697a0a1ce5, type: 3}
+    inactive: {fileID: 21300000, guid: 87b4f2e12a0341848ae666440a908522, type: 3}
+  keyboardsTab:
+    button: {fileID: 2300001010}
+    active: {fileID: 21300000, guid: 81bc34e1bb5f4c4d868752cd4a33aefd, type: 3}
+    inactive: {fileID: 21300000, guid: a98c2dec57f94eb9b7ff64305592cf70, type: 3}
+  keyboardColumns: 2
+  maxKeyboardRows: 3
+  previewAspect: 1.55
+  keyboardOutline: {r: 0.8, g: 0.62, b: 0.45, a: 1}
   columns: 2
   rows: 2
   cardWidth: 320

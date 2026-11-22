@@ -16,6 +16,10 @@ namespace PawType
     ///
     /// Tapping an owned animal chooses it; tapping one that is for sale buys it if there
     /// are coins enough, or shakes its price if not.
+    ///
+    /// The Keyboards tab swaps the shelf for the keyboard themes in the shop catalog, each
+    /// card showing the theme's picture; buying and choosing work the same way, and the
+    /// chosen theme dresses the keyboard in the game.
     /// </summary>
     public class ShopAnimalGrid : MonoBehaviour
     {
@@ -29,6 +33,29 @@ namespace PawType
         [SerializeField] float dotSpacing = 36f;
         [Tooltip("Shaken along with the price when an animal cannot be afforded. Optional.")]
         [SerializeField] CoinCounter coinCounter;
+
+        [System.Serializable]
+        public class Tab
+        {
+            public Button button;
+            public Sprite active;
+            public Sprite inactive;
+        }
+
+        [Header("Tabs")]
+        [Tooltip("Tapping it shows the animals.")]
+        [SerializeField] Tab animalsTab = new Tab();
+        [Tooltip("Tapping it shows the keyboards.")]
+        [SerializeField] Tab keyboardsTab = new Tab();
+
+        [Header("Keyboard cards")]
+        [Tooltip("Keyboard cards across a page; as many rows as fit below each other.")]
+        [SerializeField, Range(1, 3)] int keyboardColumns = 2;
+        [SerializeField, Range(1, 5)] int maxKeyboardRows = 3;
+        [Tooltip("The shape of the keyboard pictures, width over height.")]
+        [SerializeField] float previewAspect = 1.55f;
+        [Tooltip("Border of a keyboard card that is not the one in use.")]
+        [SerializeField] Color keyboardOutline = new Color(0.80f, 0.62f, 0.45f, 1f);
 
         [Header("Layout")]
         [Tooltip("Cards across and down a page.")]
@@ -87,6 +114,11 @@ namespace PawType
         Vector2 _cell;                               // each card's share of the page
 
         const float NameFromTop = 29f, PillFromBottom = 28f, PillHeight = 58f;
+        const float PreviewInset = 12f, PreviewGap = 8f;
+
+        enum Shelf { Animals, Keyboards }
+        Shelf _shelf = Shelf.Animals;
+
         Vector2 _laidOutFor;
         RectTransform _shaking;
         TMP_Text _shakingLabel;
@@ -96,8 +128,35 @@ namespace PawType
         {
             if (prevButton != null) prevButton.onClick.AddListener(delegate { Turn(-1); });
             if (nextButton != null) nextButton.onClick.AddListener(delegate { Turn(1); });
+            if (animalsTab.button != null) animalsTab.button.onClick.AddListener(delegate { Show(Shelf.Animals); });
+            if (keyboardsTab.button != null) keyboardsTab.button.onClick.AddListener(delegate { Show(Shelf.Keyboards); });
             Progress.Changed += Refresh;
+            PaintTabs();
             Relayout();
+        }
+
+        void Show(Shelf shelf)
+        {
+            if (shelf == _shelf) return;
+            _shelf = shelf;
+            _page = 0;
+            PaintTabs();
+            Relayout();
+        }
+
+        /// <summary>The open tab shows its raised art, the others their resting art.</summary>
+        void PaintTabs()
+        {
+            Paint(animalsTab, _shelf == Shelf.Animals);
+            Paint(keyboardsTab, _shelf == Shelf.Keyboards);
+        }
+
+        static void Paint(Tab tab, bool open)
+        {
+            if (tab.button == null) return;
+            var img = tab.button.targetGraphic as Image;
+            var sprite = open ? tab.active : tab.inactive;
+            if (img != null && sprite != null) img.sprite = sprite;
         }
 
         void OnDestroy()
@@ -129,6 +188,23 @@ namespace PawType
             _laidOutFor = size;
             if (size.x < 10f || size.y < 10f) return;
 
+            if (_shelf == Shelf.Keyboards)
+            {
+                // Keyboard cards keep the picture's shape, so their height is set by their
+                // width: fill the width, then fit as many rows as the height allows.
+                _cols = Mathf.Max(1, keyboardColumns);
+                float cellW = (size.x - gap * (_cols - 1)) / _cols;
+                _card = new Vector2(cardWidth, KeyboardCardHeight());
+                _scale = Mathf.Max(0.1f, cellW / _card.x);
+                float rowH = _card.y * _scale;
+                _rows = Mathf.Clamp(Mathf.FloorToInt((size.y + gap) / (rowH + gap)), 1, Mathf.Max(1, maxKeyboardRows));
+                if (rowH > size.y) { _scale = Mathf.Max(0.1f, size.y / _card.y); rowH = size.y; }
+                _perPage = _cols * _rows;
+                _cell = new Vector2(_card.x * _scale, rowH);
+                Refresh();
+                return;
+            }
+
             // A fixed grid: each card gets an equal share of the space. Its height follows
             // that share's shape, within bounds, then the card scales to fill it.
             _cols = Mathf.Max(1, columns);
@@ -145,7 +221,10 @@ namespace PawType
         void Refresh()
         {
             var catalog = AnimalCatalog.Load();
-            int count = catalog != null && catalog.animals != null ? catalog.animals.Length : 0;
+            var shop = ShopCatalog.Load();
+            int count;
+            if (_shelf == Shelf.Keyboards) count = shop != null && shop.keyboards != null ? shop.keyboards.Length : 0;
+            else count = catalog != null && catalog.animals != null ? catalog.animals.Length : 0;
             _pages = Mathf.Max(1, Mathf.CeilToInt(count / (float)_perPage));
             _page = Mathf.Clamp(_page, 0, _pages - 1);
 
@@ -162,6 +241,7 @@ namespace PawType
             int usedRows = Mathf.Max(1, Mathf.CeilToInt(onPage / (float)_cols));
             float totalH = usedRows * ch + (usedRows - 1) * gap;
             var current = AnimalChoice.Current;
+            var currentKeys = KeyboardChoice.Current;
             for (int k = 0; k < onPage; k++)
             {
                 int col = k % _cols, row = k / _cols;
@@ -169,6 +249,12 @@ namespace PawType
                 float rowW = inRow * cw + (inRow - 1) * gap;
                 float x = -rowW * 0.5f + cw * 0.5f + col * (cw + gap);
                 float y = totalH * 0.5f - ch * 0.5f - row * (ch + gap);
+                if (_shelf == Shelf.Keyboards)
+                {
+                    var t = shop.keyboards[first + k];
+                    if (t != null) KeyboardCard(t, t == currentKeys, new Vector2(x, y));
+                    continue;
+                }
                 var a = catalog.animals[first + k];
                 if (a == null) continue;
                 Card(a, a == current, new Vector2(x, y));
@@ -309,6 +395,139 @@ namespace PawType
             }
             AnimalChoice.Set(a.id);
             Refresh();
+        }
+
+        // ------------------------------------------------------------------ a keyboard card
+
+        float PreviewHeight() { return (cardWidth - 2f * PreviewInset) / Mathf.Max(0.5f, previewAspect); }
+
+        /// <summary>The name band, the picture, then room for the price below it.</summary>
+        float KeyboardCardHeight()
+        {
+            return nameBandHeight + PreviewGap + PreviewHeight() + PreviewGap + PillFromBottom + PillHeight * 0.5f;
+        }
+
+        void KeyboardCard(ShopCatalog.KeyboardTheme t, bool chosen, Vector2 at)
+        {
+            var rt = UiFactory.Rect(_grid, t.id);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = _card;
+            rt.anchoredPosition = at;
+            rt.localScale = new Vector3(_scale, _scale, 1f);
+
+            var bg = rt.gameObject.AddComponent<Image>();
+            bg.sprite = chosen ? KeyArt.KeyCap(chosenTop, chosenFace, chosenLip, 6f, 26f)
+                               : KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+
+            // The keyboard as it looks in the game, between the name and the price.
+            var size = new Vector2(_card.x - 2f * PreviewInset, PreviewHeight());
+            var centre = new Vector2(0f, _card.y * 0.5f - nameBandHeight - PreviewGap - size.y * 0.5f);
+            if (t.preview != null) Picture(rt, "Preview", t.preview, size, centre, true);
+            else MiniKeyboard(rt, t, size, centre);
+
+            var ring = UiFactory.Panel(rt, "Outline", chosen ? chosenOutline : keyboardOutline, UiFactory.RoundedRectOutline());
+            ring.type = Image.Type.Sliced;
+            ring.pixelsPerUnitMultiplier = 20f / 26f;
+            ring.raycastTarget = false;
+            var rrt = ring.rectTransform;
+            rrt.anchorMin = Vector2.zero;
+            rrt.anchorMax = Vector2.one;
+            rrt.offsetMin = new Vector2(-3f, -3f);
+            rrt.offsetMax = new Vector2(3f, 3f);
+
+            var nameRt = UiFactory.Rect(rt, "Name");
+            Place(nameRt, new Vector2(_card.x - 90f, 44f), new Vector2(0f, _card.y * 0.5f - NameFromTop));
+            var name = UiFactory.Label(nameRt, "Label", string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 32f, nameColor);
+            name.fontStyle = FontStyles.Bold;
+            name.textWrappingMode = TextWrappingModes.NoWrap;
+            name.enableAutoSizing = true;
+            name.fontSizeMax = 32f;
+            name.fontSizeMin = 20f;
+
+            var pillAt = new Vector2(0f, -_card.y * 0.5f + PillFromBottom);
+            var pillSize = new Vector2(220f, PillHeight);
+            RectTransform pill;
+            TMP_Text pillLabel;
+            if (chosen) pill = Pill(rt, "Selected", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
+            else if (t.Owned) pill = Pill(rt, "Select", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
+            else pill = PricePill(rt, t.Price, pillSize, pillAt, out pillLabel);
+
+            if (chosen)
+                Picture(rt, "Check", CardArt.CheckBadge(), new Vector2(60f, 60f),
+                        new Vector2(_card.x * 0.5f - 18f, _card.y * 0.5f - 14f), false);
+
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            var theme = t;
+            btn.onClick.AddListener(delegate { Tapped(theme, pill, pillLabel); });
+        }
+
+        void Tapped(ShopCatalog.KeyboardTheme t, RectTransform pill, TMP_Text label)
+        {
+            if (!t.Owned)
+            {
+                if (!Progress.Spend(t.Price))
+                {
+                    _shaking = pill;
+                    _shakingLabel = label;
+                    _shakeAge = 0f;
+                    if (coinCounter != null) coinCounter.Punch();
+                    return;
+                }
+                Progress.Grant(Progress.KeyboardKind, t.id);   // raises Changed, which refreshes
+            }
+            KeyboardChoice.Set(t.id);
+            Refresh();
+        }
+
+        /// <summary>
+        /// For a theme without a picture (the original keyboard): a little keyboard drawn
+        /// in its colours, rows of letter keys over a space bar.
+        /// </summary>
+        void MiniKeyboard(RectTransform card, ShopCatalog.KeyboardTheme t, Vector2 size, Vector2 at)
+        {
+            var panel = UiFactory.Panel(card, "Keyboard", t.panel, UiFactory.RoundedRect());
+            panel.type = Image.Type.Sliced;
+            panel.pixelsPerUnitMultiplier = 20f / 18f;
+            panel.raycastTarget = false;
+            Place(panel.rectTransform, size, at);
+            var prt = panel.rectTransform;
+
+            const float pad = 10f, gapX = 4f, gapY = 6f;
+            float keyW = (size.x - 2f * pad - 9f * gapX) / 10f;
+            float keyH = (size.y - 2f * pad - 3f * gapY) / 4f;
+            var letter = KeyArt.KeyCap(Color.Lerp(t.letterFace, Color.white, 0.08f), t.letterFace, t.letterLip, 3f, 6f);
+            var special = KeyArt.KeyCap(Color.Lerp(t.specialFace, Color.white, 0.08f), t.specialFace, t.specialLip, 3f, 6f);
+            var space = KeyArt.KeyCap(t.spaceTop, t.spaceFace, t.spaceLip, 3f, 6f);
+
+            float RowY(int r) { return size.y * 0.5f - pad - keyH * 0.5f - r * (keyH + gapY); }
+            void Key(Sprite s, float x, float y, float w)
+            {
+                var k = UiFactory.Panel(prt, "Key", Color.white, s);
+                k.type = Image.Type.Sliced;
+                k.raycastTarget = false;
+                Place(k.rectTransform, new Vector2(w, keyH), new Vector2(x, y));
+            }
+            void Row(int r, int n, float y)
+            {
+                float rowW = n * keyW + (n - 1) * gapX;
+                for (int i = 0; i < n; i++) Key(letter, -rowW * 0.5f + keyW * 0.5f + i * (keyW + gapX), y, keyW);
+            }
+
+            Row(0, 10, RowY(0));
+            Row(1, 9, RowY(1));
+            Row(2, 7, RowY(2));
+            float wide = (size.x - 2f * pad - 7f * keyW - 8f * gapX) * 0.5f;   // shift and backspace
+            float edge = size.x * 0.5f - pad - wide * 0.5f;
+            Key(special, -edge, RowY(2), wide);
+            Key(special, edge, RowY(2), wide);
+            Key(space, 0f, RowY(3), 6f * keyW + 5f * gapX);
         }
 
         // ------------------------------------------------------------------ pieces
