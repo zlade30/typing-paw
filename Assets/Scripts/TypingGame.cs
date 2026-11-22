@@ -173,6 +173,12 @@ namespace PawType
         [SerializeField] Vector4 hudBoxPadding = new Vector4(14f, 2f, 8f, 2f);
         [Tooltip("... and its corners' radius.")]
         [SerializeField] float hudBoxRadius = 22f;
+        [Tooltip("The coins box in the top right corner, on the same box as SCORE: its size " +
+                 "and its place from that corner (under the buttons) ...")]
+        [SerializeField] Vector2 hudCoinsSize = new Vector2(150f, 96f);
+        [SerializeField] Vector2 hudCoinsAt = new Vector2(-28f, -130f);
+        [Tooltip("... and how much it swells when a coin comes in.")]
+        [SerializeField, Range(0f, 0.5f)] float hudCoinsPop = 0.15f;
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -274,7 +280,11 @@ namespace PawType
         TMP_Text _cardTitle, _statCleared, _statAccuracy, _statScore, _nextLevel, _cardNote;
         RectTransform _cardRoot, _cardStar, _cardButton;
         float _cardAge;
-        TMP_Text _overCleared, _overAccuracy, _overScore, _overBest, _overCoins;
+        TMP_Text _overCleared, _overAccuracy, _overScore, _overBest;
+        RectTransform _coinsBox;
+        TMP_Text _coinsLabel;
+        int _coinsPaid;             // coins already paid out for this run's score
+        float _coinPop = 99f;
         RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
         float _overAge;
         RectTransform _saveRoot, _saveIcon;
@@ -375,6 +385,7 @@ namespace PawType
 
         void Update()
         {
+            StepCoinPop(Time.unscaledDeltaTime);
             // Polled rather than pushed. The meter moves from several places — a word
             // landing, Fire burning the pile down over a second and a half, a level reset,
             // Retry — and a flag read once a frame catches all of them without every one
@@ -696,8 +707,42 @@ namespace PawType
             if (points <= 0) return;
             _score += points;
             _levelScore += points;
+            PayCoins();
             UpdateHud();
             if (_state == State.Playing && _goal > 0 && _levelScore >= _goal) FinishLevel();
+        }
+
+        /// <summary>
+        /// The score pays out in coins as it grows, one for every <c>pointsPerCoin</c>
+        /// points: each lands in the bank straight away and the coins box in the corner
+        /// counts it in with a little pop. Nothing is left to pay at the end of the run.
+        /// </summary>
+        void PayCoins()
+        {
+            var shop = ShopCatalog.Load();
+            int perCoin = shop != null ? Mathf.Max(1, shop.pointsPerCoin) : 84;
+            int earned = _score / perCoin;
+            if (earned <= _coinsPaid) return;
+            Progress.AddCoins(earned - _coinsPaid);
+            _coinsPaid = earned;
+            UpdateCoins();
+            _coinPop = 0f;
+        }
+
+        void UpdateCoins()
+        {
+            if (_coinsLabel == null) return;
+            _coinsLabel.text = Progress.Coins.ToString("N0");
+        }
+
+        /// <summary>The coins box swells a little and settles each time a coin comes in.</summary>
+        void StepCoinPop(float dt)
+        {
+            if (_coinsBox == null || _coinPop > 1f) return;
+            _coinPop += dt / 0.3f;
+            float k = Mathf.Clamp01(_coinPop);
+            float s = 1f + hudCoinsPop * Mathf.Sin(k * Mathf.PI) * (1f - k * 0.3f);
+            _coinsBox.localScale = new Vector3(s, s, 1f);
         }
 
         void OnOrbArrived(WordVariant variant)
@@ -771,13 +816,6 @@ namespace PawType
             if (spawner != null) spawner.Running = false;
             SaveBestLevel(_level);
 
-            // The run's score pays out in coins for the shop.
-            var shop = ShopCatalog.Load();
-            int perCoin = shop != null ? Mathf.Max(1, shop.pointsPerCoin) : 84;
-            int coins = _score / perCoin;
-            Progress.AddCoins(coins);
-            if (_overCoins != null) _overCoins.text = "+" + coins.ToString("N0");
-
             int acc = _runKeystrokes > 0
                 ? Mathf.RoundToInt(100f * (_runKeystrokes - _runWrongKeys) / _runKeystrokes) : 100;
             if (_overCleared != null)
@@ -839,6 +877,7 @@ namespace PawType
             if (_saveRoot != null) _saveRoot.gameObject.SetActive(false);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
+            _coinsPaid = 0;
             ResetRunTallies();
             BeginLevel(1);
             StartRun();
@@ -970,6 +1009,57 @@ namespace PawType
         }
 
         /// <summary>
+        /// The coins in the bank, in the top right corner under the buttons: the same box
+        /// and rimmed text as SCORE, mirrored to the right, with a coin beside the number.
+        /// </summary>
+        void BuildCoinsBox()
+        {
+            var parent = hudButtons != null ? hudButtons.parent as RectTransform
+                       : scorePanel != null ? scorePanel.parent as RectTransform : null;
+            if (parent == null) return;
+            _coinsBox = UiFactory.Rect(parent, "CoinsPanel");
+            _coinsBox.anchorMin = _coinsBox.anchorMax = new Vector2(1f, 1f);
+            _coinsBox.pivot = new Vector2(1f, 1f);
+            _coinsBox.sizeDelta = hudCoinsSize;
+            _coinsBox.anchoredPosition = hudCoinsAt;
+            // Mirrored padding: the box reaches further on the outer (right) side.
+            if (hudBoxColor.a > 0f)
+                UiFactory.BoxBehind(_coinsBox, hudBoxColor,
+                    new Vector4(hudBoxPadding.z, hudBoxPadding.y, hudBoxPadding.x, hudBoxPadding.w), hudBoxRadius);
+
+            var cap = UiFactory.Label(_coinsBox, "Caption", "COINS", hudCaptionSize, hudCaptionColor);
+            var capRt = (RectTransform)cap.transform;
+            capRt.anchorMin = new Vector2(0f, 0.72f);
+            capRt.anchorMax = new Vector2(1f, 1f);
+            cap.alignment = TextAlignmentOptions.Right;
+            cap.characterSpacing = 6f;
+            Rim(cap);
+
+            float coin = hudCoinsSize.y * 0.42f;
+            var coinSprite = Resources.Load<Sprite>("PowerUps/Cards/Coin");
+            var icon = UiFactory.Panel(_coinsBox, "Coin", Color.white, coinSprite != null ? coinSprite : CardArt.Coin());
+            icon.type = Image.Type.Simple;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            var irt = icon.rectTransform;
+            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.39f);
+            irt.pivot = new Vector2(0f, 0.5f);
+            irt.sizeDelta = new Vector2(coin, coin);
+            irt.anchoredPosition = Vector2.zero;
+
+            _coinsLabel = UiFactory.Label(_coinsBox, "Value", "", hudScoreSize, hudFigureColor);
+            var valRt = (RectTransform)_coinsLabel.transform;
+            valRt.anchorMin = new Vector2(0f, 0f);
+            valRt.anchorMax = new Vector2(1f, 0.78f);
+            valRt.offsetMin = new Vector2(coin + 6f, 0f);
+            _coinsLabel.alignment = TextAlignmentOptions.Right;
+            _coinsLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            Rim(_coinsLabel);
+            UiFactory.ShrinkToFit(_coinsLabel, hudScoreSize * 0.4f);
+            UpdateCoins();
+        }
+
+        /// <summary>
         /// A level or score readout: a small caption over a big number, left-aligned in
         /// the column down the top left, on a soft dark box with the text's own dark rim,
         /// so it reads whatever scenery is behind it. The number shrinks rather than spill
@@ -1011,6 +1101,7 @@ namespace PawType
         {
             if (levelPanel != null) _levelLabel = HudTile(levelPanel, "LVL", hudLevelSize);
             if (scorePanel != null) _scoreLabel = HudTile(scorePanel, "SCORE", hudScoreSize);
+            BuildCoinsBox();
             if (hudButtons != null)
             {
                 for (int i = 0; i < hudIcons.Length; i++)
@@ -1369,33 +1460,6 @@ namespace PawType
                             new Vector2(52f, Height(overRaysRightSprite, 52f, 80f)), new Vector2(140f, 432f));
             _overRaysL = raysL != null ? raysL.rectTransform : null;
             _overRaysR = raysR != null ? raysR.rectTransform : null;
-
-            // The subtitle, and beside it what the run earned in coins.
-            var subRt = UiFactory.Rect(_overRoot, "Subtitle");
-            Place(subRt, new Vector2(400f, 44f), new Vector2(-82f, 206f));
-            var sub = UiFactory.Label(subRt, "Label", "You reached the limit.", 32f, cardTextColor);
-            UiFactory.ShrinkToFit(sub, 18f);
-            sub.fontStyle = FontStyles.Bold;
-            var coinRt = UiFactory.Rect(_overRoot, "Coins");
-            Place(coinRt, new Vector2(170f, 50f), new Vector2(208f, 206f));
-            var coinIcon = UiFactory.Panel(coinRt, "Coin", Color.white, CardArt.Coin());
-            coinIcon.type = Image.Type.Simple;
-            coinIcon.raycastTarget = false;
-            var cirt = coinIcon.rectTransform;
-            cirt.anchorMin = cirt.anchorMax = new Vector2(0f, 0.5f);
-            cirt.pivot = new Vector2(0f, 0.5f);
-            cirt.sizeDelta = new Vector2(44f, 44f);
-            cirt.anchoredPosition = new Vector2(0f, 0f);
-            var coinTextRt = UiFactory.Rect(coinRt, "Amount");
-            coinTextRt.anchorMin = new Vector2(0f, 0f);
-            coinTextRt.anchorMax = new Vector2(1f, 1f);
-            coinTextRt.offsetMin = new Vector2(52f, 0f);
-            coinTextRt.offsetMax = Vector2.zero;
-            _overCoins = UiFactory.Label(coinTextRt, "Label", "+0", 36f, CardArt.CoinTextColor);
-            UiFactory.ShrinkToFit(_overCoins, 18f);
-            _overCoins.fontStyle = FontStyles.Bold;
-            _overCoins.alignment = TextAlignmentOptions.Left;
-            _overCoins.textWrappingMode = TextWrappingModes.NoWrap;
 
             // The run's stats, on the level card's tiles.
             _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared", cardValueColor,
