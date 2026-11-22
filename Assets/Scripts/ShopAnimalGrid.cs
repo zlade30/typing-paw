@@ -96,6 +96,8 @@ namespace PawType
         [Tooltip("How much a card's name arches with its ribbon: the arc's radius, in card units. " +
                  "Smaller bends more; 0 keeps it straight.")]
         [SerializeField] float nameArc = 560f;
+        [Tooltip("Nudges a card's name up (positive) from the middle of its ribbon's band, in card units.")]
+        [SerializeField] float nameLift = 2f;
         [Tooltip("A ribbon fits its name: the least its middle (between its ends) may be, in card units ...")]
         [SerializeField] float ribbonMinMiddle = 60f;
         [Tooltip("... the room either side of the name inside it ...")]
@@ -546,7 +548,10 @@ namespace PawType
                     fits = true;
                 }
             }
-            var nameAt = nameFromTop > 0f ? new Vector2(0f, Y(nameFromTop)) : ribbonAt + new Vector2(0f, 3f);
+            // On the middle of the ribbon's band, which sits above the picture's middle
+            // when its ends hang below it.
+            float bandRise = ribbon != null && rib != null ? BandRise(ribbon) * rib.rectTransform.rect.height : 0f;
+            var nameAt = nameFromTop > 0f ? new Vector2(0f, Y(nameFromTop)) : ribbonAt + new Vector2(0f, bandRise + nameLift);
             var nameRt = UiFactory.Rect(card, "Name");
             Place(nameRt, new Vector2(w * 0.52f, 46f), nameAt);
             var name = UiFactory.Label(nameRt, "Label", text, 34f, nameColor);
@@ -562,7 +567,8 @@ namespace PawType
                 float ribW = Mathf.Min(w * ribbonMaxWidth, capL + capR + middle);
                 rib.rectTransform.sizeDelta = new Vector2(ribW, ribH);
                 nameRt.sizeDelta = new Vector2(Mathf.Max(20f, ribW - capL - capR - 6f), 46f);
-                nameRt.anchoredPosition = nameAt + new Vector2((capL - capR) * 0.5f, 0f);
+                nameAt = ribbonAt + new Vector2((capL - capR) * 0.5f, BandRise(ribbon) * ribH + nameLift);
+                nameRt.anchoredPosition = nameAt;
             }
 
             name.enableAutoSizing = true;
@@ -570,6 +576,17 @@ namespace PawType
             name.fontSizeMin = 16f;
             // Bent a little, following the ribbon's arch.
             if (nameArc > 1f) name.gameObject.AddComponent<CurvedText>().radius = nameArc;
+        }
+
+        /// <summary>
+        /// How far the middle of a ribbon's band sits above the middle of its picture, as a
+        /// share of the picture's height. A ribbon's sprite marks its band's middle with its
+        /// pivot (UI images draw from their rect and ignore the pivot), measured down the
+        /// picture's middle column, where only the band is.
+        /// </summary>
+        static float BandRise(Sprite ribbon)
+        {
+            return ribbon.rect.height > 0f ? ribbon.pivot.y / ribbon.rect.height - 0.5f : 0f;
         }
 
         /// <summary>
