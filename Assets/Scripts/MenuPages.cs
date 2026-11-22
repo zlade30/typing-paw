@@ -62,30 +62,14 @@ namespace PawType
         /// The home screen's own additions: Animals and Shop buttons under Play, which load
         /// those screens' scenes, and the coin count in the top corner.
         /// </summary>
-        public void BuildHome(RectTransform playSlot, string animalsScene, string shopScene)
+        /// <summary>
+        /// The home screen's coin count, top right, with a + that opens
+        /// <paramref name="shopScene"/>. The buttons are the home screen's own.
+        /// </summary>
+        public void BuildHome(string shopScene)
         {
             if (_canvas == null) return;
-
-            if (playSlot != null)
-            {
-                var parent = (RectTransform)playSlot.parent;
-                var row = UiFactory.Rect(parent, "MenuButtons");
-                row.anchorMin = row.anchorMax = playSlot.anchorMin;
-                row.pivot = new Vector2(0.5f, 0.5f);
-                row.sizeDelta = new Vector2(440f, 100f);
-                // Just under Play, whatever its size: the slot's centre, down half its
-                // height, a gap, and half the row.
-                var slot = playSlot.rect;
-                float centreY = playSlot.anchoredPosition.y + (0.5f - playSlot.pivot.y) * slot.height;
-                row.anchoredPosition = new Vector2(playSlot.anchoredPosition.x + (0.5f - playSlot.pivot.x) * slot.width,
-                                                   centreY - slot.height * 0.5f - 40f - 50f);
-                CapButton(row, "Animals", "Animals", 36f, new Vector2(210f, 100f), new Vector2(-115f, 0f),
-                          Cream, delegate { Load(animalsScene); });
-                CapButton(row, "Shop", "Shop", 36f, new Vector2(210f, 100f), new Vector2(115f, 0f),
-                          Orange, delegate { Load(shopScene); });
-            }
-
-            CoinPill(_canvas);
+            CoinPill(_canvas, delegate { Load(shopScene); });
             Progress.Changed += RefreshCoins;
             RefreshCoins();
         }
@@ -174,7 +158,7 @@ namespace PawType
         }
 
         /// <summary>The coin count: a coin and the number, on a cream pill, top right.</summary>
-        RectTransform CoinPill(RectTransform parent)
+        RectTransform CoinPill(RectTransform parent, Action onPlus = null)
         {
             var pill = UiFactory.Panel(parent, "Coins", new Color(1f, 0.97f, 0.91f, 0.96f));
             Rounded(pill, 34f);
@@ -198,7 +182,7 @@ namespace PawType
             var lrt = UiFactory.Rect(rt, "Amount");
             Stretch(lrt);
             lrt.offsetMin = new Vector2(70f, 0f);
-            lrt.offsetMax = new Vector2(-16f, 0f);
+            lrt.offsetMax = new Vector2(onPlus != null ? -76f : -16f, 0f);
             var l = UiFactory.Label(lrt, "Label", "0", 36f, CardArt.CoinTextColor);
             l.fontStyle = FontStyles.Bold;
             l.alignment = TextAlignmentOptions.Right;
@@ -208,6 +192,19 @@ namespace PawType
             l.fontSizeMin = 20f;
             _coinLabels.Add(l);
             _coinPills.Add(rt);
+
+            if (onPlus != null)
+            {
+                // A round green + on the pill's right end, for more coins.
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x + 60f, rt.sizeDelta.y);
+                pill.raycastTarget = false;
+                var plus = CapButton(rt, "More", "+", 44f, new Vector2(56f, 56f), Vector2.zero, Green, onPlus);
+                var prt = (RectTransform)plus.transform;
+                prt.anchorMin = prt.anchorMax = new Vector2(1f, 0.5f);
+                prt.pivot = new Vector2(1f, 0.5f);
+                prt.anchoredPosition = new Vector2(-6f, 0f);
+                plus.image.sprite = KeyArt.KeyCap(Green.Top, Green.Face, Green.Lip, ButtonLip, 25f);
+            }
             return rt;
         }
 

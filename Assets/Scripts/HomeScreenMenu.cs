@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -6,176 +8,390 @@ using UnityEngine.UI;
 namespace PawType
 {
     /// <summary>
-    /// The home screen's Play button, with Animals and Shop under it. Built at runtime for
-    /// the same reason as the rest of the UI: a TMP label in scene YAML would need a font
-    /// asset GUID that does not exist until TMP Essential Resources has been imported.
+    /// The home screen's buttons: a big Play in the middle, and Themes, Shop and Watch Ads
+    /// in a row under it, with a bubble over Watch Ads saying what the ads earn. The coin
+    /// count sits top right with a + for the shop.
     ///
-    /// Play is a big raised keycap, like the keyboard's keys, with a play mark beside its
-    /// word. It breathes gently, a shine sweeps across it now and then, a warm glow pulses
-    /// behind it, and it squashes down when pressed.
+    /// The buttons are drawn art (Resources/Home), all cut from one sheet, so they are laid
+    /// out as they sit on that sheet, scaled by <see cref="artScale"/>, around Play's middle,
+    /// which is the play slot's middle. The art is blank; each button's icon (cut from the
+    /// mock-up) and word are put on its face here, so the words can change. Every button squashes when pressed; Play also
+    /// breathes and a shine sweeps across it now and then.
+    ///
+    /// Watch Ads plays a rewarded ad (see <see cref="RewardedAds"/>); every
+    /// <see cref="adsPerSavePoint"/> ads watched bank one Save Point.
     /// </summary>
     public class HomeScreenMenu : MonoBehaviour
     {
         [Header("Scene refs")]
-        [Tooltip("Empty container the button is built inside, so you can position it by dragging.")]
+        [Tooltip("Empty container the buttons are built around: Play sits on its middle.")]
         [SerializeField] RectTransform playSlot;
 
         [Header("Behaviour")]
         [SerializeField] string sceneToLoad = "GameScreen";
-        [Tooltip("Scenes the Animals and Shop buttons load. Must be in Build Settings.")]
-        [SerializeField] string animalsScene = "Animals";
+        [Tooltip("What Themes opens: where the player chooses their animal.")]
+        [SerializeField] string themesScene = "Animals";
         [SerializeField] string shopScene = "Shop";
 
-        [Header("Play button")]
-        [SerializeField] string label = "PLAY";
-        [SerializeField] float playFontSize = 76f;
-        [SerializeField] Vector2 playSize = new Vector2(520f, 196f);
-        [Tooltip("The keycap's face, top and bottom of its gradient, and the side under it.")]
-        [SerializeField] Color playTop = new Color(0.64f, 0.88f, 0.38f, 1f);
-        [SerializeField] Color playFace = new Color(0.40f, 0.73f, 0.18f, 1f);
-        [SerializeField] Color playLip = new Color(0.22f, 0.48f, 0.08f, 1f);
-        [SerializeField] Color playText = Color.white;
-        [Tooltip("The rim round the word and the play mark's shadow.")]
-        [SerializeField] Color playOutline = new Color(0.16f, 0.38f, 0.05f, 1f);
-        [SerializeField] float playLipDepth = 12f;
-        [SerializeField] float playCornerRadius = 44f;
-        [Tooltip("The soft glow behind the button. Clear for none.")]
-        [SerializeField] Color playGlow = new Color(1f, 0.93f, 0.6f, 0.55f);
+        [Header("Watch Ads")]
+        [Tooltip("Ads to watch for one Save Point.")]
+        [SerializeField, Min(1)] int adsPerSavePoint = 2;
+        [SerializeField] string savePointName = "SavePoint";
+        [SerializeField] Color bubbleText = new Color(0.45f, 0.23f, 0.07f, 1f);
+        [Tooltip("The bubble's words; the bubble widens to fit them.")]
+        [SerializeField] float bubbleWordsSize = 28f;
+
+        [Header("Layout")]
+        [Tooltip("Canvas units per pixel of the button art.")]
+        [SerializeField] float artScale = 0.49f;
+        [Tooltip("The Watch Ads bubble, bigger than the rest so its words read.")]
+        [SerializeField] float bubbleScale = 1.2f;
+
+        [Header("Logo")]
+        [Tooltip("How much of the screen's width the logo may take.")]
+        [SerializeField, Range(0.4f, 1f)] float logoWidth = 0.86f;
+        [Tooltip("The gap between the logo and Play, in canvas units.")]
+        [SerializeField] float logoGap = 18f;
+        [Tooltip("Room kept clear at the top of the screen, for the coin count.")]
+        [SerializeField] float logoTopRoom = 120f;
 
         [Header("Play button motion")]
         [Tooltip("How much it grows and shrinks as it breathes.")]
-        [SerializeField, Range(0f, 0.1f)] float breathe = 0.035f;
+        [SerializeField, Range(0f, 0.1f)] float breathe = 0.03f;
         [Tooltip("Seconds for one breath.")]
         [SerializeField] float breathTime = 1.8f;
         [Tooltip("Seconds between shines across it.")]
         [SerializeField] float shineEvery = 2.6f;
-        [Tooltip("How far it squashes while held down.")]
-        [SerializeField, Range(0f, 0.2f)] float pressSquash = 0.08f;
+        [Tooltip("How far a button squashes while held down.")]
+        [SerializeField, Range(0f, 0.2f)] float pressSquash = 0.07f;
+
+        // Where each piece sits on the art sheet (pixels, from its top left), and Play's middle.
+        static readonly Rect PlayArt = new Rect(52f, 49f, 1434f, 458f);
+        static readonly Rect ThemesArt = new Rect(2f, 645f, 538f, 267f);
+        static readonly Rect ShopArt = new Rect(541f, 632f, 487f, 280f);
+        static readonly Rect AdsArt = new Rect(1021f, 664f, 514f, 255f);
+        static readonly Rect BubbleArt = new Rect(1123f, 500f, 407f, 192f);
+        static readonly Vector2 BubbleTail = new Vector2(1188f, 688f);     // its tail's tip
+        static readonly Vector2 PlayMiddle = new Vector2(769f, 278f);
+        // In the bubble's art (pixels): the icon's size and middle, where the words start and
+        // how tall their box is, and the room from where they end to the art's right edge
+        // (padding, the round end, the rays).
+        const float BubbleIcon = 80f, BubbleWordsLeft = 130f, BubbleWordsTop = 28f,
+                    BubbleWordsHeight = 124f, BubbleWordsRight = 103f;
+        static readonly Vector2 BubbleIconAt = new Vector2(78f, 92f);
+
+        /// <summary>
+        /// What a button shows on its face: an icon and a word beside it, centred together
+        /// on the face's middle. Sizes are in the art's pixels.
+        /// </summary>
+        struct Face
+        {
+            public string Icon, Label;
+            public Vector2 Middle;          // the face's middle, from the art's top left
+            public float Width;             // how wide the face is; icon and word stay inside
+            public float IconHeight, FontSize, Gap, OutlineWidth, LineSpacing;
+            public Color Text, Outline;
+        }
+
+        static readonly Face PlayFace = new Face
+        {
+            Icon = "HomeIconPlay", Label = "Play", Middle = new Vector2(720f, 200f), Width = 1145f,
+            IconHeight = 175f, FontSize = 230f, Gap = 48f,
+            Text = new Color(0.13f, 0.4f, 0.04f), Outline = new Color(1f, 0.99f, 0.93f), OutlineWidth = 0.12f
+        };
+        static readonly Face ThemesFace = new Face
+        {
+            Icon = "HomeIconThemes", Label = "Themes", Middle = new Vector2(285f, 145f), Width = 465f,
+            IconHeight = 118f, FontSize = 90f, Gap = 14f,
+            Text = new Color(0.42f, 0.22f, 0.08f), Outline = new Color(1f, 0.97f, 0.9f), OutlineWidth = 0f
+        };
+        static readonly Face ShopFace = new Face
+        {
+            Icon = "HomeIconShop", Label = "Shop", Middle = new Vector2(238f, 153f), Width = 450f,
+            IconHeight = 112f, FontSize = 96f, Gap = 16f,
+            Text = Color.white, Outline = new Color(0.62f, 0.29f, 0.03f), OutlineWidth = 0.2f
+        };
+        static readonly Face AdsFace = new Face
+        {
+            Icon = "HomeIconAds", Label = "Watch\nAds", Middle = new Vector2(235f, 131f), Width = 445f,
+            IconHeight = 138f, FontSize = 74f, Gap = 14f, LineSpacing = -22f,
+            Text = Color.white, Outline = new Color(0.36f, 0.13f, 0.58f), OutlineWidth = 0.2f
+        };
+
+        class Pressable
+        {
+            public RectTransform Rt;
+            public PressHold Hold;
+            public float Squash;
+            public bool Breathes;
+        }
 
         MenuPages _pages;
-        RectTransform _play;
-        Image _glow;
+        RectTransform _canvas, _bubble, _adsButton;
         UiShine _shine;
-        PressHold _hold;
-        float _time, _shineAt, _squash;
+        readonly List<Pressable> _pressables = new List<Pressable>();
+        float _time, _shineAt = 0.8f;
+        TMP_Text _toast;
+        float _toastAge = 99f;
+        Vector2 _bubbleAt, _logoAt;
+        RectTransform _logo;
 
         void Start()
         {
             UiFactory.WarnIfTmpMissing();
             if (playSlot == null)
             {
-                Debug.LogError("[PawType] HomeScreenMenu has no playSlot assigned; no button will appear.", this);
+                Debug.LogError("[PawType] HomeScreenMenu has no playSlot assigned; no buttons will appear.", this);
                 return;
             }
-
-            BuildPlay();
-
-            // Animals and Shop under Play, and the coin count.
             var canvas = playSlot.GetComponentInParent<Canvas>();
+            _canvas = canvas != null ? (RectTransform)canvas.rootCanvas.transform : playSlot;
+
+            var play = ArtButton("PlayButton", "HomePlay", PlayArt, PlayFace, Play);
+            if (play != null)
+            {
+                _pressables[_pressables.Count - 1].Breathes = true;
+                _shine = UiShine.On(play.targetGraphic);
+            }
+            ArtButton("ThemesButton", "HomeThemes", ThemesArt, ThemesFace, delegate { Load(themesScene); });
+            ArtButton("ShopButton", "HomeShop", ShopArt, ShopFace, delegate { Load(shopScene); });
+            var ads = ArtButton("WatchAdsButton", "HomeWatchAds", AdsArt, AdsFace, WatchAd);
+            if (ads != null) _adsButton = (RectTransform)ads.transform;
+            BuildBubble();
+            BuildLogo();
+
+            // The coin count, top right, with its + for the shop.
             if (canvas != null)
             {
-                _pages = new MenuPages((RectTransform)canvas.rootCanvas.transform);
-                _pages.BuildHome(playSlot, animalsScene, shopScene);
+                _pages = new MenuPages(_canvas);
+                _pages.BuildHome(shopScene);
             }
         }
 
-        void BuildPlay()
+        /// <summary>
+        /// The game's logo above Play: as wide as <see cref="logoWidth"/> allows, smaller if
+        /// the space between Play and the coin count is shorter than that.
+        /// </summary>
+        void BuildLogo()
         {
-            // The glow first, so it sits behind the button.
-            if (playGlow.a > 0f)
-            {
-                _glow = UiFactory.Panel(playSlot, "PlayGlow", playGlow, PressShapes.Glow());
-                _glow.type = Image.Type.Simple;
-                _glow.raycastTarget = false;
-                var g = _glow.rectTransform;
-                g.anchorMin = g.anchorMax = g.pivot = new Vector2(0.5f, 0.5f);
-                g.sizeDelta = new Vector2(playSize.x * 1.45f, playSize.y * 2.1f);
-                g.anchoredPosition = Vector2.zero;
-            }
-
-            var cap = KeyArt.KeyCap(playTop, playFace, playLip, playLipDepth, playCornerRadius);
-            var btn = UiFactory.KeyButton(playSlot, "PlayButton", label, playFontSize, Color.white, playText, cap);
-            _play = (RectTransform)btn.transform;
-            _play.anchorMin = _play.anchorMax = _play.pivot = new Vector2(0.5f, 0.5f);
-            _play.sizeDelta = playSize;
-            _play.anchoredPosition = Vector2.zero;
-            btn.onClick.AddListener(Play);
-
-            // The word and the play mark side by side on the face, above its side.
-            var face = UiFactory.Rect(_play, "Face");
-            face.anchorMin = Vector2.zero;
-            face.anchorMax = Vector2.one;
-            face.offsetMin = new Vector2(0f, KeyArt.FaceInset(playLipDepth));
-            face.offsetMax = Vector2.zero;
-
-            var text = btn.GetComponentInChildren<TMP_Text>();
-            float icon = playFontSize * 0.78f, gap = playFontSize * 0.24f;
-            float textW = 0f;
-            if (text != null)
-            {
-                text.rectTransform.SetParent(face, false);
-                text.fontStyle = FontStyles.Bold;
-                text.textWrappingMode = TextWrappingModes.NoWrap;
-                text.characterSpacing = 4f;
-                text.outlineWidth = 0.22f;
-                text.outlineColor = playOutline;
-                textW = text.GetPreferredValues(text.text).x;
-            }
-            float total = icon + gap + textW;
-            float left = -total * 0.5f;
-
-            // The play mark, with a shadow under it like the word's rim.
-            var shadow = MarkImage(face, "PlayMarkShadow", playOutline, icon);
-            shadow.anchoredPosition = new Vector2(left + icon * 0.5f + 2f, -4f);
-            var mark = MarkImage(face, "PlayMark", playText, icon);
-            mark.anchoredPosition = new Vector2(left + icon * 0.5f, 0f);
-
-            if (text != null)
-            {
-                var t = text.rectTransform;
-                t.anchorMin = t.anchorMax = t.pivot = new Vector2(0.5f, 0.5f);
-                t.sizeDelta = new Vector2(textW + 8f, playSize.y);
-                t.anchoredPosition = new Vector2(left + icon + gap + textW * 0.5f, 2f);
-            }
-
-            _shine = UiShine.On(btn.targetGraphic);
-            _hold = btn.gameObject.AddComponent<PressHold>();
-            _shineAt = 0.8f;
-        }
-
-        static RectTransform MarkImage(RectTransform parent, string name, Color color, float size)
-        {
-            var img = UiFactory.Panel(parent, name, color, PressShapes.PlayMark());
+            var sprite = Resources.Load<Sprite>("Home/HomeLogo");
+            if (sprite == null) return;
+            var img = UiFactory.Panel(playSlot, "Logo", Color.white, sprite);
             img.type = Image.Type.Simple;
+            img.preserveAspect = true;
             img.raycastTarget = false;
+            _logo = img.rectTransform;
+            _logo.anchorMin = _logo.anchorMax = new Vector2(0.5f, 0.5f);
+            _logo.pivot = new Vector2(0.5f, 0f);
+
+            float aspect = sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
+            float playTop = Place(PlayArt.center).y + PlayArt.height * 0.5f * artScale;
+            float bottom = playTop + logoGap;
+            float roomHigh = Mathf.Max(100f, _canvas.rect.height * 0.5f - logoTopRoom - bottom);
+            float w = Mathf.Max(300f, _canvas.rect.width) * logoWidth;
+            float h = w / aspect;
+            if (h > roomHigh) { h = roomHigh; w = h * aspect; }
+            _logo.sizeDelta = new Vector2(w, h);
+            _logoAt = new Vector2(0f, bottom);
+            _logo.anchoredPosition = _logoAt;
+            _logo.SetAsFirstSibling();
+        }
+
+        Vector2 Place(Vector2 sheetPoint)
+        {
+            return new Vector2(sheetPoint.x - PlayMiddle.x, PlayMiddle.y - sheetPoint.y) * artScale;
+        }
+
+        Button ArtButton(string name, string art, Rect at, Face face, Action onClick)
+        {
+            var sprite = Resources.Load<Sprite>("Home/" + art);
+            if (sprite == null)
+            {
+                Debug.LogError("[PawType] Missing home screen art Resources/Home/" + art, this);
+                return null;
+            }
+            var img = UiFactory.Panel(playSlot, name, Color.white, sprite);
+            img.type = Image.Type.Simple;
+            img.raycastTarget = true;
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(size, size);
-            return rt;
+            rt.sizeDelta = at.size * artScale;
+            rt.anchoredPosition = Place(at.center);
+
+            var btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+            colors.fadeDuration = 0.06f;
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            if (onClick != null) btn.onClick.AddListener(delegate { onClick(); });
+
+            _pressables.Add(new Pressable { Rt = rt, Hold = img.gameObject.AddComponent<PressHold>() });
+            Dress(rt, at, face);
+            return btn;
+        }
+
+        /// <summary>The button's icon and word, side by side, centred on its face.</summary>
+        void Dress(RectTransform button, Rect at, Face face)
+        {
+            float k = artScale;
+            var icon = Resources.Load<Sprite>("Home/" + face.Icon);
+            float iconH = face.IconHeight * k;
+            float iconW = icon != null ? iconH * icon.rect.width / Mathf.Max(1f, icon.rect.height) : 0f;
+
+            var t = UiFactory.Label(button, "Label", face.Label, face.FontSize * k, face.Text);
+            t.fontStyle = FontStyles.Bold;
+            t.alignment = TextAlignmentOptions.Center;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.lineSpacing = face.LineSpacing;
+            t.raycastTarget = false;
+            if (face.OutlineWidth > 0f)
+            {
+                t.outlineWidth = face.OutlineWidth;
+                t.outlineColor = face.Outline;
+            }
+            var size = t.GetPreferredValues(t.text);
+            float gap = icon != null ? face.Gap * k : 0f;
+            float total = iconW + gap + size.x;
+
+            // Too wide for the face: the icon and word shrink together until they fit, with
+            // room to spare at the face's round ends.
+            float room = face.Width * 0.8f * k;
+            if (total > room)
+            {
+                float fit = room / total;
+                t.fontSize *= fit;
+                iconW *= fit;
+                iconH *= fit;
+                gap *= fit;
+                size = t.GetPreferredValues(t.text);
+                total = iconW + gap + size.x;
+            }
+
+            // The face's middle, from the button's centre.
+            var middle = new Vector2(face.Middle.x - at.width * 0.5f, at.height * 0.5f - face.Middle.y) * k;
+            float left = middle.x - total * 0.5f;
+
+            if (icon != null)
+            {
+                var i = UiFactory.Panel(button, "Icon", Color.white, icon);
+                i.type = Image.Type.Simple;
+                i.preserveAspect = true;
+                i.raycastTarget = false;
+                var irt = i.rectTransform;
+                irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0.5f, 0.5f);
+                irt.sizeDelta = new Vector2(iconW, iconH);
+                irt.anchoredPosition = new Vector2(left + iconW * 0.5f, middle.y);
+            }
+            var trt = t.rectTransform;
+            trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
+            trt.sizeDelta = new Vector2(size.x + 8f, Mathf.Max(size.y, face.FontSize * k * 1.3f));
+            trt.anchoredPosition = new Vector2(left + iconW + gap + size.x * 0.5f, middle.y);
+            t.transform.SetAsLastSibling();
+        }
+
+        /// <summary>
+        /// The bubble over Watch Ads: a Save Point and what the ads earn. As wide as its
+        /// words need: only its plain middle stretches (the art's borders keep the tail,
+        /// the round ends and the rays as drawn), so longer words never crowd its edge.
+        /// </summary>
+        void BuildBubble()
+        {
+            var sprite = Resources.Load<Sprite>("Home/HomeAdsBubble");
+            if (sprite == null) return;
+            float k = artScale * bubbleScale;
+            var img = UiFactory.Panel(playSlot, "AdsBubble", Color.white, sprite);
+            img.type = Image.Type.Sliced;
+            // The borders are in the art's pixels; draw them at the bubble's scale.
+            img.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.01f, k);
+            img.raycastTarget = false;
+            _bubble = img.rectTransform;
+            _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 0.5f);
+
+            var icon = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
+            if (icon != null)
+            {
+                var i = UiFactory.Panel(_bubble, "SavePoint", Color.white, icon);
+                i.type = Image.Type.Simple;
+                i.preserveAspect = true;
+                i.raycastTarget = false;
+                var irt = i.rectTransform;
+                irt.anchorMin = irt.anchorMax = new Vector2(0f, 1f);
+                irt.pivot = new Vector2(0.5f, 0.5f);
+                irt.sizeDelta = new Vector2(BubbleIcon, BubbleIcon) * k;
+                irt.anchoredPosition = new Vector2(BubbleIconAt.x, -BubbleIconAt.y) * k;
+            }
+
+            var area = UiFactory.Rect(_bubble, "Words");
+            area.anchorMin = area.anchorMax = new Vector2(0f, 1f);
+            area.pivot = new Vector2(0f, 1f);
+            var t = UiFactory.Label(area, "Label", "+1 Save Point\n<size=88%>per " + adsPerSavePoint +
+                                    (adsPerSavePoint == 1 ? " Ad" : " Ads") + "</size>", bubbleWordsSize, bubbleText);
+            t.fontStyle = FontStyles.Bold;
+            t.alignment = TextAlignmentOptions.Center;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.enableAutoSizing = false;
+            t.lineSpacing = -8f;
+            var trt = t.rectTransform;
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = trt.offsetMax = Vector2.zero;
+
+            // The words' width, in the art's pixels, decides the bubble's: the words start
+            // after the icon and end a little short of the body's right end, past which
+            // only the rays are drawn. It grows to the right of its tail; near the screen's
+            // edge it slides left instead, its tail still over Watch Ads, and only if even
+            // that is not room enough do the words get smaller.
+            float half = Mathf.Max(300f, _canvas.rect.width * 0.5f) - 12f;
+            float tailOffset = (BubbleTail.x - BubbleArt.x) * k;
+            float wantTail = Place(BubbleTail).x;
+            float minTail = Place(new Vector2(AdsArt.x + 60f, 0f)).x;
+            float words = 0f, width = 0f, left = 0f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                words = t.GetPreferredValues(t.text).x / k;
+                width = Mathf.Max(BubbleArt.width, BubbleWordsLeft + words + BubbleWordsRight) * k;
+                left = Mathf.Min(wantTail - tailOffset, half - width);
+                left = Mathf.Max(left, minTail - tailOffset);
+                float over = left + width - half;
+                if (over <= 0.5f) break;
+                t.fontSize *= Mathf.Max(0.5f, 1f - over / Mathf.Max(1f, words * k));
+            }
+            area.anchoredPosition = new Vector2(BubbleWordsLeft, -BubbleWordsTop) * k;
+            area.sizeDelta = new Vector2(words, BubbleWordsHeight) * k;
+            _bubble.pivot = Vector2.zero;
+            _bubble.sizeDelta = new Vector2(width, BubbleArt.height * k);
+            _bubbleAt = new Vector2(left, Place(BubbleTail).y);
+            _bubble.anchoredPosition = _bubbleAt;
         }
 
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
             if (_pages != null) _pages.Tick(dt);
-            if (_play == null) return;
-
             _time += dt;
             float breath = Mathf.Sin(_time * Mathf.PI * 2f / Mathf.Max(0.2f, breathTime));
-            bool down = _hold != null && _hold.Down;
-            _squash = Mathf.MoveTowards(_squash, down ? 1f : 0f, dt * 12f);
-            float s = 1f + breathe * breath - pressSquash * _squash;
-            // Pressed, it flattens a little more than it narrows, like a squeezed key.
-            _play.localScale = new Vector3(s + pressSquash * 0.3f * _squash, s, 1f);
 
-            if (_glow != null)
+            foreach (var p in _pressables)
             {
-                var c = playGlow;
-                c.a = playGlow.a * (0.75f + 0.25f * breath);
-                _glow.color = c;
-                float g = 1f + breathe * 1.5f * breath;
-                _glow.rectTransform.localScale = new Vector3(g, g, 1f);
+                bool down = p.Hold != null && p.Hold.Down;
+                p.Squash = Mathf.MoveTowards(p.Squash, down ? 1f : 0f, dt * 12f);
+                float s = 1f + (p.Breathes ? breathe * breath : 0f) - pressSquash * p.Squash;
+                // Squeezed, it flattens a little more than it narrows.
+                p.Rt.localScale = new Vector3(s + pressSquash * 0.3f * p.Squash, s, 1f);
             }
+
+            // The logo floats gently, slower than Play breathes.
+            if (_logo != null)
+            {
+                _logo.anchoredPosition = _logoAt + new Vector2(0f, 5f * Mathf.Sin(_time * 1.3f));
+                _logo.localRotation = Quaternion.Euler(0f, 0f, 0.8f * Mathf.Sin(_time * 0.9f));
+            }
+
+            // The bubble bobs gently, a beat behind Play's breath.
+            if (_bubble != null)
+                _bubble.anchoredPosition = _bubbleAt + new Vector2(0f, 4f * Mathf.Sin(_time * 2.4f));
 
             if (_shine != null && shineEvery > 0f)
             {
@@ -186,6 +402,74 @@ namespace PawType
                     _shineAt = shineEvery;
                 }
             }
+
+            StepToast(dt);
+        }
+
+        // ------------------------------------------------------------------ watch ads
+
+        void WatchAd()
+        {
+            if (!RewardedAds.Available)
+            {
+                Toast("No ads right now. Try later!");
+                return;
+            }
+            RewardedAds.Show(_canvas, delegate (bool watched)
+            {
+                if (!watched) return;
+                int ads = Progress.AdsTowardSavePoint + 1;
+                if (ads >= adsPerSavePoint)
+                {
+                    Progress.SetAdsTowardSavePoint(0);
+                    Progress.SetBanked(savePointName, Progress.Banked(savePointName) + 1);
+                    Toast("+1 Save Point!");
+                }
+                else
+                {
+                    Progress.SetAdsTowardSavePoint(ads);
+                    int left = adsPerSavePoint - ads;
+                    Toast(left + (left == 1 ? " more ad" : " more ads") + " for a Save Point");
+                }
+            });
+        }
+
+        /// <summary>A line that floats up from Watch Ads and fades.</summary>
+        void Toast(string text)
+        {
+            if (_toast == null)
+            {
+                _toast = UiFactory.Label(playSlot, "Toast", "", 34f, Color.white);
+                _toast.fontStyle = FontStyles.Bold;
+                _toast.alignment = TextAlignmentOptions.Center;
+                _toast.textWrappingMode = TextWrappingModes.NoWrap;
+                _toast.outlineWidth = 0.25f;
+                _toast.outlineColor = new Color(0.35f, 0.16f, 0.45f, 1f);
+                _toast.raycastTarget = false;
+                var rt = _toast.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(800f, 60f);
+            }
+            _toast.text = text;
+            _toast.rectTransform.SetAsLastSibling();
+            _toastAge = 0f;
+            StepToast(0f);
+        }
+
+        void StepToast(float dt)
+        {
+            if (_toast == null) return;
+            _toastAge += dt;
+            const float life = 1.8f;
+            float k = Mathf.Clamp01(_toastAge / life);
+            _toast.gameObject.SetActive(k < 1f);
+            if (k >= 1f) return;
+            var from = _adsButton != null ? _adsButton.anchoredPosition : Vector2.zero;
+            // Centred on the screen's width, so a long line never runs off its edge.
+            _toast.rectTransform.anchoredPosition = new Vector2(0f, from.y + 110f + 70f * (1f - (1f - k) * (1f - k)));
+            var c = _toast.color;
+            c.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, k));
+            _toast.color = c;
         }
 
         void OnDestroy()
@@ -195,15 +479,19 @@ namespace PawType
 
         public void Play()
         {
+            Load(sceneToLoad);
+        }
+
+        void Load(string scene)
+        {
             // Loading by name only works if the scene is in Build Settings, and the failure
             // is otherwise a silent no-op.
-            if (!Application.CanStreamedLevelBeLoaded(sceneToLoad))
+            if (string.IsNullOrEmpty(scene) || !Application.CanStreamedLevelBeLoaded(scene))
             {
-                Debug.LogError("[PawType] Scene \"" + sceneToLoad +
-                               "\" is not in Build Settings, so it cannot be loaded.", this);
+                Debug.LogError("[PawType] Scene \"" + scene + "\" is not in Build Settings, so it cannot be loaded.", this);
                 return;
             }
-            SceneManager.LoadScene(sceneToLoad);
+            SceneManager.LoadScene(scene);
         }
     }
 }

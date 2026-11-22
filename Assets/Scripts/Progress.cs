@@ -17,6 +17,7 @@ namespace PawType
         const string OwnedPrefix = "PawType.Owned.";
         const string BankPrefix = "PawType.Bank.";
         const string PickPrefix = "PawType.Pick.";
+        const string AdsKey = "PawType.AdsTowardSavePoint";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
@@ -74,6 +75,15 @@ namespace PawType
         public static void SetPicksOwed(string kind, int picks)
         {
             PlayerPrefs.SetInt(PickPrefix + kind, Mathf.Max(0, picks));
+            Save();
+        }
+
+        /// <summary>Ads watched towards the next Save Point (Watch Ads on the home screen).</summary>
+        public static int AdsTowardSavePoint { get { return Mathf.Max(0, PlayerPrefs.GetInt(AdsKey, 0)); } }
+
+        public static void SetAdsTowardSavePoint(int ads)
+        {
+            PlayerPrefs.SetInt(AdsKey, Mathf.Max(0, ads));
             Save();
         }
 
