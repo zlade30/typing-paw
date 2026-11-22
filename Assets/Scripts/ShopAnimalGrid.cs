@@ -78,6 +78,15 @@ namespace PawType
         [SerializeField] float animalY = -6f;
 
         [Header("Card look")]
+        [Tooltip("The card's tile, 9-sliced. Left empty, cards are a drawn keycap in the colours below.")]
+        [SerializeField] Sprite cardTile;
+        [Tooltip("How finely the tile's corners are drawn: higher makes them smaller.")]
+        [SerializeField] float cardTileScale = 2.2f;
+        [Tooltip("The tile's rim: where its white face starts, in from the left, bottom, " +
+                 "right and top. An animal's room fills inside this.")]
+        [SerializeField] Vector4 tileInset = new Vector4(7f, 12f, 7f, 7f);
+        [Tooltip("The tile's tint on the card in use.")]
+        [SerializeField] Color chosenTint = new Color(0.86f, 0.96f, 0.74f, 1f);
         [SerializeField] Color cardTop = new Color(1f, 0.98f, 0.95f, 1f);
         [SerializeField] Color cardFace = new Color(0.99f, 0.93f, 0.86f, 1f);
         [SerializeField] Color cardLip = new Color(0.90f, 0.79f, 0.67f, 1f);
@@ -313,14 +322,10 @@ namespace PawType
             rt.anchoredPosition = at;
             rt.localScale = new Vector3(_scale, _scale, 1f);
 
-            var bg = rt.gameObject.AddComponent<Image>();
-            bg.sprite = chosen ? KeyArt.KeyCap(chosenTop, chosenFace, chosenLip, 6f, 26f)
-                               : KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
-            bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
+            var bg = CardBase(rt, chosen);
 
             // The soft colour behind the animal, then the animal (or a paw for now).
-            if (a.room != null) Room(rt, a.room, chosen ? chosenFace : cardFace);
+            if (a.room != null) Room(rt, a.room, BandColor(chosen));
             else
             {
                 var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(_card.x - 30f, AnimalHeight() + 10f),
@@ -430,11 +435,7 @@ namespace PawType
             rt.anchoredPosition = at;
             rt.localScale = new Vector3(_scale, _scale, 1f);
 
-            var bg = rt.gameObject.AddComponent<Image>();
-            bg.sprite = chosen ? KeyArt.KeyCap(chosenTop, chosenFace, chosenLip, 6f, 26f)
-                               : KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
-            bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
+            var bg = CardBase(rt, chosen);
 
             // The keyboard as it looks in the game, between the name and the price.
             var size = new Vector2(_card.x - 2f * PreviewInset, PreviewHeight());
@@ -692,6 +693,45 @@ namespace PawType
         }
 
         /// <summary>
+        /// A card's base: the shop's tile, tinted green on the one in use, 9-sliced so its
+        /// rounded corners keep their shape on a card of any height. Without the tile, the
+        /// drawn keycap.
+        /// </summary>
+        Image CardBase(RectTransform card, bool chosen)
+        {
+            var bg = card.gameObject.AddComponent<Image>();
+            if (cardTile != null)
+            {
+                bg.sprite = cardTile;
+                bg.color = chosen ? chosenTint : Color.white;
+                bg.pixelsPerUnitMultiplier = cardTileScale;
+            }
+            else
+            {
+                bg.sprite = chosen ? KeyArt.KeyCap(chosenTop, chosenFace, chosenLip, 6f, 26f)
+                                   : KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
+            }
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+            return bg;
+        }
+
+        /// <summary>The solid band behind an animal's name: the card's own face colour.</summary>
+        Color BandColor(bool chosen)
+        {
+            if (cardTile != null) return chosen ? chosenTint : Color.white;
+            return chosen ? chosenFace : cardFace;
+        }
+
+        /// <summary>How far in from the card's edges its open face starts: left, bottom, right, top.</summary>
+        Vector4 WindowInset()
+        {
+            if (cardTile != null) return tileInset;
+            float lip = KeyArt.FaceInset(6f);
+            return new Vector4(5f, 5f + lip, 5f, 5f);
+        }
+
+        /// <summary>
         /// The animal's room behind it: cropped to fill the card inside its border, with a
         /// fade to the card's cream along the bottom so the name and price stay readable.
         /// </summary>
@@ -700,17 +740,18 @@ namespace PawType
             // A rounded window inside the card's edge, above its lip, that clips the room.
             var window = UiFactory.Panel(card, "Room", Color.white, UiFactory.RoundedRect());
             window.type = Image.Type.Sliced;
-            window.pixelsPerUnitMultiplier = 20f / 22f;
+            var inset = WindowInset();   // left, bottom, right, top
+            window.pixelsPerUnitMultiplier = cardTile != null ? 20f / 18f : 20f / 22f;
             window.raycastTarget = false;
             var wrt = window.rectTransform;
             wrt.anchorMin = Vector2.zero;
             wrt.anchorMax = Vector2.one;
-            wrt.offsetMin = new Vector2(5f, 5f + KeyArt.FaceInset(6f));
-            wrt.offsetMax = new Vector2(-5f, -5f);
+            wrt.offsetMin = new Vector2(inset.x, inset.y);
+            wrt.offsetMax = new Vector2(-inset.z, -inset.w);
             window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
 
             // Cover the window, keeping the room's shape, showing the chosen band of it.
-            Vector2 size = _card - new Vector2(10f, 10f + KeyArt.FaceInset(6f));
+            Vector2 size = _card - new Vector2(inset.x + inset.z, inset.y + inset.w);
             float aspect = room.rect.width / Mathf.Max(1f, room.rect.height);
             Vector2 fill = size.x / size.y > aspect ? new Vector2(size.x, size.x / aspect)
                                                    : new Vector2(size.y * aspect, size.y);
@@ -723,10 +764,10 @@ namespace PawType
             band.type = Image.Type.Simple;
             band.raycastTarget = false;
             var trt = band.rectTransform;
-            // Measured from the card's top edge; the window starts 5 below it.
+            // Measured from the card's top edge; the window starts its inset below it.
             trt.anchorMin = new Vector2(0f, 1f);
             trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(0f, -(nameBandHeight - 5f));
+            trt.offsetMin = new Vector2(0f, -(nameBandHeight - inset.w));
             trt.offsetMax = Vector2.zero;
         }
 
