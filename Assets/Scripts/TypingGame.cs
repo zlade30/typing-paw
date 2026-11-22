@@ -1436,8 +1436,11 @@ namespace PawType
                       new Vector2(0f, -grassRoom * 0.5f));
             }
 
-            var icon = Art(_saveRoot, "Icon", Resources.Load<Sprite>("PowerUps/" + savePointName),
-                           new Vector2(220f, 220f), new Vector2(0f, 195f));
+            // The paw crystal from its shop card; the plain icon if that's missing.
+            var crystal = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
+            var icon = Art(_saveRoot, "Icon", crystal != null ? crystal : Resources.Load<Sprite>("PowerUps/" + savePointName),
+                           new Vector2(240f, 240f), new Vector2(0f, 190f));
+            if (icon != null) icon.preserveAspect = true;
             _saveIcon = icon != null ? icon.rectTransform : UiFactory.Rect(_saveRoot, "Icon");
 
             var titleRt = UiFactory.Rect(_saveRoot, "Title");
