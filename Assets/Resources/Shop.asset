@@ -266,3 +266,146 @@ MonoBehaviour:
     cardColor: {r: 0.98, g: 0.6, b: 0.2, a: 1}
     iconInCard: 1
     nameFromTop: 0.104
+  deals:
+  - id: Starter
+    displayName: Starter Pack
+    blurb: Fox, the Space keyboard, power-ups and 1,000 coins.
+    payment: 1
+    price: 0
+    priceLabel: $1.99
+    productId: pawtype.starter
+    animals:
+    - Fox
+    keyboards:
+    - Space
+    powerUps:
+    - powerUp: Fire
+      amount: 5
+    - powerUp: Ice
+      amount: 5
+    - powerUp: Slash
+      amount: 5
+    - powerUp: Turtle
+      amount: 5
+    - powerUp: SavePoint
+      amount: 1
+    coins: 1000
+    removesAds: 0
+    oncePerPlayer: 1
+    cardColor: {r: 0.98, g: 0.55, b: 0.25, a: 1}
+  - id: FarmFriends
+    displayName: Farm Friends
+    blurb: Pig, Cow, Chicken and Sheep.
+    payment: 0
+    price: 3000
+    priceLabel: 
+    productId: 
+    animals:
+    - Pig
+    - Cow
+    - Chicken
+    - Sheep
+    keyboards: []
+    powerUps: []
+    coins: 0
+    removesAds: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.55, g: 0.78, b: 0.3, a: 1}
+  - id: FourSeasons
+    displayName: Four Seasons
+    blurb: Sakura, Beach, Autumn and Winter keyboards.
+    payment: 0
+    price: 3000
+    priceLabel: 
+    productId: 
+    animals: []
+    keyboards:
+    - Sakura
+    - Beach
+    - Autumn
+    - Winter
+    powerUps: []
+    coins: 0
+    removesAds: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.35, g: 0.62, b: 0.95, a: 1}
+  - id: PowerPack
+    displayName: Power Pack
+    blurb: 10 of each power-up and 2 Save Points.
+    payment: 0
+    price: 1200
+    priceLabel: 
+    productId: 
+    animals: []
+    keyboards: []
+    powerUps:
+    - powerUp: Fire
+      amount: 10
+    - powerUp: Ice
+      amount: 10
+    - powerUp: Slash
+      amount: 10
+    - powerUp: Turtle
+      amount: 10
+    - powerUp: SavePoint
+      amount: 2
+    coins: 0
+    removesAds: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.62, g: 0.42, b: 0.95, a: 1}
+  - id: CoinPouch
+    displayName: Coin Pouch
+    blurb: 1,000 coins.
+    payment: 1
+    price: 0
+    priceLabel: $0.99
+    productId: pawtype.coins.pouch
+    animals: []
+    keyboards: []
+    powerUps: []
+    coins: 1000
+    removesAds: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.98, g: 0.75, b: 0.2, a: 1}
+  - id: CoinChest
+    displayName: Coin Chest
+    blurb: 3,500 coins.
+    payment: 1
+    price: 0
+    priceLabel: $2.99
+    productId: pawtype.coins.chest
+    animals: []
+    keyboards: []
+    powerUps: []
+    coins: 3500
+    removesAds: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.98, g: 0.68, b: 0.15, a: 1}
+  - id: CoinVault
+    displayName: Coin Vault
+    blurb: 8,000 coins.
+    payment: 1
+    price: 0
+    priceLabel: $5.99
+    productId: pawtype.coins.vault
+    animals: []
+    keyboards: []
+    powerUps: []
+    coins: 8000
+    removesAds: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.95, g: 0.6, b: 0.1, a: 1}
+  - id: RemoveAds
+    displayName: Remove Ads
+    blurb: Play without ads, for good.
+    payment: 1
+    price: 0
+    priceLabel: $2.99
+    productId: pawtype.removeads
+    animals: []
+    keyboards: []
+    powerUps: []
+    coins: 0
+    removesAds: 1
+    oncePerPlayer: 1
+    cardColor: {r: 0.45, g: 0.55, b: 0.7, a: 1}

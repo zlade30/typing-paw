@@ -81,6 +81,51 @@ namespace PawType
             [Range(0f, 0.5f)] public float nameFromTop;
         }
 
+        [Serializable]
+        public class Charges
+        {
+            [Tooltip("Fire, Ice, Slash, Turtle or SavePoint.")]
+            public string powerUp;
+            public int amount = 5;
+        }
+
+        /// <summary>How a deal is paid for.</summary>
+        public enum Payment { Coins, RealMoney }
+
+        /// <summary>
+        /// A deal on the Deals tab: a bundle of animals, keyboards, power-ups and coins, or
+        /// ad removal, paid in coins or (once the stores are set up) real money.
+        /// </summary>
+        [Serializable]
+        public class Deal
+        {
+            public string id;
+            public string displayName;
+            [Tooltip("What's in it, in a few words, for its shop card.")]
+            public string blurb;
+            public Payment payment = Payment.Coins;
+            [Tooltip("Paid in coins: what it costs.")]
+            public int price;
+            [Tooltip("Paid with real money: the price shown, e.g. $1.99, until the store says it.")]
+            public string priceLabel;
+            [Tooltip("Paid with real money: its product id in the App Store and Google Play.")]
+            public string productId;
+            [Tooltip("Animals it gives, by id.")]
+            public string[] animals = new string[0];
+            [Tooltip("Keyboard themes it gives, by id.")]
+            public string[] keyboards = new string[0];
+            [Tooltip("Power-up charges it adds to the bank.")]
+            public Charges[] powerUps = new Charges[0];
+            [Tooltip("Coins it gives.")]
+            public int coins;
+            [Tooltip("Turns ads off for good.")]
+            public bool removesAds;
+            [Tooltip("Can be bought only once.")]
+            public bool oncePerPlayer;
+            [Tooltip("Its card's colour.")]
+            public Color cardColor = new Color(0.95f, 0.6f, 0.25f, 1f);
+        }
+
         [Tooltip("Points of score per coin earned at the end of a run.")]
         public int pointsPerCoin = 84;
         public string defaultKeyboard = "Classic";
@@ -88,6 +133,8 @@ namespace PawType
         public int keyboardPrice = 1000;
         public KeyboardTheme[] keyboards = new KeyboardTheme[0];
         public PowerUpPack[] powerUps = new PowerUpPack[0];
+        [Tooltip("The Deals tab, in order.")]
+        public Deal[] deals = new Deal[0];
 
         const string ResourcePath = "Shop";
         static ShopCatalog _loaded;

@@ -1925,7 +1925,7 @@ GameObject:
   - component: {fileID: 2300001019}
   - component: {fileID: 2300001020}
   m_Layer: 5
-  m_Name: TabPackage
+  m_Name: TabDeals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2063,6 +2063,10 @@ MonoBehaviour:
     button: {fileID: 2300001015}
     active: {fileID: 21300000, guid: 4c18e2d3c1b2476bbbd0f935ec1f6869, type: 3}
     inactive: {fileID: 21300000, guid: 8bba24dee36b4fbbbe8fbbd54a9675b8, type: 3}
+  dealsTab:
+    button: {fileID: 2300001020}
+    active: {fileID: 21300000, guid: e8e86fb1094b451fb80278a649d7fbd7, type: 3}
+    inactive: {fileID: 21300000, guid: 51115112b6e7403eaff79835b80eced7, type: 3}
   columns: 2
   rows: 2
   cardWidth: 320
@@ -2076,6 +2080,7 @@ MonoBehaviour:
   cardLight: {fileID: 21300000, guid: b2a62dd0733540e58ff90b418d769ff1, type: 3}
   animalRibbon: {fileID: 21300000, guid: d98c16d8efe8408c95d950993c42a61e, type: 3}
   keyboardRibbon: {fileID: 21300000, guid: 61b6dc716e4a4628ad54c7b2cf8c263d, type: 3}
+  dealRibbon: {fileID: 21300000, guid: 92bbcb17186d45a5968a5b22746f61c6, type: 3}
   cardColourRichness: 2.6
   plainKeyboardColour: {r: 0.86, g: 0.64, b: 0.42, a: 1}
   chosenOutline: {r: 0.45, g: 0.74, b: 0.22, a: 1}
