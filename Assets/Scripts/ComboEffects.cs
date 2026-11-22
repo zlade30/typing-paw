@@ -23,6 +23,12 @@ namespace PawType
                  "tiles, in the same column.")]
         [SerializeField] Vector2 tileCentre = new Vector2(88f, -284f);
         [SerializeField] Vector2 tileSize = new Vector2(120f, 96f);
+        [Tooltip("The box behind COMBO and its timer, like LVL's and SCORE's: its colour " +
+                 "(clear for none), its reach past the tile (left, bottom, right, top; the " +
+                 "timer's room is added below) and its corners' radius.")]
+        [SerializeField] Color boxColor = new Color(0.20f, 0.12f, 0.07f, 0.75f);
+        [SerializeField] Vector4 boxPadding = new Vector4(14f, 6f, 8f, 2f);
+        [SerializeField] float boxRadius = 22f;
         [Tooltip("The tile and the points step through these as the multiplier climbs, " +
                  "an equal share of the way to the maximum each; the last is the maximum. " +
                  "Steps, not a blend: halfway between two of these is mud.")]
@@ -160,8 +166,12 @@ namespace PawType
             _halo = Behind("Halo", Halo(), 1f);
             _flash = Behind("Flash", UiFactory.Orb(), 1f);
 
-            // No box: a caption over a big number, left-aligned in the column like LVL and
-            // SCORE above it, each with a heavy dark rim to hold it off the background.
+            // A caption over a big number, left-aligned in the column like LVL and SCORE
+            // above it, each with a heavy dark rim, on a box like theirs that also holds
+            // the timer below, and punches and fades with the tile.
+            if (boxColor.a > 0f)
+                UiFactory.BoxBehind(_tile, boxColor,
+                    boxPadding + new Vector4(0f, timerGap + timerHeight, 0f, 0f), boxRadius);
             _caption = UiFactory.Label(_tile, "Caption", "COMBO", captionSize, captionColor);
             var capRt = (RectTransform)_caption.transform;
             capRt.anchorMin = new Vector2(0f, 0.72f);

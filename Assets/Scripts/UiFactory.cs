@@ -457,6 +457,26 @@ namespace PawType
         }
 
         /// <summary>A tinted rounded panel. Pass <paramref name="sprite"/> to use real art.</summary>
+        /// <summary>
+        /// A soft rounded box filling its parent, reaching past it by <paramref name="pad"/>
+        /// (left, bottom, right, top), drawn behind the parent's other children. For the
+        /// HUD readouts, so they read over any scenery. Taps go through it.
+        /// </summary>
+        public static Image BoxBehind(RectTransform parent, Color color, Vector4 pad, float radius)
+        {
+            var box = Panel(parent, "Box", color, RoundedRect());
+            box.type = Image.Type.Sliced;
+            box.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, radius);
+            box.raycastTarget = false;
+            var rt = box.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(-pad.x, -pad.y);
+            rt.offsetMax = new Vector2(pad.z, pad.w);
+            rt.SetAsFirstSibling();
+            return box;
+        }
+
         public static Image Panel(RectTransform parent, string name, Color color, Sprite sprite = null)
         {
             var rt = Rect(parent, name);

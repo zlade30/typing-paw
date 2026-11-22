@@ -164,9 +164,15 @@ namespace PawType
         [SerializeField] int startingIceCharges = 10;
 
         [Header("Look")]
-        [Tooltip("The LVL and SCORE numbers. No box behind them: light text with a heavy " +
-                 "dark rim reads over the sky, the paper and the dark alike.")]
+        [Tooltip("The LVL and SCORE numbers: light text with a heavy dark rim, on a box.")]
         [SerializeField] Color hudFigureColor = Color.white;
+        [Tooltip("The box behind LVL and SCORE (COMBO's is on the combo effects): its colour, " +
+                 "clear for none ...")]
+        [SerializeField] Color hudBoxColor = new Color(0.20f, 0.12f, 0.07f, 0.75f);
+        [Tooltip("... how far it reaches past the readout: left, bottom, right, top ...")]
+        [SerializeField] Vector4 hudBoxPadding = new Vector4(14f, 2f, 8f, 2f);
+        [Tooltip("... and its corners' radius.")]
+        [SerializeField] float hudBoxRadius = 22f;
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -974,14 +980,15 @@ namespace PawType
 
         /// <summary>
         /// A level or score readout: a small caption over a big number, left-aligned in
-        /// the column down the top left. No box -- the text carries its own dark rim so
-        /// it stays readable whatever is behind it -- and the number shrinks rather than
-        /// spill out of the column into the play area.
+        /// the column down the top left, on a soft dark box with the text's own dark rim,
+        /// so it reads whatever scenery is behind it. The number shrinks rather than spill
+        /// out of the column into the play area.
         /// </summary>
         TMP_Text HudTile(RectTransform panel, string caption, float valueSize)
         {
             var img = panel.GetComponent<Image>();
             if (img != null) img.enabled = false;
+            if (hudBoxColor.a > 0f) UiFactory.BoxBehind(panel, hudBoxColor, hudBoxPadding, hudBoxRadius);
 
             var cap = UiFactory.Label(panel, "Caption", caption, hudCaptionSize, hudCaptionColor);
             var capRt = (RectTransform)cap.transform;

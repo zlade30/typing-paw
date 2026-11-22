@@ -1284,6 +1284,9 @@ MonoBehaviour:
   icePowerUpName: Ice
   startingIceCharges: 10
   hudFigureColor: {r: 1, g: 1, b: 1, a: 1}
+  hudBoxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.75}
+  hudBoxPadding: {x: 14, y: 2, z: 8, w: 2}
+  hudBoxRadius: 22
   hudCaptionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudOutline: 0.28
   hudCaptionSize: 20
@@ -2504,6 +2507,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.ComboEffects
   tileCentre: {x: 88, y: -284}
   tileSize: {x: 120, y: 96}
+  boxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.75}
+  boxPadding: {x: 14, y: 6, z: 8, w: 2}
+  boxRadius: 22
   heatColors:
   - {r: 1, g: 0.84, b: 0.24, a: 1}
   - {r: 0.42, g: 0.8, b: 0.36, a: 1}
