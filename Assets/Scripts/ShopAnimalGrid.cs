@@ -69,6 +69,8 @@ namespace PawType
         [SerializeField] Sprite cardBody;
         [Tooltip("The white light over it: the shine inside the rim, the clouds and sparkles.")]
         [SerializeField] Sprite cardGlow;
+        [Tooltip("The same light without the clouds, for the animal cards.")]
+        [SerializeField] Sprite cardGlowPlain;
         [Tooltip("The ribbon the name sits on.")]
         [SerializeField] Sprite cardRibbon;
         [Tooltip("An animal's card colour is its soft catalog colour made this much richer.")]
@@ -266,7 +268,7 @@ namespace PawType
         void AnimalCard(AnimalCatalog.Animal a, bool chosen, Vector2 at)
         {
             var rt = NewCard(a.id, at);
-            var bg = ColouredCard(rt, Richer(a.cardColor, cardColourRichness, 1f));
+            var bg = ColouredCard(rt, Richer(a.cardColor, cardColourRichness, 1f), cardGlowPlain);
 
             // The room in a window between the ribbon and the button, the animal in it.
             float top = Y(0.175f), bottom = Y(0.715f);
@@ -345,7 +347,7 @@ namespace PawType
         {
             var rt = NewCard(t.id, at);
             var colour = t.cardColor.a > 0f ? Richer(t.cardColor, 1f, 0.95f) : plainKeyboardColour;
-            var bg = ColouredCard(rt, colour);
+            var bg = ColouredCard(rt, colour, cardGlow);
 
             // The keyboard as it looks in the game, between the ribbon and the button.
             float width = _card.x * 0.88f;
@@ -411,7 +413,7 @@ namespace PawType
             var rt = NewCard(p.powerUp, at);
             var bg = rt.gameObject.AddComponent<Image>();
             bg.sprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Card");
-            if (bg.sprite == null) bg = ColouredCard(rt, p.cardColor.a > 0f ? p.cardColor : plainKeyboardColour);
+            if (bg.sprite == null) bg = ColouredCard(rt, p.cardColor.a > 0f ? p.cardColor : plainKeyboardColour, cardGlow);
             bg.raycastTarget = true;
 
             NameRibbon(rt, Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Ribbon"),
@@ -477,10 +479,11 @@ namespace PawType
         }
 
         /// <summary>
-        /// The coloured card: the body in this colour, its rim darker, and over it the
-        /// light — the shine inside the rim, the clouds along the bottom and the sparkles.
+        /// The coloured card: the body in this colour, its rim a soft shade of it, and over
+        /// it the light — the shine inside the rim and the sparkles, with or without the
+        /// clouds along the bottom.
         /// </summary>
-        Image ColouredCard(RectTransform card, Color colour)
+        Image ColouredCard(RectTransform card, Color colour, Sprite light)
         {
             var bg = card.gameObject.GetComponent<Image>();
             if (bg == null) bg = card.gameObject.AddComponent<Image>();
@@ -488,9 +491,9 @@ namespace PawType
             bg.type = cardBody != null ? Image.Type.Simple : Image.Type.Sliced;
             bg.color = colour;
             bg.raycastTarget = true;
-            if (cardGlow != null)
+            if (light != null)
             {
-                var glow = UiFactory.Panel(card, "Light", Color.white, cardGlow);
+                var glow = UiFactory.Panel(card, "Light", Color.white, light);
                 glow.type = Image.Type.Simple;
                 glow.raycastTarget = false;
                 var grt = glow.rectTransform;
