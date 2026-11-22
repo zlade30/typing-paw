@@ -2061,7 +2061,7 @@ MonoBehaviour:
     inactive: {fileID: 21300000, guid: a98c2dec57f94eb9b7ff64305592cf70, type: 3}
   keyboardColumns: 2
   maxKeyboardRows: 3
-  previewAspect: 1.55
+  keyboardSize: {x: 852, y: 500}
   keyboardOutline: {r: 0.8, g: 0.62, b: 0.45, a: 1}
   columns: 2
   rows: 2

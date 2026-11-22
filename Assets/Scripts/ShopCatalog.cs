@@ -32,8 +32,6 @@ namespace PawType
             public Color spaceFace = new Color(0.533f, 0.773f, 0.184f, 1f);
             public Color spaceLip = new Color(0.310f, 0.576f, 0.106f, 1f);
             public Color spaceText = new Color(0.99f, 1f, 0.97f, 1f);
-            [Tooltip("How the keyboard looks in the shop.")]
-            public Sprite preview;
             [Tooltip("Drawn behind the keys in the game, filling the keyboard. Left empty, the " +
                      "keyboard is the plain panel colour.")]
             public Sprite frame;

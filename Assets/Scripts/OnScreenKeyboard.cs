@@ -190,8 +190,17 @@ namespace PawType
 
         public void Build()
         {
+            Build(KeyboardChoice.Current);
+        }
+
+        /// <summary>
+        /// Builds the keys dressed in this theme rather than the chosen one. The shop
+        /// uses it to show each theme exactly as it looks in the game.
+        /// </summary>
+        public void Build(ShopCatalog.KeyboardTheme theme)
+        {
             var rt = (RectTransform)transform;
-            ApplyTheme(KeyboardChoice.Current);
+            ApplyTheme(theme);
 
             var panel = GetComponent<Image>();
             if (panel != null)
