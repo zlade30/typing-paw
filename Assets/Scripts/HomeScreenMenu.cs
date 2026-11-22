@@ -53,7 +53,7 @@ namespace PawType
         [Tooltip("The gap between the logo and Play, in canvas units.")]
         [SerializeField] float logoClearance = 110f;
         [Tooltip("Room kept clear at the top of the screen, for the coin count and Settings.")]
-        [SerializeField] float logoHeadroom = 210f;
+        [SerializeField] float logoHeadroom = 240f;
 
         [Header("Settings")]
         [Tooltip("The Settings button under the coin count: its art, normal and pressed " +
@@ -62,6 +62,18 @@ namespace PawType
         [SerializeField] string settingsIconPressed = "Icons/CP_Settings";
         [SerializeField] float settingsSize = 84f;
         [SerializeField] Vector2 settingsFromCorner = new Vector2(28f, 116f);
+        [SerializeField] float settingsCaptionSize = 24f;
+
+        [Header("Settings modal")]
+        [Tooltip("The level card's art, so the modal matches the game's cards.")]
+        [SerializeField] Sprite modalCard;
+        [SerializeField] Sprite modalRibbon;
+        [SerializeField] Vector2 modalSize = new Vector2(640f, 560f);
+        [SerializeField] Color modalTint = new Color(0.96f, 0.92f, 0.87f, 1f);
+        [SerializeField] Color modalTitleRim = new Color(0.20f, 0.42f, 0.08f, 1f);
+        [SerializeField] Color modalTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
+        [SerializeField] Color modalButton = new Color(0.43f, 0.71f, 0.25f, 1f);
+        [SerializeField] Color modalDim = new Color(0f, 0f, 0f, 0.6f);
 
         [Header("Play button motion")]
         [Tooltip("How much it grows and shrinks as it breathes.")]
@@ -207,8 +219,8 @@ namespace PawType
         }
 
         /// <summary>
-        /// The Settings button, under the coin count, in the same art as the game's. There
-        /// is no settings screen yet, so for now it says so.
+        /// The Settings button, under the coin count, in the same art as the game's, with
+        /// its name under it. It opens the Settings modal.
         /// </summary>
         void BuildSettings()
         {
@@ -220,11 +232,155 @@ namespace PawType
             rt.sizeDelta = new Vector2(settingsSize, settingsSize);
             rt.anchoredPosition = new Vector2(-settingsFromCorner.x, -settingsFromCorner.y);
             b.onClick.AddListener(OpenSettings);
+
+            // Its name under it, so it reads as Settings and not just a gear.
+            var caption = UiFactory.Label(rt, "Caption", "Settings", settingsCaptionSize, Color.white);
+            caption.fontStyle = FontStyles.Bold;
+            caption.alignment = TextAlignmentOptions.Center;
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
+            caption.outlineWidth = 0.25f;
+            caption.outlineColor = modalTextColor;
+            caption.raycastTarget = false;
+            var c = caption.rectTransform;
+            c.anchorMin = c.anchorMax = new Vector2(0.5f, 0f);
+            c.pivot = new Vector2(0.5f, 1f);
+            c.sizeDelta = new Vector2(settingsSize * 2f, settingsCaptionSize * 1.4f);
+            c.anchoredPosition = new Vector2(0f, 2f);
         }
+
+        // ------------------------------------------------------------------ settings modal
+
+        RectTransform _modal, _modalCard;
+        Image _modalDimImage;
+        float _modalAge = 99f;
+        bool _modalOpen;
 
         void OpenSettings()
         {
-            Toast("Settings coming soon");
+            if (_modal == null) BuildSettingsModal();
+            _modal.gameObject.SetActive(true);
+            _modal.SetAsLastSibling();
+            _modalOpen = true;
+            _modalAge = 0f;
+            StepModal(0f);
+        }
+
+        void CloseSettings()
+        {
+            _modalOpen = false;
+            if (_modal != null) _modal.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// The Settings modal, in the same dress as the game's level card: the cream card,
+        /// the green ribbon with its title bent along it, and a green button in the
+        /// CONTINUE button's style. Tapping outside the card closes it too.
+        /// </summary>
+        void BuildSettingsModal()
+        {
+            var dim = UiFactory.Panel(_canvas, "SettingsModal", modalDim, UiFactory.SolidRect());
+            dim.raycastTarget = true;
+            _modalDimImage = dim;
+            _modal = dim.rectTransform;
+            _modal.anchorMin = Vector2.zero;
+            _modal.anchorMax = Vector2.one;
+            _modal.offsetMin = _modal.offsetMax = Vector2.zero;
+            var dimButton = dim.gameObject.AddComponent<Button>();
+            dimButton.transition = Selectable.Transition.None;
+            dimButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            dimButton.onClick.AddListener(CloseSettings);
+
+            _modalCard = UiFactory.Rect(_modal, "Card");
+            Centre(_modalCard, modalSize, Vector2.zero);
+            Image body;
+            if (modalCard != null)
+            {
+                body = UiFactory.Panel(_modalCard, "Body", modalTint, modalCard);
+                body.type = Image.Type.Sliced;
+            }
+            else
+            {
+                body = UiFactory.Panel(_modalCard, "Body", modalTint);
+                body.pixelsPerUnitMultiplier = 20f / 40f;
+            }
+            body.raycastTarget = true;     // a tap on the card itself does not close it
+            Centre(body.rectTransform, modalSize, Vector2.zero);
+
+            // The ribbon across the top, the title bent to follow it.
+            const float ribbonW = 600f;
+            float ribbonH = modalRibbon != null ? ribbonW * modalRibbon.rect.height / modalRibbon.rect.width : 170f;
+            RectTransform ribbonRt = _modalCard;
+            if (modalRibbon != null)
+            {
+                var ribbon = UiFactory.Panel(_modalCard, "Ribbon", Color.white, modalRibbon);
+                ribbon.type = Image.Type.Simple;
+                ribbon.raycastTarget = false;
+                ribbonRt = ribbon.rectTransform;
+                Centre(ribbonRt, new Vector2(ribbonW, ribbonH), new Vector2(0f, modalSize.y * 0.5f - 73f));
+            }
+            var titleRt = UiFactory.Rect(ribbonRt, "Title");
+            titleRt.anchorMin = new Vector2(0f, 0.66f);
+            titleRt.anchorMax = new Vector2(1f, 0.66f);
+            titleRt.sizeDelta = new Vector2(0f, 100f);
+            var title = UiFactory.Label(titleRt, "Label", "SETTINGS", 56f, Color.white);
+            UiFactory.ShrinkToFit(title, 28f, 60f);
+            title.fontStyle = FontStyles.Bold;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.outlineWidth = 0.22f;
+            title.outlineColor = modalTitleRim;
+            title.gameObject.AddComponent<CurvedText>().radius = 2.05f * ribbonW;
+
+            var noteRt = UiFactory.Rect(_modalCard, "Note");
+            Centre(noteRt, new Vector2(modalSize.x - 100f, 120f), new Vector2(0f, 10f));
+            var note = UiFactory.Label(noteRt, "Label", "More settings are on the way!", 32f, modalTextColor);
+            note.fontStyle = FontStyles.Bold;
+            UiFactory.ShrinkToFit(note, 18f);
+
+            // CLOSE: a green pill on a darker lip, inside a paler rim, as CONTINUE is.
+            float by = -modalSize.y * 0.5f + 110f;
+            var lip = UiFactory.Panel(_modalCard, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
+            lip.pixelsPerUnitMultiplier = 20f / 52f;
+            Centre(lip.rectTransform, new Vector2(340f, 104f), new Vector2(0f, by - 8f));
+            var rim = UiFactory.Panel(_modalCard, "ButtonRim", new Color(0.70f, 0.87f, 0.45f, 1f));
+            rim.pixelsPerUnitMultiplier = 20f / 56f;
+            Centre(rim.rectTransform, new Vector2(340f, 104f), new Vector2(0f, by));
+            var face = UiFactory.Panel(_modalCard, "Close", modalButton);
+            face.pixelsPerUnitMultiplier = 20f / 44f;
+            Centre(face.rectTransform, new Vector2(324f, 88f), new Vector2(0f, by));
+            face.raycastTarget = true;
+            var btn = face.gameObject.AddComponent<Button>();
+            btn.targetGraphic = face;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(CloseSettings);
+            var label = UiFactory.Label(face.rectTransform, "Label", "CLOSE", 42f, Color.white);
+            UiFactory.ShrinkToFit(label, 22f, 24f);
+            label.fontStyle = FontStyles.Bold;
+            label.characterSpacing = 4f;
+        }
+
+        static void Centre(RectTransform rt, Vector2 size, Vector2 at)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = at;
+        }
+
+        /// <summary>The modal pops in as the game's cards do: a quick grow with an overshoot.</summary>
+        void StepModal(float dt)
+        {
+            if (!_modalOpen || _modalCard == null) return;
+            _modalAge += dt;
+            float t = Mathf.Clamp01(_modalAge / 0.35f);
+            const float c = 1.6f;
+            float k = t - 1f;
+            float s = Mathf.LerpUnclamped(0.7f, 1f, 1f + (c + 1f) * k * k * k + c * k * k);
+            _modalCard.localScale = new Vector3(s, s, 1f);
+            var d = modalDim;
+            d.a *= Mathf.Clamp01(_modalAge / 0.2f);
+            _modalDimImage.color = d;
         }
 
         Vector2 Place(Vector2 sheetPoint)
@@ -434,6 +590,7 @@ namespace PawType
             }
 
             StepToast(dt);
+            StepModal(dt);
         }
 
         // ------------------------------------------------------------------ watch ads
