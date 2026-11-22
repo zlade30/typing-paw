@@ -98,6 +98,10 @@ namespace PawType
         [SerializeField] float nameArc = 560f;
         [Tooltip("Nudges a card's name up (positive) from the middle of its ribbon's band, in card units.")]
         [SerializeField] float nameLift = 2f;
+        [Tooltip("A power-up card's description: its largest size ...")]
+        [SerializeField] float blurbSize = 28f;
+        [Tooltip("... and the plate behind it, so it reads over the card's art. Clear for none.")]
+        [SerializeField] Color blurbPlate = new Color(1f, 0.97f, 0.90f, 0.78f);
         [Tooltip("A ribbon fits its name: the least its middle (between its ends) may be, in card units ...")]
         [SerializeField] float ribbonMinMiddle = 60f;
         [Tooltip("... the room either side of the name inside it ...")]
@@ -451,19 +455,30 @@ namespace PawType
                 tl.textWrappingMode = TextWrappingModes.NoWrap;
             }
 
-            // What it does, in a darker shade of the card's own colour.
+            // What it does: on a soft cream plate so it reads over the art, in a deep
+            // shade of the card's own colour.
             if (!string.IsNullOrEmpty(p.blurb))
             {
+                var plateAt = new Vector2(0f, Y(0.685f));
+                var plateSize = new Vector2(w * 0.86f, h * 0.175f);
+                if (blurbPlate.a > 0f)
+                {
+                    var plate = UiFactory.Panel(rt, "BlurbPlate", blurbPlate, UiFactory.RoundedRect());
+                    plate.type = Image.Type.Sliced;
+                    plate.pixelsPerUnitMultiplier = 20f / 16f;
+                    plate.raycastTarget = false;
+                    Place(plate.rectTransform, plateSize, plateAt);
+                }
                 var bRt = UiFactory.Rect(rt, "Blurb");
-                Place(bRt, new Vector2(w * 0.86f, h * 0.16f), new Vector2(0f, Y(0.68f)));
-                var ink = p.cardColor.a > 0f ? Richer(p.cardColor, 1.6f, 0.32f) : nameColor;
-                var b = UiFactory.Label(bRt, "Label", p.blurb, 23f, ink);
+                Place(bRt, plateSize - new Vector2(16f, 8f), plateAt);
+                var ink = p.cardColor.a > 0f ? Richer(p.cardColor, 1.8f, 0.24f) : nameColor;
+                var b = UiFactory.Label(bRt, "Label", p.blurb, blurbSize, ink);
                 b.fontStyle = FontStyles.Bold;
                 b.textWrappingMode = TextWrappingModes.Normal;
                 b.enableAutoSizing = true;
-                b.fontSizeMax = 23f;
-                b.fontSizeMin = 15f;
-                b.lineSpacing = -10f;
+                b.fontSizeMax = blurbSize;
+                b.fontSizeMin = 18f;
+                b.lineSpacing = -14f;
             }
 
             TMP_Text label;

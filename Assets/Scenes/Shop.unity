@@ -2086,6 +2086,8 @@ MonoBehaviour:
   nameColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
   nameArc: 560
   nameLift: 2
+  blurbSize: 28
+  blurbPlate: {r: 1, g: 0.97, b: 0.9, a: 0.78}
   ribbonMinMiddle: 60
   ribbonPadding: 18
   ribbonMaxWidth: 0.92
