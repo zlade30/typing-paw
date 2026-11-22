@@ -9,7 +9,7 @@ namespace PawType
     /// animals, the keyboard themes and the power-up packs, one tab each.
     ///
     /// Every card is built the same way, as the power-up cards were designed: a coloured
-    /// card with soft clouds, the name on a ribbon across the top, the item in the middle
+    /// card with soft clouds, the name on a ribbon across the top (paws at its ends for animals, keyboards for keyboards), the item in the middle
     /// and the price (or Select / Selected) on a green button. An animal's card is its own
     /// colour with its room in a window; a keyboard's is its theme's colour with the real
     /// keyboard on it; a power-up's is its own art. The page dots are rebuilt to the page
@@ -71,8 +71,10 @@ namespace PawType
         [SerializeField] Sprite cardGlow;
         [Tooltip("The same light without the clouds, for the animal cards.")]
         [SerializeField] Sprite cardGlowPlain;
-        [Tooltip("The ribbon the name sits on.")]
-        [SerializeField] Sprite cardRibbon;
+        [Tooltip("The ribbon an animal's name sits on, a paw at each end.")]
+        [SerializeField] Sprite animalRibbon;
+        [Tooltip("The ribbon a keyboard's name sits on, a keyboard at each end.")]
+        [SerializeField] Sprite keyboardRibbon;
         [Tooltip("An animal's card colour is its soft catalog colour made this much richer.")]
         [SerializeField, Range(1f, 5f)] float cardColourRichness = 2.6f;
         [Tooltip("The card colour of a keyboard theme that has none (the original keyboard).")]
@@ -281,7 +283,7 @@ namespace PawType
             else
                 Picture(window, "Animal", CardArt.Paw(), new Vector2(90f, 90f), Vector2.zero, true).color = placeholderColor;
 
-            NameRibbon(rt, cardRibbon, a.displayName, 0.088f, 0f);
+            NameRibbon(rt, animalRibbon, a.displayName, 0.088f, 0f);
 
             TMP_Text label;
             RectTransform pill;
@@ -354,7 +356,7 @@ namespace PawType
             GameKeyboard(rt, t, new Vector2(width, width * keyboardSize.y / Mathf.Max(1f, keyboardSize.x)),
                          new Vector2(0f, Y(0.46f)));
 
-            NameRibbon(rt, cardRibbon, string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 0.088f, 0f);
+            NameRibbon(rt, keyboardRibbon, string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 0.088f, 0f);
 
             TMP_Text label;
             RectTransform pill;
