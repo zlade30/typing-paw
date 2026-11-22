@@ -563,11 +563,6 @@ namespace PawType
             float art = Mathf.Clamp(artTop - artBottom, 60f, 150f);
             var artAt = new Vector2(0f, (artTop + artBottom) * 0.5f);
 
-            if (coloured)
-            {
-                var glow = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(art * 1.9f, art * 1.5f), artAt, false);
-                glow.color = Richer(p.cardColor, glowRichness, 1f);
-            }
             var tile = Resources.Load<Sprite>(PowerUpArt + p.powerUp + "Tile");
             var icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
             if (tile != null)
