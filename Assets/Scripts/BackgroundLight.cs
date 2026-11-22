@@ -4,9 +4,9 @@ using UnityEngine.UI;
 namespace PawType
 {
     /// <summary>
-    /// Dims and cools the scenery so the parchments read against it. The background art is
-    /// the same warm cream the parchments are, so at full brightness a falling word has
-    /// almost no contrast with the sky behind it.
+    /// Can dim and cool the scenery, and darken its corners, so the parchments read against
+    /// it. Set to white and clear, the scenery shows at its own full brightness (the game's
+    /// look now); the tint and vignette remain for tuning.
     ///
     /// Two parts, both on the background canvas and so underneath everything the player
     /// interacts with: the background image itself is tinted down and towards blue, which
@@ -22,11 +22,11 @@ namespace PawType
         [Tooltip("Tint applied to the background art. Below white it dims; cooler than " +
                  "white also pushes the scenery away from the parchment's warm cream.")]
         [SerializeField] Image background;
-        [SerializeField] Color backgroundTint = new Color(0.74f, 0.78f, 0.86f, 1f);
+        [SerializeField] Color backgroundTint = Color.white;
 
         [Tooltip("Darkening into the corners. Alpha is the strength at the very corner; " +
                  "the middle of the screen is left clear.")]
-        [SerializeField] Color vignetteColor = new Color(0.05f, 0.07f, 0.12f, 0.30f);
+        [SerializeField] Color vignetteColor = new Color(0.05f, 0.07f, 0.12f, 0f);
 
         void Awake()
         {
