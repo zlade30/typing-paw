@@ -96,6 +96,12 @@ namespace PawType
         [Tooltip("How much a card's name arches with its ribbon: the arc's radius, in card units. " +
                  "Smaller bends more; 0 keeps it straight.")]
         [SerializeField] float nameArc = 560f;
+        [Tooltip("A ribbon fits its name: the least its middle (between its ends) may be, in card units ...")]
+        [SerializeField] float ribbonMinMiddle = 60f;
+        [Tooltip("... the room either side of the name inside it ...")]
+        [SerializeField] float ribbonPadding = 18f;
+        [Tooltip("... and the widest it may be, as a share of the card's width.")]
+        [SerializeField, Range(0.3f, 1f)] float ribbonMaxWidth = 0.92f;
         [Tooltip("The green button, greyed this much for an animal still to come.")]
         [SerializeField] Color soonTint = new Color(0.78f, 0.78f, 0.78f, 1f);
         [SerializeField] Color placeholderColor = new Color(0.80f, 0.66f, 0.54f, 1f);
@@ -513,18 +519,52 @@ namespace PawType
         /// <summary>
         /// The name across the top: on the ribbon when there is one, else where the card's
         /// own art has room for it (<paramref name="nameFromTop"/>, a share down the card).
+        /// A ribbon whose ends are marked in its sprite (its border) fits the name: its ends
+        /// keep their size and its middle stretches or shrinks to the name's width, between
+        /// <see cref="ribbonMinMiddle"/> and the card's width.
         /// </summary>
         void NameRibbon(RectTransform card, Sprite ribbon, string text, float ribbonFromTop, float nameFromTop)
         {
             float w = _card.x, h = _card.y;
             var ribbonAt = new Vector2(0f, Y(ribbonFromTop));
-            if (ribbon != null) Picture(card, "Ribbon", ribbon, new Vector2(w * 0.86f, h * 0.2f), ribbonAt, true);
+            Image rib = null;
+            float capL = 0f, capR = 0f, ribH = 0f;
+            bool fits = false;
+            if (ribbon != null)
+            {
+                rib = Picture(card, "Ribbon", ribbon, new Vector2(w * 0.86f, h * 0.2f), ribbonAt, true);
+                if (ribbon.border.x > 0f || ribbon.border.z > 0f)
+                {
+                    // The same height the ribbon had at its full width; its ends drawn at that scale.
+                    ribH = Mathf.Min(h * 0.2f, w * 0.86f * ribbon.rect.height / Mathf.Max(1f, ribbon.rect.width));
+                    float unitsPerPixel = ribH / Mathf.Max(1f, ribbon.rect.height);
+                    rib.type = Image.Type.Sliced;
+                    rib.preserveAspect = false;
+                    rib.pixelsPerUnitMultiplier = 100f / (ribbon.pixelsPerUnit * unitsPerPixel);
+                    capL = ribbon.border.x * unitsPerPixel;
+                    capR = ribbon.border.z * unitsPerPixel;
+                    fits = true;
+                }
+            }
             var nameAt = nameFromTop > 0f ? new Vector2(0f, Y(nameFromTop)) : ribbonAt + new Vector2(0f, 3f);
             var nameRt = UiFactory.Rect(card, "Name");
             Place(nameRt, new Vector2(w * 0.52f, 46f), nameAt);
             var name = UiFactory.Label(nameRt, "Label", text, 34f, nameColor);
             name.fontStyle = FontStyles.Bold;
             name.textWrappingMode = TextWrappingModes.NoWrap;
+
+            if (fits)
+            {
+                // As wide as the name at full size, within bounds; the name then sits
+                // between the ribbon's ends and shrinks only if the ribbon cannot grow.
+                float textW = name.GetPreferredValues(text).x;
+                float middle = Mathf.Max(ribbonMinMiddle, textW + ribbonPadding);
+                float ribW = Mathf.Min(w * ribbonMaxWidth, capL + capR + middle);
+                rib.rectTransform.sizeDelta = new Vector2(ribW, ribH);
+                nameRt.sizeDelta = new Vector2(Mathf.Max(20f, ribW - capL - capR - 6f), 46f);
+                nameRt.anchoredPosition = nameAt + new Vector2((capL - capR) * 0.5f, 0f);
+            }
+
             name.enableAutoSizing = true;
             name.fontSizeMax = 34f;
             name.fontSizeMin = 16f;
