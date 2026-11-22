@@ -112,6 +112,19 @@ namespace PawType
         [SerializeField] float ribbonPadding = 18f;
         [Tooltip("... and the widest it may be, as a share of the card's width.")]
         [SerializeField, Range(0.3f, 1f)] float ribbonMaxWidth = 0.92f;
+        [Tooltip("A deal's contents: the space they pile into, as shares of the card's width and height ...")]
+        [SerializeField] Vector2 dealArea = new Vector2(0.86f, 0.35f);
+        [Tooltip("... its middle, as a share of the card's height down from the top ...")]
+        [SerializeField, Range(0f, 1f)] float dealAreaFromTop = 0.415f;
+        [Tooltip("... the back row's height (paw, keyboard) and the front row's (power-ups, coins), " +
+                 "as shares of that space; together over 1 so the rows overlap ...")]
+        [SerializeField, Range(0.2f, 1f)] float dealBackHeight = 0.64f;
+        [SerializeField, Range(0.2f, 1f)] float dealFrontHeight = 0.50f;
+        [Tooltip("... how much each picture tucks behind the next, as a share of its width ...")]
+        [SerializeField, Range(0f, 0.8f)] float dealBackOverlap = 0.24f;
+        [SerializeField, Range(0f, 0.8f)] float dealFrontOverlap = 0.36f;
+        [Tooltip("... and how far they tilt, in degrees.")]
+        [SerializeField] float dealTilt = 8f;
         [Tooltip("The green button, greyed this much for an animal still to come.")]
         [SerializeField] Color soonTint = new Color(0.78f, 0.78f, 0.78f, 1f);
         [SerializeField] Color placeholderColor = new Color(0.80f, 0.66f, 0.54f, 1f);
@@ -119,6 +132,7 @@ namespace PawType
 
         const string PowerUpArt = "PowerUps/";
         const string PowerUpCards = "PowerUps/Cards/";
+        const string DealArt = "Deals/";
         // The card art's height over its width.
         const float CardAspect = 435f / 370f;
 
@@ -508,83 +522,114 @@ namespace PawType
         }
 
         /// <summary>
-        /// What's in a deal, drawn in the middle of its card: each animal, each keyboard,
-        /// then as many of its power-ups as there is room for, then a coin (or a pile of
-        /// them for a coin pack); "NO ADS" for ad removal. At most four, in a row or a
-        /// square.
+        /// What's in a deal, drawn in the middle of its card as one snug pile: a paw for
+        /// its animals and a keyboard for its keyboards along the back, overlapping, and
+        /// its power-ups and coins in a tilted row overlapping each other in front of them.
+        /// "NO ADS" stands in the back row for ad removal.
         /// </summary>
         void DealContents(RectTransform card, ShopCatalog.Deal d)
         {
-            var animals = AnimalCatalog.Load();
-            var shop = ShopCatalog.Load();
-            var items = new System.Collections.Generic.List<System.Action<RectTransform, Vector2, Vector2>>();
-
-            if (d.animals != null && animals != null)
-                foreach (var id in d.animals)
-                {
-                    var a = animals.Find(id);
-                    if (a == null || a.happy == null) continue;
-                    var sprite = a.happy;
-                    items.Add((parent, size, pos) => Picture(parent, "Animal", sprite, size, pos, true));
-                }
-            if (d.keyboards != null && shop != null)
-                foreach (var id in d.keyboards)
-                {
-                    var t = shop.FindKeyboard(id);
-                    if (t == null) continue;
-                    var theme = t;
-                    items.Add((parent, size, pos) =>
-                        GameKeyboard(parent, theme, new Vector2(size.x, size.x * keyboardSize.y / Mathf.Max(1f, keyboardSize.x)), pos));
-                }
-            bool coinsOnly = items.Count == 0 && (d.powerUps == null || d.powerUps.Length == 0) && d.coins > 0;
+            var back = new System.Collections.Generic.List<Sprite>();
+            var front = new System.Collections.Generic.List<Sprite>();
+            if (d.animals != null && d.animals.Length > 0) Add(back, Resources.Load<Sprite>(DealArt + "DealPaw"));
+            if (d.keyboards != null && d.keyboards.Length > 0) Add(back, Resources.Load<Sprite>(DealArt + "DealKeys"));
             if (d.powerUps != null)
                 foreach (var c in d.powerUps)
                 {
-                    if (c == null || items.Count >= (d.coins > 0 ? 3 : 4)) break;
+                    if (c == null || c.amount <= 0) continue;
                     var icon = Resources.Load<Sprite>(PowerUpCards + c.powerUp + "Icon");
                     if (icon == null) icon = Resources.Load<Sprite>(PowerUpArt + c.powerUp);
-                    if (icon == null) continue;
-                    var sprite = icon;
-                    items.Add((parent, size, pos) => Picture(parent, "PowerUp", sprite, size, pos, true));
+                    Add(front, icon);
                 }
             if (d.coins > 0)
             {
                 var coin = Resources.Load<Sprite>(PowerUpCards + "Coin");
-                if (coin == null) coin = CardArt.Coin();
-                // A coin pack shows more coins the bigger it is.
-                int n = coinsOnly ? (d.coins >= 6000 ? 4 : d.coins >= 2000 ? 3 : 1) : 1;
-                for (int i = 0; i < n && items.Count < 4; i++)
-                    items.Add((parent, size, pos) => Picture(parent, "Coin", coin, size * 0.8f, pos, true));
+                Add(front, coin != null ? coin : CardArt.Coin());
             }
-            if (d.removesAds)
-            {
-                items.Add((parent, size, pos) =>
-                {
-                    var rt = UiFactory.Rect(parent, "NoAds");
-                    Place(rt, size, pos);
-                    var l = UiFactory.Label(rt, "Label", "NO\nADS", 54f, Color.white);
-                    l.fontStyle = FontStyles.Bold;
-                    l.lineSpacing = -20f;
-                    l.outlineWidth = 0.2f;
-                    l.outlineColor = Richer(d.cardColor, 1.6f, 0.35f);
-                });
-            }
-            if (items.Count == 0) return;
+            bool noAds = d.removesAds;
+            if (back.Count == 0 && front.Count == 0 && !noAds) return;
 
-            // Laid out in the middle of the card: one big, two or three in a row, four in a square.
             float w = _card.x, h = _card.y;
-            var area = new Vector2(w * 0.80f, h * 0.36f);
-            var centre = new Vector2(0f, Y(0.43f));
-            int count = Mathf.Min(4, items.Count);
-            int cols = count == 4 ? 2 : count;
-            int rowsN = count == 4 ? 2 : 1;
-            var cell = new Vector2(area.x / cols, area.y / rowsN);
-            for (int i = 0; i < count; i++)
+            var area = new Vector2(w * dealArea.x, h * dealArea.y);
+            var centre = new Vector2(0f, Y(dealAreaFromTop));
+            bool both = (back.Count > 0 || noAds) && front.Count > 0;
+            float backH = area.y * (both ? dealBackHeight : 0.85f);
+            float frontH = area.y * (both ? dealFrontHeight : 0.7f);
+            float backY = both ? centre.y + (area.y - backH) * 0.5f : centre.y;
+            float frontY = both ? centre.y - (area.y - frontH) * 0.5f : centre.y;
+
+            // The back row: side by side, each tucked a little behind the next.
+            if (back.Count > 0 || noAds)
             {
-                int cx = i % cols, cy = i / cols;
-                var pos = centre + new Vector2(-area.x * 0.5f + cell.x * (cx + 0.5f), area.y * 0.5f - cell.y * (cy + 0.5f));
-                items[i](card, cell * 0.86f, pos);
+                var widths = new System.Collections.Generic.List<float>();
+                foreach (var sp in back) widths.Add(backH * Aspect(sp));
+                if (noAds) widths.Add(backH * 1.3f);
+                float scale = Fit(widths, dealBackOverlap, area.x);
+                float total = Row(widths, dealBackOverlap) * scale;
+                float x = -total * 0.5f;
+                for (int i = 0; i < widths.Count; i++)
+                {
+                    float wi = widths[i] * scale;
+                    var at = new Vector2(x + wi * 0.5f, backY);
+                    if (i < back.Count)
+                        Tilt(Picture(card, "DealBack", back[i], new Vector2(wi, backH * scale), at, true).rectTransform,
+                             i == 0 ? -dealTilt : dealTilt);
+                    else NoAdsLabel(card, d, new Vector2(wi, backH * scale), at);
+                    x += wi * (1f - dealBackOverlap);
+                }
             }
+
+            // The front row: a fan of small icons, each overlapping the one before.
+            if (front.Count > 0)
+            {
+                var widths = new System.Collections.Generic.List<float>();
+                foreach (var sp in front) widths.Add(frontH * Aspect(sp));
+                float scale = Fit(widths, dealFrontOverlap, area.x);
+                float total = Row(widths, dealFrontOverlap) * scale;
+                float x = -total * 0.5f;
+                for (int i = 0; i < front.Count; i++)
+                {
+                    float wi = widths[i] * scale;
+                    // A gentle arc, the middle ones a touch higher, alternately tilted.
+                    float t = front.Count > 1 ? (float)i / (front.Count - 1) * 2f - 1f : 0f;
+                    var at = new Vector2(x + wi * 0.5f, frontY + (1f - t * t) * frontH * 0.08f);
+                    var img = Picture(card, "DealFront", front[i], new Vector2(wi, frontH * scale), at, true);
+                    Tilt(img.rectTransform, (i % 2 == 0 ? -1f : 1f) * dealTilt * 0.8f + t * dealTilt * 0.6f);
+                    x += wi * (1f - dealFrontOverlap);
+                }
+            }
+        }
+
+        static void Add(System.Collections.Generic.List<Sprite> list, Sprite s) { if (s != null) list.Add(s); }
+
+        static float Aspect(Sprite s) { return s.rect.height > 0f ? s.rect.width / s.rect.height : 1f; }
+
+        /// <summary>How wide a row of overlapping pictures is.</summary>
+        static float Row(System.Collections.Generic.List<float> widths, float overlap)
+        {
+            float total = 0f;
+            for (int i = 0; i < widths.Count; i++) total += i == widths.Count - 1 ? widths[i] : widths[i] * (1f - overlap);
+            return total;
+        }
+
+        /// <summary>The shrink a row needs to fit across the card, or 1 if it fits.</summary>
+        static float Fit(System.Collections.Generic.List<float> widths, float overlap, float room)
+        {
+            float total = Row(widths, overlap);
+            return total > room ? room / total : 1f;
+        }
+
+        static void Tilt(RectTransform rt, float degrees) { rt.localRotation = Quaternion.Euler(0f, 0f, degrees); }
+
+        void NoAdsLabel(RectTransform card, ShopCatalog.Deal d, Vector2 size, Vector2 at)
+        {
+            var rt = UiFactory.Rect(card, "NoAds");
+            Place(rt, size, at);
+            var l = UiFactory.Label(rt, "Label", "NO\nADS", 54f, Color.white);
+            l.fontStyle = FontStyles.Bold;
+            l.lineSpacing = -20f;
+            l.outlineWidth = 0.2f;
+            l.outlineColor = Richer(d.cardColor, 1.6f, 0.35f);
         }
 
         /// <summary>
