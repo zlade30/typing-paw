@@ -51,9 +51,17 @@ namespace PawType
         [Tooltip("How much of the screen's width the logo may take.")]
         [SerializeField, Range(0.4f, 1f)] float logoWidth = 0.86f;
         [Tooltip("The gap between the logo and Play, in canvas units.")]
-        [SerializeField] float logoSpacing = 56f;
-        [Tooltip("Room kept clear at the top of the screen, for the coin count.")]
-        [SerializeField] float logoTopRoom = 120f;
+        [SerializeField] float logoClearance = 110f;
+        [Tooltip("Room kept clear at the top of the screen, for the coin count and Settings.")]
+        [SerializeField] float logoHeadroom = 210f;
+
+        [Header("Settings")]
+        [Tooltip("The Settings button under the coin count: its art, normal and pressed " +
+                 "(Resources/Icons), size, and where it sits from the top right corner.")]
+        [SerializeField] string settingsIcon = "Icons/C_Settings";
+        [SerializeField] string settingsIconPressed = "Icons/CP_Settings";
+        [SerializeField] float settingsSize = 84f;
+        [SerializeField] Vector2 settingsFromCorner = new Vector2(28f, 116f);
 
         [Header("Play button motion")]
         [Tooltip("How much it grows and shrinks as it breathes.")]
@@ -160,11 +168,12 @@ namespace PawType
             BuildBubble();
             BuildLogo();
 
-            // The coin count, top right, with its + for the shop.
+            // The coin count, top right, with its + for the shop, and Settings under it.
             if (canvas != null)
             {
                 _pages = new MenuPages(_canvas);
                 _pages.BuildHome(shopScene);
+                BuildSettings();
             }
         }
 
@@ -186,8 +195,8 @@ namespace PawType
 
             float aspect = sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
             float playTop = Place(PlayArt.center).y + PlayArt.height * 0.5f * artScale;
-            float bottom = playTop + logoSpacing;
-            float roomHigh = Mathf.Max(100f, _canvas.rect.height * 0.5f - logoTopRoom - bottom);
+            float bottom = playTop + logoClearance;
+            float roomHigh = Mathf.Max(100f, _canvas.rect.height * 0.5f - logoHeadroom - bottom);
             float w = Mathf.Max(300f, _canvas.rect.width) * logoWidth;
             float h = w / aspect;
             if (h > roomHigh) { h = roomHigh; w = h * aspect; }
@@ -195,6 +204,27 @@ namespace PawType
             _logoAt = new Vector2(0f, bottom);
             _logo.anchoredPosition = _logoAt;
             _logo.SetAsFirstSibling();
+        }
+
+        /// <summary>
+        /// The Settings button, under the coin count, in the same art as the game's. There
+        /// is no settings screen yet, so for now it says so.
+        /// </summary>
+        void BuildSettings()
+        {
+            var normal = UiFactory.LoadIcon(settingsIcon);
+            if (normal == null) return;
+            var b = UiFactory.ArtButton(_canvas, "Settings", normal, UiFactory.LoadIcon(settingsIconPressed));
+            var rt = (RectTransform)b.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+            rt.sizeDelta = new Vector2(settingsSize, settingsSize);
+            rt.anchoredPosition = new Vector2(-settingsFromCorner.x, -settingsFromCorner.y);
+            b.onClick.AddListener(OpenSettings);
+        }
+
+        void OpenSettings()
+        {
+            Toast("Settings coming soon");
         }
 
         Vector2 Place(Vector2 sheetPoint)
