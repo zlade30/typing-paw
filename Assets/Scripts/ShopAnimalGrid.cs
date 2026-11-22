@@ -93,6 +93,9 @@ namespace PawType
         [Tooltip("Multiplied over the room: below white darkens it so the animal stands out.")]
         [SerializeField] Color roomShade = new Color(0.86f, 0.86f, 0.86f, 1f);
         [SerializeField] Color nameColor = new Color(0.36f, 0.22f, 0.12f, 1f);
+        [Tooltip("How much a card's name arches with its ribbon: the arc's radius, in card units. " +
+                 "Smaller bends more; 0 keeps it straight.")]
+        [SerializeField] float nameArc = 560f;
         [Tooltip("The green button, greyed this much for an animal still to come.")]
         [SerializeField] Color soonTint = new Color(0.78f, 0.78f, 0.78f, 1f);
         [SerializeField] Color placeholderColor = new Color(0.80f, 0.66f, 0.54f, 1f);
@@ -525,6 +528,8 @@ namespace PawType
             name.enableAutoSizing = true;
             name.fontSizeMax = 34f;
             name.fontSizeMin = 16f;
+            // Bent a little, following the ribbon's arch.
+            if (nameArc > 1f) name.gameObject.AddComponent<CurvedText>().radius = nameArc;
         }
 
         /// <summary>
