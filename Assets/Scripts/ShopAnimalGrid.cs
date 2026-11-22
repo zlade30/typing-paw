@@ -553,8 +553,9 @@ namespace PawType
             var ribbonSprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Ribbon");
             var ribbonAt = new Vector2(0f, Y(0.088f));
             if (ribbonSprite != null) Picture(rt, "Ribbon", ribbonSprite, new Vector2(w * 0.82f, h * 0.2f), ribbonAt, true);
+            var nameAt = p.nameFromTop > 0f ? new Vector2(0f, Y(p.nameFromTop)) : ribbonAt + new Vector2(0f, 3f);
             var nameRt = UiFactory.Rect(rt, "Name");
-            Place(nameRt, new Vector2(w * 0.52f, 46f), ribbonAt + new Vector2(0f, 3f));
+            Place(nameRt, new Vector2(w * 0.52f, 46f), nameAt);
             var name = UiFactory.Label(nameRt, "Label", string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName, 36f, nameColor);
             name.fontStyle = FontStyles.Bold;
             name.textWrappingMode = TextWrappingModes.NoWrap;
@@ -562,8 +563,8 @@ namespace PawType
             name.fontSizeMax = 36f;
             name.fontSizeMin = 18f;
 
-            var icon = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Icon");
-            if (icon == null) icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
+            var icon = p.iconInCard ? null : Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Icon");
+            if (icon == null && !p.iconInCard) icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
             if (icon != null) Picture(rt, "Icon", icon, new Vector2(w * 0.5f, h * 0.38f), new Vector2(0f, Y(0.41f)), true);
 
             // The pack size, on a tag pointing at the icon.

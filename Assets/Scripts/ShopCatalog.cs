@@ -74,6 +74,11 @@ namespace PawType
             public string blurb;
             [Tooltip("Its theme colour: the words on its shop card are a dark shade of it.")]
             public Color cardColor = Color.clear;
+            [Tooltip("Its card art already has its icon painted in, so none is drawn over it.")]
+            public bool iconInCard;
+            [Tooltip("Where its name sits on its card, as a share of the card's height down " +
+                     "from the top. 0 is the usual place, on the ribbon.")]
+            [Range(0f, 0.5f)] public float nameFromTop;
         }
 
         [Tooltip("Points of score per coin earned at the end of a run.")]
