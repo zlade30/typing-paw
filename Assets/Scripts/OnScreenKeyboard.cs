@@ -118,6 +118,7 @@ namespace PawType
         Sprite _frame;                 // the chosen theme's frame, drawn behind the keys
         Vector4 _keysArea;             // where the keys sit in it: left, top, right, bottom
         float _seat;                   // where its solid top starts, as a share down from its top
+        float _plainHeight = -1f;      // the panel's height as set up, before any frame grew it
 
         /// <summary>
         /// How far below the panel's top edge the keyboard's visible surface starts, in the
@@ -128,6 +129,15 @@ namespace PawType
         public float SurfaceDrop
         {
             get { return _frame != null ? _seat * ((RectTransform)transform).rect.height : 0f; }
+        }
+
+        /// <summary>
+        /// How much taller than its set-up height the panel is, in its units: what a theme's
+        /// frame added round the keys. Zero for the plain keyboard.
+        /// </summary>
+        public float Growth
+        {
+            get { return _plainHeight > 0f ? ((RectTransform)transform).rect.height - _plainHeight : 0f; }
         }
 
         /// <summary>Where a power-up key sits, so collected orbs know what to fly to.</summary>
@@ -201,6 +211,7 @@ namespace PawType
         {
             var rt = (RectTransform)transform;
             ApplyTheme(theme);
+            FitHeight(rt);
 
             var panel = GetComponent<Image>();
             if (panel != null)
@@ -412,6 +423,30 @@ namespace PawType
 
             _powerUpButtons[name] = btn;
             _keys.Add(new Key { Rt = brt, Kind = kind, Row = 3, Slot = slot });
+        }
+
+        /// <summary>
+        /// A theme's frame takes room round the keys for its border and decorations, so the
+        /// panel grows taller by just that much: the keys keep the height they have on the
+        /// plain keyboard. The panel grows up from its foot, and what stands on its top (the
+        /// animal, the words' floor) rises with it. The plain keyboard goes back to the height
+        /// it was set up with.
+        /// </summary>
+        void FitHeight(RectTransform rt)
+        {
+            if (_plainHeight < 0f) _plainHeight = rt.rect.height;
+            if (_plainHeight <= 1f) return;
+            float height = _plainHeight;
+            float share = _keysArea.w - _keysArea.y;
+            if (_frame != null && share > 0.05f)
+            {
+                // The keys' height on the plain keyboard, and the frame tall enough that its
+                // open middle holds four rows of them.
+                float key = (_plainHeight - topPadding - bottomPadding - 3f * rowGap) / 4f;
+                height = (4f * key + 3f * framedRowGap) / share;
+            }
+            if (Mathf.Abs(rt.rect.height - height) > 0.5f)
+                rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
         }
 
         /// <summary>

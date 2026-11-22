@@ -974,6 +974,11 @@ MonoBehaviour:
   meter: {fileID: 2000001036}
   goalMeter: {fileID: 2000001402}
   comboFx: {fileID: 2000001412}
+  onKeyboard:
+  - {fileID: 2000001071}
+  upFromKeyboard:
+  - {fileID: 2000001031}
+  - {fileID: 2000001401}
   animal: {fileID: 2000001100}
   levelPanel: {fileID: 2000001053}
   scorePanel: {fileID: 2000001057}

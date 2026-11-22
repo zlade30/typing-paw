@@ -51,6 +51,12 @@ namespace PawType
         [SerializeField] GoalMeter goalMeter;
         [Tooltip("Points pops, the COMBO tile and its bursts. Optional.")]
         [SerializeField] ComboEffects comboFx;
+        [Tooltip("Things sitting on the keyboard's top (the typed row): moved up as much as a " +
+                 "theme's frame makes the keyboard taller, so they stay on it.")]
+        [SerializeField] RectTransform[] onKeyboard = new RectTransform[0];
+        [Tooltip("Things reaching up from the keyboard's top (the meters): their foot raised as " +
+                 "much as a theme's frame makes the keyboard taller, their top kept.")]
+        [SerializeField] RectTransform[] upFromKeyboard = new RectTransform[0];
         [Tooltip("Mascot that mirrors on every keypress. Optional.")]
         [SerializeField] AnimalFlipper animal;
 
@@ -305,6 +311,26 @@ namespace PawType
             }
         }
 
+        /// <summary>
+        /// A theme's frame makes the keyboard taller than it was set up (its keys keep their
+        /// size); what sits on its top moves up with it, before anything is built on it.
+        /// </summary>
+        void MakeRoomForKeyboard()
+        {
+            float rise = keyboard != null ? keyboard.Growth : 0f;
+            if (rise <= 0.5f) return;
+            var up = new Vector2(0f, rise);
+            foreach (var rt in onKeyboard)
+                if (rt != null) rt.anchoredPosition += up;
+            foreach (var rt in upFromKeyboard)
+                if (rt != null)
+                {
+                    rt.anchoredPosition += up;
+                    rt.sizeDelta -= up;
+                }
+            Canvas.ForceUpdateCanvases();
+        }
+
         void Start()
         {
             UiFactory.WarnIfTmpMissing();
@@ -316,6 +342,7 @@ namespace PawType
 
             // Explicit ordered init rather than relying on Awake order across components.
             if (keyboard != null) keyboard.Build();
+            MakeRoomForKeyboard();
             if (buffer != null) buffer.Build();
             if (spawner != null) spawner.Build();
             if (meter != null) meter.Build();

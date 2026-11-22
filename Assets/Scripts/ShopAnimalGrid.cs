@@ -467,7 +467,8 @@ namespace PawType
 
             // The keyboard as it looks in the game, between the ribbon and the button.
             float width = _card.x * 0.88f;
-            GameKeyboard(rt, t, new Vector2(width, width * keyboardSize.y / Mathf.Max(1f, keyboardSize.x)),
+            // As wide as it fits; a framed one, taller, may use the height up to the button.
+            GameKeyboard(rt, t, new Vector2(width, _card.y * 0.56f),
                          new Vector2(0f, Y(0.46f)));
 
             NameRibbon(rt, keyboardRibbon, string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 0.088f, 0f);
@@ -503,8 +504,6 @@ namespace PawType
         {
             var holder = UiFactory.Rect(card, "Keyboard");
             Place(holder, keyboardSize, at);
-            float s = Mathf.Min(size.x / Mathf.Max(1f, keyboardSize.x), size.y / Mathf.Max(1f, keyboardSize.y));
-            holder.localScale = new Vector3(s, s, 1f);
             var group = holder.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
 
@@ -512,6 +511,10 @@ namespace PawType
             panel.raycastTarget = false;
             var keyboard = holder.gameObject.AddComponent<OnScreenKeyboard>();
             keyboard.Build(t);
+            // Shrunk to fit as built: a framed keyboard comes out taller than the plain one.
+            var built = holder.rect.size;
+            float s = Mathf.Min(size.x / Mathf.Max(1f, built.x), size.y / Mathf.Max(1f, built.y));
+            holder.localScale = new Vector3(s, s, 1f);
         }
 
         // ------------------------------------------------------------------ a power-up card
