@@ -385,7 +385,8 @@ namespace PawType
     }
 
     /// <summary>
-    /// The pieces' shapes, drawn once in code (white, so the pieces can be any colour).
+    /// Small shapes drawn once in code (white, so they can be any colour): the key-press
+    /// pieces, and the home screen's play mark.
     /// Each is a shape's distance field, smoothed over a pixel at its edge.
     /// </summary>
     public static class PressShapes
@@ -535,6 +536,24 @@ namespace PawType
                         * Mathf.Sign(h.x - h.y);
                 }
                 return Fill(d / 0.62f, px);
+            });
+        }
+
+        /// <summary>A play mark: a triangle pointing right, its corners rounded.</summary>
+        public static Sprite PlayMark()
+        {
+            return Make("PlayMark", (p, px) =>
+            {
+                // A triangle pointing up, turned to point right; nudged left so it looks
+                // centred (its weight sits towards its flat side).
+                var q = new Vector2(-p.y, p.x + 0.1f);
+                const float r = 0.66f, k = 1.7320508f;
+                q.x = Mathf.Abs(q.x) - r;
+                q.y = q.y + r / k;
+                if (q.x + k * q.y > 0f) q = new Vector2(q.x - k * q.y, -k * q.x - q.y) * 0.5f;
+                q.x -= Mathf.Clamp(q.x, -2f * r, 0f);
+                float d = -q.magnitude * Mathf.Sign(q.y);
+                return Fill(d - 0.12f, px);
             });
         }
 

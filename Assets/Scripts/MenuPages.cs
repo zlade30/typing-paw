@@ -73,7 +73,12 @@ namespace PawType
                 row.anchorMin = row.anchorMax = playSlot.anchorMin;
                 row.pivot = new Vector2(0.5f, 0.5f);
                 row.sizeDelta = new Vector2(440f, 100f);
-                row.anchoredPosition = playSlot.anchoredPosition + new Vector2(0f, -165f);
+                // Just under Play, whatever its size: the slot's centre, down half its
+                // height, a gap, and half the row.
+                var slot = playSlot.rect;
+                float centreY = playSlot.anchoredPosition.y + (0.5f - playSlot.pivot.y) * slot.height;
+                row.anchoredPosition = new Vector2(playSlot.anchoredPosition.x + (0.5f - playSlot.pivot.x) * slot.width,
+                                                   centreY - slot.height * 0.5f - 40f - 50f);
                 CapButton(row, "Animals", "Animals", 36f, new Vector2(210f, 100f), new Vector2(-115f, 0f),
                           Cream, delegate { Load(animalsScene); });
                 CapButton(row, "Shop", "Shop", 36f, new Vector2(210f, 100f), new Vector2(115f, 0f),

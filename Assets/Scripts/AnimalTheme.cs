@@ -17,6 +17,8 @@ namespace PawType
         [SerializeField] Image background;
         [Tooltip("Keeps the scenery covering the screen; matched to the new art's shape.")]
         [SerializeField] AspectRatioFitter backgroundFitter;
+        [Tooltip("Off to show only the animal's scenery, with no mascot in it (the home screen).")]
+        [SerializeField] bool showMascot = true;
 
         void Awake()
         {
@@ -26,8 +28,9 @@ namespace PawType
         /// <summary>Puts an animal on screen now. A chooser can call this to preview.</summary>
         public void Apply(AnimalCatalog.Animal animal)
         {
-            if (animal == null) return;
             if (mascot == null) mascot = GetComponent<SpriteRenderer>();
+            if (mascot != null && !showMascot) mascot.enabled = false;
+            if (animal == null) return;
 
             if (animal.happy != null)
             {
