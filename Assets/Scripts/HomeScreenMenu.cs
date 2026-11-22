@@ -51,7 +51,7 @@ namespace PawType
         [Tooltip("How much of the screen's width the logo may take.")]
         [SerializeField, Range(0.4f, 1f)] float logoWidth = 0.86f;
         [Tooltip("The gap between the logo and Play, in canvas units.")]
-        [SerializeField] float logoGap = 18f;
+        [SerializeField] float logoSpacing = 56f;
         [Tooltip("Room kept clear at the top of the screen, for the coin count.")]
         [SerializeField] float logoTopRoom = 120f;
 
@@ -186,7 +186,7 @@ namespace PawType
 
             float aspect = sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
             float playTop = Place(PlayArt.center).y + PlayArt.height * 0.5f * artScale;
-            float bottom = playTop + logoGap;
+            float bottom = playTop + logoSpacing;
             float roomHigh = Mathf.Max(100f, _canvas.rect.height * 0.5f - logoTopRoom - bottom);
             float w = Mathf.Max(300f, _canvas.rect.width) * logoWidth;
             float h = w / aspect;
