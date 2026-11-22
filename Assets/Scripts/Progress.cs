@@ -16,6 +16,7 @@ namespace PawType
         const string CoinsKey = "PawType.Coins";
         const string OwnedPrefix = "PawType.Owned.";
         const string BankPrefix = "PawType.Bank.";
+        const string PickPrefix = "PawType.Pick.";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
@@ -58,6 +59,21 @@ namespace PawType
         public static void SetBanked(string powerUp, int charges)
         {
             PlayerPrefs.SetInt(BankPrefix + powerUp, Mathf.Max(0, charges));
+            Save();
+        }
+
+        /// <summary>
+        /// Free picks still owed from a deal ("any animal you like"), by kind. Kept until
+        /// used, so closing the game before picking loses nothing.
+        /// </summary>
+        public static int PicksOwed(string kind)
+        {
+            return Mathf.Max(0, PlayerPrefs.GetInt(PickPrefix + kind, 0));
+        }
+
+        public static void SetPicksOwed(string kind, int picks)
+        {
+            PlayerPrefs.SetInt(PickPrefix + kind, Mathf.Max(0, picks));
             Save();
         }
 

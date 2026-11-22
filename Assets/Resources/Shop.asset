@@ -266,18 +266,19 @@ MonoBehaviour:
     cardColor: {r: 0.98, g: 0.6, b: 0.2, a: 1}
     iconInCard: 1
     nameFromTop: 0.104
+  pickCoins: 1000
   deals:
   - id: Starter
     displayName: Starter Pack
-    blurb: Fox, the Space keyboard, power-ups and 1,000 coins.
+    blurb: Pick any animal and keyboard, power-ups and coins.
     payment: 1
     price: 0
     priceLabel: $1.99
     productId: pawtype.starter
-    animals:
-    - Fox
-    keyboards:
-    - Space
+    animals: []
+    keyboards: []
+    animalPicks: 1
+    keyboardPicks: 1
     powerUps:
     - powerUp: Fire
       amount: 5
@@ -288,7 +289,7 @@ MonoBehaviour:
     - powerUp: Turtle
       amount: 5
     - powerUp: SavePoint
-      amount: 1
+      amount: 3
     coins: 1000
     removesAds: 0
     oncePerPlayer: 1

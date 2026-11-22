@@ -114,6 +114,10 @@ namespace PawType
             public string[] animals = new string[0];
             [Tooltip("Keyboard themes it gives, by id.")]
             public string[] keyboards = new string[0];
+            [Tooltip("Animals the player picks for themselves, from those they don't own yet.")]
+            public int animalPicks;
+            [Tooltip("Keyboards the player picks for themselves, from those they don't own yet.")]
+            public int keyboardPicks;
             [Tooltip("Power-up charges it adds to the bank.")]
             public Charges[] powerUps = new Charges[0];
             [Tooltip("Coins it gives.")]
@@ -135,6 +139,8 @@ namespace PawType
         public PowerUpPack[] powerUps = new PowerUpPack[0];
         [Tooltip("The Deals tab, in order.")]
         public Deal[] deals = new Deal[0];
+        [Tooltip("Coins given for a free pick when the player already owns everything it could be.")]
+        public int pickCoins = 1000;
 
         const string ResourcePath = "Shop";
         static ShopCatalog _loaded;

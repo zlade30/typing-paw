@@ -133,6 +133,18 @@ namespace PawType
         [SerializeField] Color placeholderColor = new Color(0.80f, 0.66f, 0.54f, 1f);
         [SerializeField] Color brokeColor = new Color(0.86f, 0.27f, 0.30f, 1f);
 
+        [Header("Free picks")]
+        [Tooltip("The strip above the cards that says what to do while picking (and what was " +
+                 "unlocked after): its height and its words' size, in the panel's units.")]
+        [SerializeField] float bannerHeight = 120f;
+        [SerializeField] float bannerTextSize = 44f;
+        [SerializeField] Color bannerPlate = new Color(1f, 0.97f, 0.90f, 0.95f);
+#pragma warning disable 0414
+        [Tooltip("In the Unity editor only: tapping a real-money deal gives it as if bought, to " +
+                 "try the flow before the stores are set up. Never in a build.")]
+        [SerializeField] bool testPurchasesInEditor = true;
+#pragma warning restore 0414
+
         const string PowerUpArt = "PowerUps/";
         const string PowerUpCards = "PowerUps/Cards/";
         const string DealArt = "Deals/";
@@ -150,6 +162,10 @@ namespace PawType
         Shelf _shelf = Shelf.Animals;
 
         Vector2 _laidOutFor;
+        bool _picking;              // choosing a free animal or keyboard owed from a deal
+        string _pickCandidate;      // tapped once while picking; tapped again to confirm
+        string _note;               // said in the banner after picking, until the tab changes
+        bool _refreshing;
         RectTransform _shaking;
         TMP_Text _shakingLabel;
         float _shakeAge = 99f;
@@ -169,7 +185,10 @@ namespace PawType
 
         void Show(Shelf shelf)
         {
-            if (shelf == _shelf) return;
+            // A free pick is owed: it is made before anything else.
+            if (_picking) return;
+            _note = null;
+            if (shelf == _shelf) { Refresh(); return; }
             _shelf = shelf;
             _page = 0;
             PaintTabs();
@@ -227,22 +246,36 @@ namespace PawType
             _cols = Mathf.Max(1, columns);
             _rows = Mathf.Max(1, rows);
             _perPage = _cols * _rows;
-            _cell = new Vector2((size.x - gap * (_cols - 1)) / _cols, (size.y - gap * (_rows - 1)) / _rows);
             _card = new Vector2(cardWidth, cardWidth * CardAspect);
-            _scale = Mathf.Max(0.1f, Mathf.Min(_cell.x / _card.x, _cell.y / _card.y));
             Refresh();
         }
 
         /// <summary>Rebuilds the current page, the dots and the arrows from the catalogs.</summary>
         void Refresh()
         {
+            // Granting and spending raise Progress.Changed, which lands back here; the
+            // rebuild already under way covers it.
+            if (_refreshing) return;
+            _refreshing = true;
+            try { Rebuild(); }
+            finally { _refreshing = false; }
+        }
+
+        void Rebuild()
+        {
+            var size = ((RectTransform)transform).rect.size;
+            if (size.x < 10f || size.y < 10f) return;
             var catalog = AnimalCatalog.Load();
             var shop = ShopCatalog.Load();
-            int count;
-            if (_shelf == Shelf.Keyboards) count = shop != null && shop.keyboards != null ? shop.keyboards.Length : 0;
-            else if (_shelf == Shelf.PowerUps) count = shop != null && shop.powerUps != null ? shop.powerUps.Length : 0;
-            else if (_shelf == Shelf.Deals) count = shop != null && shop.deals != null ? shop.deals.Length : 0;
-            else count = catalog != null && catalog.animals != null ? catalog.animals.Length : 0;
+
+            // A free pick owed from a deal takes over the shop until it is made.
+            var pick = PickShelf();
+            _picking = pick.HasValue;
+            if (_picking && _shelf != pick.Value) { _shelf = pick.Value; _page = 0; _pickCandidate = null; }
+            PaintTabs();
+
+            var items = ShelfItems(catalog, shop);
+            int count = items.Count;
             _pages = Mathf.Max(1, Mathf.CeilToInt(count / (float)_perPage));
             _page = Mathf.Clamp(_page, 0, _pages - 1);
 
@@ -252,12 +285,20 @@ namespace PawType
             _grid.sizeDelta = Vector2.zero;
             _shaking = null;
 
+            // The banner, when there is something to say, takes a strip off the top.
+            string say = BannerText();
+            float top = string.IsNullOrEmpty(say) ? 0f : bannerHeight + gap;
+            if (top > 0f) Banner(say, new Vector2(size.x, bannerHeight), new Vector2(0f, size.y * 0.5f - bannerHeight * 0.5f));
+            _cell = new Vector2((size.x - gap * (_cols - 1)) / _cols, (size.y - top - gap * (_rows - 1)) / _rows);
+            _scale = Mathf.Max(0.1f, Mathf.Min(_cell.x / _card.x, _cell.y / _card.y));
+
             float cw = _cell.x, ch = _cell.y;
             int first = _page * _perPage;
             int onPage = Mathf.Min(_perPage, count - first);
             // Centre the cards actually on this page, a short last page included.
             int usedRows = Mathf.Max(1, Mathf.CeilToInt(onPage / (float)_cols));
             float totalH = usedRows * ch + (usedRows - 1) * gap;
+            float midY = -top * 0.5f;
             var current = AnimalChoice.Current;
             var currentKeys = KeyboardChoice.Current;
             for (int k = 0; k < onPage; k++)
@@ -266,32 +307,57 @@ namespace PawType
                 int inRow = Mathf.Min(_cols, onPage - row * _cols);
                 float rowW = inRow * cw + (inRow - 1) * gap;
                 var at = new Vector2(-rowW * 0.5f + cw * 0.5f + col * (cw + gap),
-                                     totalH * 0.5f - ch * 0.5f - row * (ch + gap));
-                if (_shelf == Shelf.Deals)
+                                     midY + totalH * 0.5f - ch * 0.5f - row * (ch + gap));
+                var item = items[first + k];
+                if (item is ShopCatalog.Deal) DealCard((ShopCatalog.Deal)item, at);
+                else if (item is ShopCatalog.PowerUpPack) PowerUpCard((ShopCatalog.PowerUpPack)item, at);
+                else if (item is ShopCatalog.KeyboardTheme)
                 {
-                    var deal = shop.deals[first + k];
-                    if (deal != null) DealCard(deal, at);
+                    var t = (ShopCatalog.KeyboardTheme)item;
+                    KeyboardCard(t, t == currentKeys, at);
                 }
-                else if (_shelf == Shelf.PowerUps)
+                else if (item is AnimalCatalog.Animal)
                 {
-                    var pack = shop.powerUps[first + k];
-                    if (pack != null) PowerUpCard(pack, at);
-                }
-                else if (_shelf == Shelf.Keyboards)
-                {
-                    var t = shop.keyboards[first + k];
-                    if (t != null) KeyboardCard(t, t == currentKeys, at);
-                }
-                else
-                {
-                    var a = catalog.animals[first + k];
-                    if (a != null) AnimalCard(a, a == current, at);
+                    var a = (AnimalCatalog.Animal)item;
+                    AnimalCard(a, a == current, at);
                 }
             }
+            if (count == 0 && _shelf == Shelf.Deals) EmptyShelf("New deals are on their way!", new Vector2(0f, midY));
 
             RefreshDots();
             if (prevButton != null) prevButton.interactable = _page > 0;
             if (nextButton != null) nextButton.interactable = _page < _pages - 1;
+        }
+
+        /// <summary>
+        /// What the open shelf shows, in order. While picking, only what can be picked:
+        /// the animals or keyboards not owned yet. Deals already bought are gone.
+        /// </summary>
+        System.Collections.Generic.List<object> ShelfItems(AnimalCatalog catalog, ShopCatalog shop)
+        {
+            var items = new System.Collections.Generic.List<object>();
+            if (_shelf == Shelf.Keyboards)
+            {
+                if (shop != null && shop.keyboards != null)
+                    foreach (var t in shop.keyboards)
+                        if (t != null && !(_picking && t.Owned)) items.Add(t);
+            }
+            else if (_shelf == Shelf.PowerUps)
+            {
+                if (shop != null && shop.powerUps != null)
+                    foreach (var p in shop.powerUps) if (p != null) items.Add(p);
+            }
+            else if (_shelf == Shelf.Deals)
+            {
+                if (shop != null && shop.deals != null)
+                    foreach (var d in shop.deals) if (d != null && !DealOwned(d)) items.Add(d);
+            }
+            else if (catalog != null && catalog.animals != null)
+            {
+                foreach (var a in catalog.animals)
+                    if (a != null && !(_picking && (a.Owned || a.Placeholder))) items.Add(a);
+            }
+            return items;
         }
 
         void RefreshDots()
@@ -336,6 +402,7 @@ namespace PawType
                 Picture(face, "Animal", CardArt.Paw(), new Vector2(90f, 90f), mid, true).color = placeholderColor;
 
             NameRibbon(rt, animalRibbon, a.displayName, 0.088f, 0f);
+            if (_picking) { PickButton(rt, bg, Progress.AnimalKind, a.id); return; }
 
             TMP_Text label;
             RectTransform pill;
@@ -404,6 +471,7 @@ namespace PawType
                          new Vector2(0f, Y(0.46f)));
 
             NameRibbon(rt, keyboardRibbon, string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 0.088f, 0f);
+            if (_picking) { PickButton(rt, bg, Progress.KeyboardKind, t.id); return; }
 
             TMP_Text label;
             RectTransform pill;
@@ -535,8 +603,10 @@ namespace PawType
         {
             var back = new System.Collections.Generic.List<Sprite>();
             var front = new System.Collections.Generic.List<Sprite>();
-            if (d.animals != null && d.animals.Length > 0) Add(back, Resources.Load<Sprite>(DealArt + "DealPaw"));
-            if (d.keyboards != null && d.keyboards.Length > 0) Add(back, Resources.Load<Sprite>(DealArt + "DealKeys"));
+            if ((d.animals != null && d.animals.Length > 0) || d.animalPicks > 0)
+                Add(back, Resources.Load<Sprite>(DealArt + "DealPaw"));
+            if ((d.keyboards != null && d.keyboards.Length > 0) || d.keyboardPicks > 0)
+                Add(back, Resources.Load<Sprite>(DealArt + "DealKeys"));
             if (d.powerUps != null)
                 foreach (var c in d.powerUps)
                 {
@@ -649,7 +719,8 @@ namespace PawType
         static bool DealOwned(ShopCatalog.Deal d)
         {
             if (d.oncePerPlayer && Progress.Owns(DealKind, d.id)) return true;
-            bool consumable = d.coins > 0 || d.removesAds || (d.powerUps != null && d.powerUps.Length > 0);
+            bool consumable = d.coins > 0 || d.removesAds || d.animalPicks > 0 || d.keyboardPicks > 0 ||
+                              (d.powerUps != null && d.powerUps.Length > 0);
             if (consumable) return false;
             var animals = AnimalCatalog.Load();
             var shop = ShopCatalog.Load();
@@ -678,7 +749,7 @@ namespace PawType
         {
             var animals = AnimalCatalog.Load();
             var shop = ShopCatalog.Load();
-            float value = d.coins;
+            float value = d.coins + (d.animalPicks + d.keyboardPicks) * (shop != null ? shop.pickCoins : 0);
             if (d.animals != null && animals != null)
                 foreach (var id in d.animals) { var a = animals.Find(id); if (a != null) value += a.Price; }
             if (d.keyboards != null && shop != null)
@@ -697,10 +768,32 @@ namespace PawType
         void Tapped(ShopCatalog.Deal d, RectTransform pill, TMP_Text label)
         {
             if (DealOwned(d)) return;
-            // Real-money deals wait on the stores; until then the price only shakes.
-            if (d.payment == ShopCatalog.Payment.RealMoney) { _shaking = pill; _shakingLabel = null; _shakeAge = 0f; return; }
+            if (d.payment == ShopCatalog.Payment.RealMoney)
+            {
+#if UNITY_EDITOR
+                // No store in the editor: give it as if bought, to try the flow.
+                if (testPurchasesInEditor)
+                {
+                    Debug.Log("Shop: test purchase in the editor, nothing charged: " + d.id);
+                    GiveDeal(d);
+                    return;
+                }
+#endif
+                // Real-money deals wait on the stores; until then the price only shakes.
+                _shaking = pill; _shakingLabel = null; _shakeAge = 0f;
+                return;
+            }
             if (!Progress.Spend(Mathf.Max(0, d.price))) { Broke(pill, label); return; }
+            GiveDeal(d);
+        }
 
+        /// <summary>
+        /// Everything in a deal, once paid for: its animals and keyboards, its power-up
+        /// charges and coins, and its free picks, owed until made. Then the shop opens on
+        /// the first pick.
+        /// </summary>
+        void GiveDeal(ShopCatalog.Deal d)
+        {
             if (d.animals != null)
                 foreach (var id in d.animals) if (!Progress.Owns(Progress.AnimalKind, id)) Progress.Grant(Progress.AnimalKind, id);
             if (d.keyboards != null)
@@ -709,8 +802,126 @@ namespace PawType
                 foreach (var c in d.powerUps)
                     if (c != null && c.amount > 0) Progress.SetBanked(c.powerUp, Progress.Banked(c.powerUp) + c.amount);
             if (d.coins > 0) Progress.AddCoins(d.coins);
+            if (d.animalPicks > 0) Progress.SetPicksOwed(Progress.AnimalKind, Progress.PicksOwed(Progress.AnimalKind) + d.animalPicks);
+            if (d.keyboardPicks > 0) Progress.SetPicksOwed(Progress.KeyboardKind, Progress.PicksOwed(Progress.KeyboardKind) + d.keyboardPicks);
             if (d.oncePerPlayer) Progress.Grant(DealKind, d.id);
+            _note = null;
             Refresh();
+        }
+
+        // ------------------------------------------------------------------ free picks
+
+        /// <summary>
+        /// The shelf to pick from, if a free pick is owed: animals first, then keyboards.
+        /// A pick owed when there is nothing left to pick turns into coins.
+        /// </summary>
+        Shelf? PickShelf()
+        {
+            var shop = ShopCatalog.Load();
+            int coins = shop != null ? Mathf.Max(0, shop.pickCoins) : 0;
+            if (Progress.PicksOwed(Progress.AnimalKind) > 0)
+            {
+                if (AnyToPick(Shelf.Animals)) return Shelf.Animals;
+                PicksToCoins(Progress.AnimalKind, coins, "animal");
+            }
+            if (Progress.PicksOwed(Progress.KeyboardKind) > 0)
+            {
+                if (AnyToPick(Shelf.Keyboards)) return Shelf.Keyboards;
+                PicksToCoins(Progress.KeyboardKind, coins, "keyboard");
+            }
+            return null;
+        }
+
+        static bool AnyToPick(Shelf shelf)
+        {
+            if (shelf == Shelf.Animals)
+            {
+                var catalog = AnimalCatalog.Load();
+                if (catalog == null || catalog.animals == null) return false;
+                foreach (var a in catalog.animals) if (a != null && !a.Placeholder && !a.Owned) return true;
+                return false;
+            }
+            var shop = ShopCatalog.Load();
+            if (shop == null || shop.keyboards == null) return false;
+            foreach (var t in shop.keyboards) if (t != null && !t.Owned) return true;
+            return false;
+        }
+
+        void PicksToCoins(string kind, int each, string what)
+        {
+            int owed = Progress.PicksOwed(kind);
+            Progress.SetPicksOwed(kind, 0);
+            Progress.AddCoins(owed * each);
+            _note = "You have every " + what + ", so here are " + (owed * each).ToString("N0") + " coins instead!";
+        }
+
+        /// <summary>
+        /// The button on a card that can be picked: Pick, then Confirm once tapped (the
+        /// card ringed), so one stray tap doesn't decide it.
+        /// </summary>
+        void PickButton(RectTransform card, Image bg, string kind, string id)
+        {
+            bool chosen = _pickCandidate == id;
+            TMP_Text label;
+            ArtPill(card, chosen ? "Confirm" : "Pick", -1, Color.white, out label);
+            CornerTag(card, "FREE");
+            if (chosen) ChosenMarks(card);
+            Clickable(card, bg, delegate { Picked(kind, id); });
+        }
+
+        void Picked(string kind, string id)
+        {
+            if (_pickCandidate != id) { _pickCandidate = id; Refresh(); return; }
+            _pickCandidate = null;
+            int owed = Progress.PicksOwed(kind);
+            if (owed <= 0) { Refresh(); return; }
+            Progress.Grant(kind, id);
+            if (kind == Progress.AnimalKind) AnimalChoice.Set(id);
+            else KeyboardChoice.Set(id);
+            Progress.SetPicksOwed(kind, owed - 1);
+            if (Progress.PicksOwed(Progress.AnimalKind) == 0 && Progress.PicksOwed(Progress.KeyboardKind) == 0)
+                _note = "Unlocked! Your picks are ready to play.";
+            Refresh();
+        }
+
+        /// <summary>What the banner says now: what to pick, or what just happened. Null for no banner.</summary>
+        string BannerText()
+        {
+            if (_picking)
+            {
+                string what = _shelf == Shelf.Animals ? "animal" : "keyboard";
+                return _pickCandidate != null ? "Tap Confirm to choose it" : "Pick your free " + what + "!";
+            }
+            return _note;
+        }
+
+        void Banner(string text, Vector2 size, Vector2 at)
+        {
+            var plate = UiFactory.Panel(_grid, "Banner", bannerPlate, UiFactory.RoundedRect());
+            plate.type = Image.Type.Sliced;
+            plate.pixelsPerUnitMultiplier = 20f / 28f;
+            plate.raycastTarget = false;
+            Place(plate.rectTransform, size, at);
+            var l = UiFactory.Label(plate.rectTransform, "Label", text, bannerTextSize, nameColor);
+            l.fontStyle = FontStyles.Bold;
+            l.textWrappingMode = TextWrappingModes.Normal;
+            l.enableAutoSizing = true;
+            l.fontSizeMax = bannerTextSize;
+            l.fontSizeMin = 20f;
+            var lrt = l.rectTransform;
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(24f, 6f);
+            lrt.offsetMax = new Vector2(-24f, -6f);
+        }
+
+        void EmptyShelf(string text, Vector2 at)
+        {
+            var rt = UiFactory.Rect(_grid, "Empty");
+            Place(rt, new Vector2(((RectTransform)transform).rect.width * 0.8f, 200f), at);
+            var l = UiFactory.Label(rt, "Label", text, bannerTextSize, nameColor);
+            l.fontStyle = FontStyles.Bold;
+            l.textWrappingMode = TextWrappingModes.Normal;
         }
 
         const string DealKind = "Deal";
