@@ -274,7 +274,7 @@ namespace PawType
                     {
                         new Piece { Sprite = PressShapes.Glow,
                                     Colors = new[] { C(1f, 0.5f, 0.05f), C(1f, 0.75f, 0.15f), C(0.95f, 0.3f, 0.02f) },
-                                    Count = 6, Size = 46f, SizeJitter = 0.5f, Speed = 260f, Drag = 4f,
+                                    Count = 6, Size = 64f, SizeJitter = 0.35f, Speed = 260f, Drag = 4f,
                                     Gravity = new Vector2(0f, 420f), Aim = 90f, Spread = 200f,
                                     Sway = 14f, SwayRate = 11f, Spin = 0f, Twinkle = true,
                                     Life = 0.65f, EndScale = 0.25f },
