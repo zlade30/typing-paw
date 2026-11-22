@@ -87,6 +87,18 @@ namespace PawType
         [SerializeField] Vector4 tileInset = new Vector4(7f, 12f, 7f, 7f);
         [Tooltip("The tile's tint on the card in use.")]
         [SerializeField] Color chosenTint = new Color(0.86f, 0.96f, 0.74f, 1f);
+
+        [Header("Glass (animal and keyboard cards)")]
+        [Tooltip("Draw the cards as glass: a see-through tile, a shine across the top and a bright rim.")]
+        [SerializeField] bool glass = true;
+        [Tooltip("How solid the tile is: 0 is clear, 1 is the plain white tile.")]
+        [SerializeField, Range(0f, 1f)] float glassAlpha = 0.55f;
+        [Tooltip("How bright the shine across the top is.")]
+        [SerializeField, Range(0f, 1f)] float sheenStrength = 0.45f;
+        [Tooltip("The bright line just inside the card's edge.")]
+        [SerializeField] Color rimColor = new Color(1f, 1f, 1f, 0.85f);
+        [Tooltip("How solid the band behind an animal's name is.")]
+        [SerializeField, Range(0f, 1f)] float bandAlpha = 0.72f;
         [SerializeField] Color cardTop = new Color(1f, 0.98f, 0.95f, 1f);
         [SerializeField] Color cardFace = new Color(0.99f, 0.93f, 0.86f, 1f);
         [SerializeField] Color cardLip = new Color(0.90f, 0.79f, 0.67f, 1f);
@@ -350,6 +362,7 @@ namespace PawType
                 Picture(rt, "Animal", a.happy, new Vector2(_card.x - 20f, AnimalHeight()), new Vector2(0f, AnimalCentre()), true);
             else
                 Picture(rt, "Animal", CardArt.Paw(), new Vector2(90f, 90f), new Vector2(0f, AnimalCentre()), true).color = placeholderColor;
+            GlassOver(rt);
 
             var nameRt = UiFactory.Rect(rt, "Name");
             Place(nameRt, new Vector2(240f, 44f), new Vector2(0f, _card.y * 0.5f - NameFromTop));
@@ -441,6 +454,7 @@ namespace PawType
             var size = new Vector2(_card.x - 2f * PreviewInset, PreviewHeight());
             var centre = new Vector2(0f, _card.y * 0.5f - nameBandHeight - PreviewGap - size.y * 0.5f);
             GameKeyboard(rt, t, size, centre);
+            GlassOver(rt);
 
             // Green on the one in use, as with the animals; else the theme's own colour.
             var edge = chosen ? chosenOutline
@@ -703,7 +717,9 @@ namespace PawType
             if (cardTile != null)
             {
                 bg.sprite = cardTile;
-                bg.color = chosen ? chosenTint : Color.white;
+                var tint = chosen ? chosenTint : Color.white;
+                if (glass) tint.a = glassAlpha;
+                bg.color = tint;
                 bg.pixelsPerUnitMultiplier = cardTileScale;
             }
             else
@@ -716,10 +732,51 @@ namespace PawType
             return bg;
         }
 
+        /// <summary>
+        /// The glass over a card's picture: a shine across its top, clipped to the tile's
+        /// shape, and a bright rim just inside its edge.
+        /// </summary>
+        void GlassOver(RectTransform card)
+        {
+            if (!glass || cardTile == null) return;
+            var clip = UiFactory.Panel(card, "Glass", Color.white, cardTile);
+            clip.type = Image.Type.Sliced;
+            clip.pixelsPerUnitMultiplier = cardTileScale;
+            clip.raycastTarget = false;
+            var crt = clip.rectTransform;
+            crt.anchorMin = Vector2.zero;
+            crt.anchorMax = Vector2.one;
+            crt.offsetMin = crt.offsetMax = Vector2.zero;
+            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+
+            var sheen = UiFactory.Panel(crt, "Sheen", new Color(1f, 1f, 1f, sheenStrength), CardArt.GlassSheen());
+            sheen.type = Image.Type.Simple;
+            sheen.raycastTarget = false;
+            var srt = sheen.rectTransform;
+            srt.anchorMin = Vector2.zero;
+            srt.anchorMax = Vector2.one;
+            srt.offsetMin = srt.offsetMax = Vector2.zero;
+
+            var rim = UiFactory.Panel(card, "Rim", rimColor, UiFactory.RoundedRectOutline());
+            rim.type = Image.Type.Sliced;
+            rim.pixelsPerUnitMultiplier = 20f / 22f;
+            rim.raycastTarget = false;
+            var rrt = rim.rectTransform;
+            rrt.anchorMin = Vector2.zero;
+            rrt.anchorMax = Vector2.one;
+            rrt.offsetMin = new Vector2(3f, 3f);
+            rrt.offsetMax = new Vector2(-3f, -3f);
+        }
+
         /// <summary>The solid band behind an animal's name: the card's own face colour.</summary>
         Color BandColor(bool chosen)
         {
-            if (cardTile != null) return chosen ? chosenTint : Color.white;
+            if (cardTile != null)
+            {
+                var c = chosen ? chosenTint : Color.white;
+                if (glass) c.a = bandAlpha;
+                return c;
+            }
             return chosen ? chosenFace : cardFace;
         }
 
@@ -760,7 +817,7 @@ namespace PawType
             img.color = roomShade;
 
             // A solid band of the card's cream across the top, for the name to sit on.
-            var band = UiFactory.Panel(wrt, "NameBand", new Color(fadeTo.r, fadeTo.g, fadeTo.b, 1f), UiFactory.SolidRect());
+            var band = UiFactory.Panel(wrt, "NameBand", fadeTo, UiFactory.SolidRect());
             band.type = Image.Type.Simple;
             band.raycastTarget = false;
             var trt = band.rectTransform;

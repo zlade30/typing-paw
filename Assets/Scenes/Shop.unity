@@ -2079,6 +2079,11 @@ MonoBehaviour:
   cardTileScale: 2.2
   tileInset: {x: 7, y: 12, z: 7, w: 7}
   chosenTint: {r: 0.86, g: 0.96, b: 0.74, a: 1}
+  glass: 1
+  glassAlpha: 0.55
+  sheenStrength: 0.45
+  rimColor: {r: 1, g: 1, b: 1, a: 0.85}
+  bandAlpha: 0.72
   cardTop: {r: 1, g: 0.98, b: 0.95, a: 1}
   cardFace: {r: 0.99, g: 0.93, b: 0.86, a: 1}
   cardLip: {r: 0.9, g: 0.79, b: 0.67, a: 1}
