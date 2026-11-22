@@ -19,11 +19,12 @@ namespace PawType
         public const int UiLayer = 5;
 
         /// <summary>
-        /// Loaded from Resources, so both scenes pick it up with nothing to wire.
-        /// Set this before the first label is built to use a different weight —
-        /// "Fonts/Baloo2-SemiBold" is also in the project.
+        /// Loaded from Resources, so every scene picks it up with nothing to wire. Google
+        /// Sans Bold, cut from the variable font on Google Fonts (OFL, licence alongside)
+        /// and trimmed to Latin and common symbols. Set this before the first label is
+        /// built to use a different font.
         /// </summary>
-        public static string DisplayFontResourcePath = "Fonts/Baloo2-Bold";
+        public static string DisplayFontResourcePath = "Fonts/GoogleSans-Bold";
 
         /// <summary>
         /// The outline colour sampled from the Garden cozy pack's buttons — (116, 85, 115).
