@@ -18,7 +18,7 @@ namespace PawType
             public string displayName;
             [Tooltip("The everyday face.")]
             public Sprite happy;
-            [Tooltip("Shown while lives are running low. Left empty, the face never changes.")]
+            [Tooltip("Shown while the pile is near the limit. Left empty, the face never changes.")]
             public Sprite sad;
             [Tooltip("The scenery behind the game. Left empty, the scene's own stays.")]
             public Sprite background;

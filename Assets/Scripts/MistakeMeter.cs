@@ -1,20 +1,21 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using TMPro;
 
 namespace PawType
 {
     /// <summary>
-    /// The lives pile, under the LIMIT sign. It is one picture of a stack of paper,
-    /// revealed from the bottom as lives are spent: at full lives none of it shows, at
-    /// none of them all of it does and the stack meets the sign.
+    /// The pile, under the LIMIT sign. It is one picture of a stack of paper, revealed
+    /// from the bottom as words are missed: on an empty pile none of it shows, and at the
+    /// limit all of it does and the stack meets the sign.
     ///
-    /// One image rather than a sheet per life on purpose. Ten copies of a sheet sprite
+    /// One image rather than a sprite per sheet on purpose. Ten copies of a sheet sprite
     /// stacked up read as ten copies of one object however they are sliced or spaced —
     /// the artwork is a drawn stack already, and repeating it fights the drawing instead
     /// of using it.
     ///
-    /// Display only. TypingGame owns the life count and pushes it here, so the rule and
+    /// Display only. TypingGame owns the count and pushes it here, so the rule and
     /// the picture cannot drift apart.
     /// </summary>
     public class MistakeMeter : MonoBehaviour
@@ -31,7 +32,7 @@ namespace PawType
         [Tooltip("Scales all three sections together. 1 keeps the artwork's proportions: " +
                  "the stack reaches its height by repeating the middle, not by stretching.")]
         [SerializeField, Range(0.5f, 3f)] float pileHeightScale = 1f;
-        [Tooltip("Middle bands in a full pile. One per life.")]
+        [Tooltip("Middle bands in a full pile: one per sheet it can take.")]
         [SerializeField] int pileCapacity = 10;
         [Tooltip("Rows from the sprite's top that are the fixed top sheet. Measured: the " +
                  "curled sheet ends at row 507 of 976.")]
@@ -39,11 +40,12 @@ namespace PawType
         [Tooltip("Rows that repeat. This band begins and ends on a shadow line between " +
                  "sheets, so tiling it seams where a layer boundary already is.")]
         [SerializeField] int middleSectionPixels = 188;
-        [Tooltip("Repeats of the middle band per life, so the stack can reach from the " +
+        [Tooltip("Repeats of the middle band per sheet, so the stack can reach from the " +
                  "ground up to the sign without stretching the sheets. Raising " +
                  "pileHeightScale instead makes each sheet taller but no wider, which " +
                  "distorts the drawing; this just lays down more of them.")]
-        [SerializeField] int layersPerLife = 2;
+        [FormerlySerializedAs("layersPerSheet")]
+        [SerializeField] int layersPerSheet = 2;
 
         [Header("Limit sign")]
         [Tooltip("The gate the pile must not reach. Left empty, a lettered pill is used.")]
@@ -51,7 +53,7 @@ namespace PawType
         [Tooltip("Sign width relative to the meter column.")]
         [SerializeField] float signWidthScale = 1.27f;
         [Tooltip("Where the board's underside sits in the sprite, from its top. A full " +
-                 "pile is lined up with this, so running out of lives meets the board.")]
+                 "pile is lined up with this, so reaching the limit meets the board.")]
         [SerializeField, Range(0.1f, 0.95f)] float signUnderside = 0.825f;
         [Tooltip("Nudge the sign up or down once you can see it.")]
         [SerializeField] float signLift;
@@ -86,7 +88,7 @@ namespace PawType
         [Header("Bar")]
         [Tooltip("A bar like the GOAL bar's opposite -- the same rounded track and " +
                  "outline -- with the paper stack as its fill, rising from the floor to " +
-                 "the LIMIT sign as lives are lost.")]
+                 "the LIMIT sign as words are missed.")]
         [SerializeField] bool bar = true;
         [Tooltip("The empty part of the bar. Dark red, as the GOAL bar's is dark green.")]
         [SerializeField] Color barColor = new Color(0.24f, 0.09f, 0.09f, 0.85f);
@@ -98,7 +100,7 @@ namespace PawType
         [SerializeField] float barWidth = 46f;
 
         [Header("Look")]
-        [SerializeField] string titleText = "LIVES";
+        [SerializeField] string titleText = "LIMIT";
         [SerializeField] float titleFontSize = 30f;
         [SerializeField] float readoutFontSize = 28f;
         [SerializeField] Color titleBgColor = new Color(0.38f, 0.28f, 0.22f, 1f);
@@ -108,8 +110,8 @@ namespace PawType
 
         const string FireShaderName = "PawType/CampFire";
 
-        float _value;                 // 0 = full lives, 1 = none
-        int _maxLives = 10;
+        float _value;                 // 0 = an empty pile, 1 = at the limit
+        int _limit = 10;
         float _signW, _signH, _pileW, _pileH;
         float _topH, _midH, _botH;
         Image _top, _bottom;
@@ -199,7 +201,7 @@ namespace PawType
             _midH = midPx * scale;
             _botH = botPx * scale;
 
-            int cap = Mathf.Max(1, pileCapacity) * Mathf.Max(1, layersPerLife);
+            int cap = Mathf.Max(1, pileCapacity) * Mathf.Max(1, layersPerSheet);
             _pileH = _botH + cap * _midH + _topH;
 
             track.anchorMin = new Vector2(0.5f, 0f);
@@ -334,8 +336,8 @@ namespace PawType
         {
             if (_fire == null || _fireMat == null) return;
 
-            int bands = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives)
-                                    * Mathf.Max(1, layersPerLife), 0,
+            int bands = Mathf.Clamp(Mathf.RoundToInt(_value * _limit)
+                                    * Mathf.Max(1, layersPerSheet), 0,
                                     _mids != null ? _mids.Length : 0);
             _burnH = _botH + bands * _midH + _topH;
 
@@ -489,15 +491,15 @@ namespace PawType
         }
 
         /// <summary>
-        /// Shows a life count. Ignored while the pile is burning away: the burn drives the
+        /// Shows how much room the pile has left before the limit. Ignored while the pile is burning away: the burn drives the
         /// picture its own way and a push mid-animation would fight it for the same value.
         /// The count itself still moves, so the caller stays authoritative.
         /// </summary>
-        public void SetLives(int lives, int max)
+        public void SetRoom(int room, int max)
         {
-            _maxLives = Mathf.Max(1, max);
-            int clamped = Mathf.Clamp(lives, 0, _maxLives);
-            _value = (float)(_maxLives - clamped) / _maxLives;
+            _limit = Mathf.Max(1, max);
+            int clamped = Mathf.Clamp(room, 0, _limit);
+            _value = (float)(_limit - clamped) / _limit;
             if (_burningAway) return;
             Apply();
         }
@@ -510,7 +512,7 @@ namespace PawType
         }
 
         /// <summary>
-        /// Fire: the stack burns off and the lives come back. Returns false when there was
+        /// Fire: the stack burns off and the pile is reset. Returns false when there was
         /// nothing to burn, so the caller can decide whether that still costs a charge.
         /// </summary>
         public bool BurnAway()
@@ -546,10 +548,10 @@ namespace PawType
             SetFire(t, front, true);
             FadePile(front - lead);
 
-            // Lives climb back as the stack goes, so the number matches the picture.
+            // The room left climbs back as the stack goes, so the number matches the picture.
             if (_readout != null)
                 _readout.text = Mathf.RoundToInt(
-                    _maxLives * (1f - _value * (1f - climb))).ToString();
+                    _limit * (1f - _value * (1f - climb))).ToString();
 
             if (t < 1f) return;
 
@@ -579,10 +581,10 @@ namespace PawType
         {
             if (_mids != null)
             {
-                // layersPerLife bands per life spent. At none the stack is not there at
+                // layersPerSheet bands per sheet on the pile. At none the stack is not there at
                 // all, rather than a base and a top sheet sitting on nothing.
-                int bands = Mathf.Clamp(Mathf.RoundToInt(_value * _maxLives)
-                                        * Mathf.Max(1, layersPerLife), 0, _mids.Length);
+                int bands = Mathf.Clamp(Mathf.RoundToInt(_value * _limit)
+                                        * Mathf.Max(1, layersPerSheet), 0, _mids.Length);
                 bool any = bands > 0;
 
                 if (_bottom != null) _bottom.gameObject.SetActive(any);
@@ -600,7 +602,7 @@ namespace PawType
             }
 
             if (_readout != null)
-                _readout.text = Mathf.RoundToInt(_maxLives * (1f - _value)).ToString();
+                _readout.text = Mathf.RoundToInt(_limit * (1f - _value)).ToString();
         }
     }
 }

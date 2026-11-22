@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using TMPro;
 
@@ -7,8 +8,8 @@ namespace PawType
     /// <summary>
     /// What a combo looks like. Every cleared word throws its points up from where it
     /// was; a COMBO tile in the HUD row counts the streak, punches on every clear and steps through yellow, green, magenta and purple as the multiplier
-    /// climbs, with a bar under it draining towards the streak running out; each step up the multiplier flashes a ring and says so; a bonus life
-    /// pops over the lives meter; and a broken streak shakes the tile red, then lets
+    /// climbs, with a bar under it draining towards the streak running out; each step up the multiplier flashes a ring and says so; a sheet taken
+    /// off the pile pops over the LIMIT pile; and a broken streak shakes the tile red, then lets
     /// it settle back to its starting colour at zero.
     ///
     /// Display only, and all of it generated: TypingGame owns the combo and calls in.
@@ -65,10 +66,11 @@ namespace PawType
         [SerializeField] float popMaxSize = 72f;
         [Tooltip("Thickness of the dark rim round the points, as a share of the glyph.")]
         [SerializeField, Range(0f, 0.5f)] float popOutline = 0.3f;
-        [Tooltip("Size of the \"x1.5 SCORE!\" and \"+1 LIFE\" messages, which stay put " +
+        [Tooltip("Size of the \"x1.5 SCORE!\" and \"-1 PILE\" messages, which stay put " +
                  "while the points grow.")]
         [SerializeField] float labelSize = 34f;
-        [SerializeField] Color lifeColor = new Color(1.00f, 0.42f, 0.48f, 1f);
+        [FormerlySerializedAs("lifeColor")]
+        [SerializeField] Color pileBonusColor = new Color(1.00f, 0.42f, 0.48f, 1f);
 
         [Header("Step up")]
         [Tooltip("The ring is the combo's own colour. The flash inside it is that colour " +
@@ -263,10 +265,10 @@ namespace PawType
                   size, popRise, popDuration);
         }
 
-        /// <summary>A life came back from the streak. Popped over the lives meter.</summary>
-        public void BonusLife(Vector3 worldPos)
+        /// <summary>The streak took a sheet off the pile. Popped over the LIMIT pile.</summary>
+        public void PileBonus(Vector3 worldPos)
         {
-            Spawn(ToLocal(worldPos), "+1 LIFE", lifeColor, labelSize + 4f, popRise, popDuration * 1.4f);
+            Spawn(ToLocal(worldPos), "-1 PILE", pileBonusColor, labelSize + 4f, popRise, popDuration * 1.4f);
         }
 
         /// <summary>

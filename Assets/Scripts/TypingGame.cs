@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.SceneManagement;
@@ -46,7 +47,7 @@ namespace PawType
         [SerializeField] TypedBuffer buffer;
         [SerializeField] WordSpawner spawner;
         [SerializeField] MistakeMeter meter;
-        [Tooltip("The green bar opposite the lives meter: points still needed this level.")]
+        [Tooltip("The green bar opposite the LIMIT pile: points still needed this level.")]
         [SerializeField] GoalMeter goalMeter;
         [Tooltip("Points pops, the COMBO tile and its bursts. Optional.")]
         [SerializeField] ComboEffects comboFx;
@@ -104,11 +105,14 @@ namespace PawType
         [SerializeField, Range(0f, 2f)] float heightBonus = 0.6f;
 
         [Header("Rules")]
-        [Tooltip("Lives at the start of every level. A full pile is none left.")]
-        [SerializeField] int livesPerLevel = 10;
-        [Tooltip("Consecutive clears without a miss or a wrong key per bonus life. Capped " +
-                 "at the level's starting lives.")]
-        [SerializeField] int comboLifeEvery = 15;
+        [Tooltip("Sheets the pile can take each level: each missed word adds one, and when it " +
+                 "reaches the LIMIT sign the run ends, unless a Save Point carries it on.")]
+        [FormerlySerializedAs("pileLimit")]
+        [SerializeField] int pileLimit = 10;
+        [Tooltip("Consecutive clears without a miss or a wrong key that take a sheet off the " +
+                 "pile. Nothing comes off an empty pile.")]
+        [FormerlySerializedAs("pileBonusEvery")]
+        [SerializeField] int pileBonusEvery = 15;
         [Tooltip("Seconds a streak survives without a clear. Each clear refills it; it " +
                  "only runs down while there is a word on screen to type. 0 turns the " +
                  "time limit off.")]
@@ -125,7 +129,7 @@ namespace PawType
         [SerializeField] bool autoClearOnDeadBuffer = true;
 
         [Header("Save Point")]
-        [Tooltip("Name of the shop pack that lets a run carry on after its last life. " +
+        [Tooltip("Name of the shop pack that lets a run carry on once the pile reaches the limit. " +
                  "Its icon is Resources/PowerUps/<name>.")]
         [SerializeField] string savePointName = "SavePoint";
 
@@ -253,7 +257,7 @@ namespace PawType
         int _cleared, _dropped, _keystrokes, _wrongKeys;
         // The same tallies across the whole run, for the game over card.
         int _runCleared, _runKeystrokes, _runWrongKeys;
-        int _lives;
+        int _room;
         bool _wasBurning;
         TMP_Text _cardTitle, _statCleared, _statAccuracy, _statScore, _nextLevel, _cardNote;
         RectTransform _cardRoot, _cardStar, _cardButton;
@@ -347,7 +351,7 @@ namespace PawType
             if (meter != null)
             {
                 bool burning = meter.IsBurningAway;
-                if (_wasBurning && !burning) PushLives();
+                if (_wasBurning && !burning) PushPile();
                 _wasBurning = burning;
             }
 
@@ -384,10 +388,10 @@ namespace PawType
                 // player can see the pile, so this gives nothing away.
                 if (meter == null || !meter.BurnAway()) return;
 
-                // The pile is the lives, so burning it away is getting them back. The
-                // count goes up now; the display catches up when the burn finishes, since
-                // SetLives deliberately ignores pushes while it is animating.
-                _lives = Mathf.Max(1, livesPerLevel);
+                // Burning the pile away resets it to the limit's full room. The count
+                // moves now; the display catches up when the burn finishes, since
+                // SetRoom deliberately ignores pushes while it is animating.
+                _room = Mathf.Max(1, pileLimit);
                 SetFireCharges(_fireCharges - 1);
                 return;
             }
@@ -396,7 +400,7 @@ namespace PawType
             {
                 if (_iceCharges <= 0) return;
                 // Also free, for the same reason as Slash: freezing stops the danger
-                // line advancing without costing a life or the combo.
+                // line advancing without adding to the pile or costing the combo.
                 if (!spawner.FreezeAll()) return;   // already frozen; keep the charge
                 SetIceCharges(_iceCharges - 1);
                 return;
@@ -410,7 +414,7 @@ namespace PawType
                 // reads as a broken button — and it spends the charge either way, so the
                 // key cannot be used as a free "is anything falling?" probe.
                 _cuts.Clear();
-                // Deliberately free: a slash costs no life and does not break the combo,
+                // Deliberately free: a slash adds nothing to the pile and does not break the combo,
                 // even though it clears the priority word without it being typed. The
                 // spec assumed power-ups were absent from Text Mode and so says nothing
                 // about them; this was decided, not overlooked. Charging for it is a
@@ -506,13 +510,13 @@ namespace PawType
             _cleared++;
             _runCleared++;
 
-            // Out of order: the word was not the one marked to clear. It costs a life and
-            // the combo, and scores nothing — clearing the wrong word should not pay.
+            // Out of order: the word was not the one marked to clear. It adds a sheet to
+            // the pile and costs the combo, and scores nothing — clearing the wrong word should not pay.
             // Never happens under the default policy, where any word may be cleared.
             if (!info.WasPriority)
             {
                 BreakCombo();
-                LoseLife();
+                AddToPile();
                 return;
             }
 
@@ -520,8 +524,8 @@ namespace PawType
             _combo++;
             _comboTimer = comboWindow;
             float multiplier = ComboMultiplier();
-            // Every 15th in a row buys a life back, never above the level's starting ten.
-            bool life = comboLifeEvery > 0 && _combo % comboLifeEvery == 0 && GainLife();
+            // Every 15th in a row takes a sheet off the pile, if there is one.
+            bool bonus = pileBonusEvery > 0 && _combo % pileBonusEvery == 0 && TakeFromPile();
 
             // Typed early and typed accurately both pay: height rewards reacting to a word
             // near the top, the combo rewards not dropping any.
@@ -533,10 +537,10 @@ namespace PawType
             {
                 float heat = comboMax > 1f ? Mathf.Clamp01((multiplier - 1f) / (comboMax - 1f)) : 0f;
                 comboFx.Cleared(info.WorldPos, points, _combo, heat, multiplier > before, multiplier);
-                if (life && meter != null)
+                if (bonus && meter != null)
                 {
                     var mrt = (RectTransform)meter.transform;
-                    comboFx.BonusLife(mrt.TransformPoint(mrt.rect.center));
+                    comboFx.PileBonus(mrt.TransformPoint(mrt.rect.center));
                 }
             }
             AddScore(points);
@@ -545,11 +549,11 @@ namespace PawType
             // word's key ripples to take it, so the count moves with what the player sees.
         }
 
-        void LoseLife()
+        void AddToPile()
         {
-            _lives = Mathf.Max(0, _lives - 1);
-            PushLives();
-            if (_lives > 0) return;
+            _room = Mathf.Max(0, _room - 1);
+            PushPile();
+            if (_room > 0) return;
             // A Save Point in the bank: offer it before the run ends.
             if (_saveRoot != null && Progress.Banked(savePointName) > 0) OfferSavePoint();
             else GameOver();
@@ -574,7 +578,7 @@ namespace PawType
 
         /// <summary>
         /// Spends a Save Point and carries the run on where it stopped: same level, same
-        /// score, the screen cleared of words and every life back.
+        /// score, the screen cleared of words and the pile reset.
         /// </summary>
         void UseSavePoint()
         {
@@ -588,8 +592,8 @@ namespace PawType
             if (buffer != null) buffer.Clear();
             if (spawner != null) { spawner.SetTypedPrefix(""); spawner.ResetAll(); }
             if (meter != null) meter.ResetMeter();
-            _lives = Mathf.Max(1, livesPerLevel);
-            PushLives();
+            _room = Mathf.Max(1, pileLimit);
+            PushPile();
             if (keyboard != null) keyboard.SetShift(false);
             StartRun();
         }
@@ -602,12 +606,12 @@ namespace PawType
             GameOver();
         }
 
-        /// <summary>True when a life was actually given back, rather than capped.</summary>
-        bool GainLife()
+        /// <summary>True when a sheet actually came off the pile, rather than it being empty.</summary>
+        bool TakeFromPile()
         {
-            if (_lives >= livesPerLevel) return false;
-            _lives++;
-            PushLives();
+            if (_room >= pileLimit) return false;
+            _room++;
+            PushPile();
             return true;
         }
 
@@ -633,9 +637,9 @@ namespace PawType
             _combo = 0;
         }
 
-        void PushLives()
+        void PushPile()
         {
-            if (meter != null) meter.SetLives(_lives, livesPerLevel);
+            if (meter != null) meter.SetRoom(_room, pileLimit);
         }
 
         /// <summary>A cleared word's score: base, height bonus, then the streak.</summary>
@@ -725,7 +729,7 @@ namespace PawType
             if (_state != State.Playing || meter == null) return;
             _dropped++;
             BreakCombo();        // the whole point of a combo is that a drop costs it
-            LoseLife();
+            AddToPile();
         }
 
         void GameOver()
@@ -867,10 +871,10 @@ namespace PawType
                 spawner.ApplyDifficulty(t.fallSeconds, t.spawnInterval, t.maxWords,
                                         t.minTier, t.maxTier, t.caseStyle, t.caseChance,
                                         t.slowWeight, t.normalWeight, t.fastWeight);
-            // Completing a level replenishes lives, and so does starting one.
-            _lives = Mathf.Max(1, livesPerLevel);
+            // Completing a level resets the pile, and so does starting one.
+            _room = Mathf.Max(1, pileLimit);
             if (meter != null) meter.ResetMeter();
-            PushLives();
+            PushPile();
             if (keyboard != null) keyboard.SetShift(false);
             UpdateHud();
         }
@@ -1407,7 +1411,7 @@ namespace PawType
         }
 
         /// <summary>
-        /// The card offered when the last life goes and a Save Point is banked: its icon,
+        /// The card offered when the pile reaches the limit and a Save Point is banked: its icon,
         /// "Keep going?", how many are left, and Continue or No thanks. Shares the game
         /// over card's dim and body.
         /// </summary>

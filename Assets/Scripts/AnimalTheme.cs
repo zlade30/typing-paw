@@ -12,7 +12,7 @@ namespace PawType
     {
         [Tooltip("The mascot. Left empty, the SpriteRenderer on this object.")]
         [SerializeField] SpriteRenderer mascot;
-        [Tooltip("Swaps the mascot to its sad face when lives run low. Optional.")]
+        [Tooltip("Swaps the mascot to its sad face when the pile nears the limit. Optional.")]
         [SerializeField] AnimalFlipper flipper;
         [SerializeField] Image background;
         [Tooltip("Keeps the scenery covering the screen; matched to the new art's shape.")]

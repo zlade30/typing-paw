@@ -27,8 +27,8 @@ namespace PawType
     /// <summary>
     /// Which falling word the player is meant to clear next. AnyWord, the default, has
     /// no such word: every word on screen can be typed in any order at no cost. The
-    /// other two make one word the one to clear and charge a life for clearing any
-    /// other; they are kept from the spec but are not in use.
+    /// other two make one word the one to clear and add a sheet to the pile for clearing
+    /// any other; they are kept from the spec but are not in use.
     /// </summary>
     // AnyWord is last so the values already serialized for the other two keep meaning
     // what they did.
@@ -98,7 +98,7 @@ namespace PawType
         [SerializeField] float fastTierMul = 0.68f;
         [Tooltip("Which word counts as the one to clear. Any Word lets the player type " +
                  "whatever is on screen in any order. The other two single out one word, " +
-                 "dim the rest, and charge a life for clearing out of turn.")]
+                 "dim the rest, and add a sheet to the pile for clearing out of turn.")]
         [SerializeField] PriorityPolicy priorityPolicy = PriorityPolicy.AnyWord;
         [Tooltip("How much a word that is NOT the priority one is dimmed. Unused under " +
                  "Any Word, where nothing is dimmed.")]

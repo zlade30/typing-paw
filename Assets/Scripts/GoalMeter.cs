@@ -5,14 +5,14 @@ using TMPro;
 namespace PawType
 {
     /// <summary>
-    /// The level goal, on the other side of the screen from the lives pile: a green bar
+    /// The level goal, on the other side of the screen from the LIMIT pile: a green bar
     /// that fills as the level's score climbs, standing under the GOAL mushroom the way
     /// the pile stands under the LIMIT one, with the points still needed shown above
     /// it. Full bar, zero to go, next level.
     ///
-    /// Stands at the same height as the lives meter and on the same floor, so the two
+    /// Stands at the same height as the LIMIT pile and on the same floor, so the two
     /// read as a pair framing the play area -- what you are working towards on the left,
-    /// what you can afford to lose on the right.
+    /// how close you are to the limit on the right.
     ///
     /// Display only. TypingGame owns the score and the goal and pushes both here.
     /// </summary>
@@ -53,7 +53,7 @@ namespace PawType
         [SerializeField] Color signTextColor = Color.white;
 
         [Header("Points to go")]
-        [Tooltip("Above the sign, rather than under the bar like the lives count: the " +
+        [Tooltip("Above the sign, rather than under the bar like the pile's count: the " +
                  "keyboard draws over anything below the floor.")]
         [SerializeField] float counterHeight = 50f;
         [SerializeField] float counterGap = 6f;

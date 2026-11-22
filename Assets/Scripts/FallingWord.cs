@@ -50,8 +50,8 @@ namespace PawType
         public SpeedTier Tier;
 
         /// <summary>
-        /// Whether this is the word the player is meant to clear. Clearing any other costs
-        /// a life, so it has to be visible — WordSpawner dims the rest.
+        /// Whether this is the word the player is meant to clear. Clearing any other adds
+        /// a sheet to the pile, so it has to be visible — WordSpawner dims the rest.
         /// </summary>
         public bool IsPriority;
 
