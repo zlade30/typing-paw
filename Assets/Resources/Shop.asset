@@ -72,7 +72,7 @@ MonoBehaviour:
     frame: {fileID: 21300000, guid: 0868577423bc4f5fb36d23447fdd9702, type: 3}
     keysArea: {x: 0.055, y: 0.252, z: 0.943, w: 0.908}
     seat: 0.179
-    cardColor: {r: 0.551, g: 0.847, b: 0.033, a: 1}
+    cardColor: {r: 0.18, g: 0.5, b: 0.12, a: 1}
   - id: Ocean
     displayName: Ocean
     price: 1000
