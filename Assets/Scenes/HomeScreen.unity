@@ -220,6 +220,7 @@ GameObject:
   - component: {fileID: 732550310}
   - component: {fileID: 732550309}
   - component: {fileID: 2000001500}
+  - component: {fileID: 2000009101}
   m_Layer: 0
   m_Name: Mascot
   m_TagString: Untagged
@@ -227,6 +228,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &2000009101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 732550308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 464b39c4b1e54da99067e7b7bcdb9295, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  strokeColor: {r: 1, g: 1, b: 1, a: 1}
+  strokeWidth: 16
+  edgeColor: {r: 0.36, g: 0.22, b: 0.12, a: 0.85}
+  edgeWidth: 5
+  outlineShader: {fileID: 4800000, guid: 18a7e6476e89477385e342e92b1dc32c, type: 3}
 --- !u!212 &732550309
 SpriteRenderer:
   serializedVersion: 3
