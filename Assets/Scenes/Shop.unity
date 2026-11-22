@@ -2063,47 +2063,23 @@ MonoBehaviour:
     button: {fileID: 2300001015}
     active: {fileID: 21300000, guid: 4c18e2d3c1b2476bbbd0f935ec1f6869, type: 3}
     inactive: {fileID: 21300000, guid: 8bba24dee36b4fbbbe8fbbd54a9675b8, type: 3}
-  keyboardColumns: 2
-  maxKeyboardRows: 3
-  keyboardSize: {x: 852, y: 500}
-  keyboardOutline: {r: 0.8, g: 0.62, b: 0.45, a: 1}
   columns: 2
   rows: 2
   cardWidth: 320
-  minCardHeight: 250
-  maxCardHeight: 460
   gap: 16
   animalFill: 0.95
   animalY: -6
-  cardTile: {fileID: 21300000, guid: c251f95a2ace44039624debf3a99a789, type: 3}
-  cardTileScale: 2.2
-  tileInset: {x: 7, y: 12, z: 7, w: 7}
-  chosenTint: {r: 0.86, g: 0.96, b: 0.74, a: 1}
-  glass: 1
-  glassAlpha: 0.55
-  sheenStrength: 0.45
-  rimColor: {r: 1, g: 1, b: 1, a: 0.85}
-  bandAlpha: 0.72
-  cardTop: {r: 1, g: 0.98, b: 0.95, a: 1}
-  cardFace: {r: 0.99, g: 0.93, b: 0.86, a: 1}
-  cardLip: {r: 0.9, g: 0.79, b: 0.67, a: 1}
-  chosenTop: {r: 0.95, g: 0.99, b: 0.88, a: 1}
-  chosenFace: {r: 0.89, g: 0.96, b: 0.78, a: 1}
-  chosenLip: {r: 0.6, g: 0.8, b: 0.36, a: 1}
+  keyboardSize: {x: 852, y: 500}
+  cardBody: {fileID: 21300000, guid: 8adee93b0b6549e49a84a3fb1d9a2d58, type: 3}
+  cardGlow: {fileID: 21300000, guid: 3afeb22059be4310941b22ac6b2246dc, type: 3}
+  cardRibbon: {fileID: 21300000, guid: 0d56183e53c14a7cb98f56e2bddf18bd, type: 3}
+  cardColourRichness: 2.6
+  plainKeyboardColour: {r: 0.86, g: 0.64, b: 0.42, a: 1}
   chosenOutline: {r: 0.45, g: 0.74, b: 0.22, a: 1}
-  borderRichness: 2.6
-  borderBrightness: 0.88
   roomFocus: 0.55
-  nameBandHeight: 52
-  roomShade: {r: 0.82, g: 0.82, b: 0.82, a: 1}
-  glowRichness: 2
+  roomShade: {r: 0.86, g: 0.86, b: 0.86, a: 1}
   nameColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
-  pillTop: {r: 0.62, g: 0.85, b: 0.38, a: 1}
-  pillFace: {r: 0.45, g: 0.73, b: 0.25, a: 1}
-  pillLip: {r: 0.3, g: 0.55, b: 0.15, a: 1}
-  soonTop: {r: 0.9, g: 0.88, b: 0.85, a: 1}
-  soonFace: {r: 0.82, g: 0.8, b: 0.76, a: 1}
-  soonLip: {r: 0.64, g: 0.61, b: 0.56, a: 1}
+  soonTint: {r: 0.78, g: 0.78, b: 0.78, a: 1}
   placeholderColor: {r: 0.8, g: 0.66, b: 0.54, a: 1}
   brokeColor: {r: 0.86, g: 0.27, b: 0.3, a: 1}
 --- !u!1 &2300003001

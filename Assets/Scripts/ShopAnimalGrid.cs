@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,20 +5,19 @@ using UnityEngine.UI;
 namespace PawType
 {
     /// <summary>
-    /// The shop's animal cards, a page at a time, filling the rect it sits on.
+    /// The shop's shelves of cards, a page at a time, filling the rect it sits on: the
+    /// animals, the keyboard themes and the power-up packs, one tab each.
     ///
-    /// How many cards a page holds is worked out from the space: two across on a phone,
-    /// more on a wider screen, and as many rows as fit. The page dots are rebuilt to the
-    /// page count and the arrows step through the pages. Every card comes from the
-    /// animal catalog, so an animal added there appears here; one without art yet shows
-    /// a paw and "Soon", and cannot be bought.
+    /// Every card is built the same way, as the power-up cards were designed: a coloured
+    /// card with soft clouds, the name on a ribbon across the top, the item in the middle
+    /// and the price (or Select / Selected) on a green button. An animal's card is its own
+    /// colour with its room in a window; a keyboard's is its theme's colour with the real
+    /// keyboard on it; a power-up's is its own art. The page dots are rebuilt to the page
+    /// count and the arrows step through the pages.
     ///
-    /// Tapping an owned animal chooses it; tapping one that is for sale buys it if there
-    /// are coins enough, or shakes its price if not.
-    ///
-    /// The Keyboards tab swaps the shelf for the keyboard themes in the shop catalog, each
-    /// card showing the theme's real keyboard, built as the game builds it; buying and choosing work the same way, and the
-    /// chosen theme dresses the keyboard in the game.
+    /// Tapping an owned animal or keyboard chooses it; tapping one that is for sale buys
+    /// it if there are coins enough, or shakes its price if not. Tapping a power-up buys a
+    /// pack of its charges.
     /// </summary>
     public class ShopAnimalGrid : MonoBehaviour
     {
@@ -31,7 +29,7 @@ namespace PawType
         [SerializeField] Sprite dotActive;
         [SerializeField] Sprite dotInactive;
         [SerializeField] float dotSpacing = 36f;
-        [Tooltip("Shaken along with the price when an animal cannot be afforded. Optional.")]
+        [Tooltip("Shaken along with the price when something cannot be afforded. Optional.")]
         [SerializeField] CoinCounter coinCounter;
 
         [System.Serializable]
@@ -50,96 +48,55 @@ namespace PawType
         [Tooltip("Tapping it shows the power-up packs.")]
         [SerializeField] Tab powerUpsTab = new Tab();
 
-        [Header("Keyboard cards")]
-        [Tooltip("Keyboard cards across a page; as many rows as fit below each other.")]
-        [SerializeField, Range(1, 3)] int keyboardColumns = 2;
-        [SerializeField, Range(1, 5)] int maxKeyboardRows = 3;
-        [Tooltip("The keyboard's size in the game, in canvas units. Each card builds the real " +
-                 "keyboard at this size and shrinks it to fit, so it looks just as it will.")]
-        [SerializeField] Vector2 keyboardSize = new Vector2(852f, 500f);
-        [Tooltip("Border of a keyboard card not in use whose theme has no card colour (the original keyboard).")]
-        [SerializeField] Color keyboardOutline = new Color(0.80f, 0.62f, 0.45f, 1f);
-
         [Header("Layout")]
         [Tooltip("Cards across and down a page.")]
         [SerializeField, Range(1, 4)] int columns = 2;
         [SerializeField, Range(1, 4)] int rows = 2;
-        [Tooltip("A card's width as designed, and the shortest and tallest it may be. Its " +
-                 "height follows the shape of the space, so on a tall phone the cards are tall; " +
-                 "the whole card is then scaled to fill its share of the page.")]
+        [Tooltip("A card's width as designed; its height keeps the card art's shape, and the " +
+                 "whole card is scaled to fit its share of the page.")]
         [SerializeField] float cardWidth = 320f;
-        [SerializeField] float minCardHeight = 250f;
-        [SerializeField] float maxCardHeight = 460f;
         [SerializeField] float gap = 16f;
-        [Tooltip("How much of the space between the name and the price the animal fills. Above " +
-                 "1 lets its ears reach the name band and its typewriter tuck behind the price.")]
+        [Tooltip("How much of its window an animal fills.")]
         [SerializeField, Range(0.5f, 1.6f)] float animalFill = 0.95f;
         [Tooltip("Nudges the animal up (positive) or down, in card units.")]
         [SerializeField] float animalY = -6f;
+        [Tooltip("The keyboard's size in the game, in canvas units. Each keyboard card builds the " +
+                 "real keyboard at this size and shrinks it to fit, so it looks just as it will.")]
+        [SerializeField] Vector2 keyboardSize = new Vector2(852f, 500f);
 
         [Header("Card look")]
-        [Tooltip("The card's tile, 9-sliced. Left empty, cards are a drawn keycap in the colours below.")]
-        [SerializeField] Sprite cardTile;
-        [Tooltip("How finely the tile's corners are drawn: higher makes them smaller.")]
-        [SerializeField] float cardTileScale = 2.2f;
-        [Tooltip("The tile's rim: where its white face starts, in from the left, bottom, " +
-                 "right and top. An animal's room fills inside this.")]
-        [SerializeField] Vector4 tileInset = new Vector4(7f, 12f, 7f, 7f);
-        [Tooltip("The tile's tint on the card in use.")]
-        [SerializeField] Color chosenTint = new Color(0.86f, 0.96f, 0.74f, 1f);
-
-        [Header("Glass (animal and keyboard cards)")]
-        [Tooltip("Draw the cards as glass: a see-through tile, a shine across the top and a bright rim.")]
-        [SerializeField] bool glass = true;
-        [Tooltip("How solid the tile is: 0 is clear, 1 is the plain white tile.")]
-        [SerializeField, Range(0f, 1f)] float glassAlpha = 0.55f;
-        [Tooltip("How bright the shine across the top is.")]
-        [SerializeField, Range(0f, 1f)] float sheenStrength = 0.45f;
-        [Tooltip("The bright line just inside the card's edge.")]
-        [SerializeField] Color rimColor = new Color(1f, 1f, 1f, 0.85f);
-        [Tooltip("How solid the band behind an animal's name is.")]
-        [SerializeField, Range(0f, 1f)] float bandAlpha = 0.72f;
-        [SerializeField] Color cardTop = new Color(1f, 0.98f, 0.95f, 1f);
-        [SerializeField] Color cardFace = new Color(0.99f, 0.93f, 0.86f, 1f);
-        [SerializeField] Color cardLip = new Color(0.90f, 0.79f, 0.67f, 1f);
-        [SerializeField] Color chosenTop = new Color(0.95f, 0.99f, 0.88f, 1f);
-        [SerializeField] Color chosenFace = new Color(0.89f, 0.96f, 0.78f, 1f);
-        [SerializeField] Color chosenLip = new Color(0.60f, 0.80f, 0.36f, 1f);
+        [Tooltip("The card, grey: it takes each card's colour.")]
+        [SerializeField] Sprite cardBody;
+        [Tooltip("The white light over it: the shine inside the rim, the clouds and sparkles.")]
+        [SerializeField] Sprite cardGlow;
+        [Tooltip("The ribbon the name sits on.")]
+        [SerializeField] Sprite cardRibbon;
+        [Tooltip("An animal's card colour is its soft catalog colour made this much richer.")]
+        [SerializeField, Range(1f, 5f)] float cardColourRichness = 2.6f;
+        [Tooltip("The card colour of a keyboard theme that has none (the original keyboard).")]
+        [SerializeField] Color plainKeyboardColour = new Color(0.86f, 0.64f, 0.42f, 1f);
+        [Tooltip("The border round the card in use, beside its check mark.")]
         [SerializeField] Color chosenOutline = new Color(0.45f, 0.74f, 0.22f, 1f);
-        [Tooltip("Every other card's border is its animal's colour, made this much richer " +
-                 "(saturation times this) ...")]
-        [SerializeField, Range(1f, 5f)] float borderRichness = 2.6f;
-        [Tooltip("... and this much darker (brightness times this).")]
-        [SerializeField, Range(0.3f, 1f)] float borderBrightness = 0.88f;
-        [Tooltip("Which part of an animal's room the card shows, top (0) to bottom (1).")]
+        [Tooltip("Which part of an animal's room its window shows, top (0) to bottom (1).")]
         [SerializeField, Range(0f, 1f)] float roomFocus = 0.55f;
-        [Tooltip("Height of the solid cream band across the top of the room, behind the name.")]
-        [SerializeField] float nameBandHeight = 52f;
         [Tooltip("Multiplied over the room: below white darkens it so the animal stands out.")]
-        [SerializeField] Color roomShade = new Color(0.82f, 0.82f, 0.82f, 1f);
-        [Tooltip("For an animal without a room: the glow behind it, its colour made this much richer.")]
-        [SerializeField, Range(1f, 5f)] float glowRichness = 2.0f;
+        [SerializeField] Color roomShade = new Color(0.86f, 0.86f, 0.86f, 1f);
         [SerializeField] Color nameColor = new Color(0.36f, 0.22f, 0.12f, 1f);
-        [SerializeField] Color pillTop = new Color(0.62f, 0.85f, 0.38f, 1f);
-        [SerializeField] Color pillFace = new Color(0.45f, 0.73f, 0.25f, 1f);
-        [SerializeField] Color pillLip = new Color(0.30f, 0.55f, 0.15f, 1f);
-        [SerializeField] Color soonTop = new Color(0.90f, 0.88f, 0.85f, 1f);
-        [SerializeField] Color soonFace = new Color(0.82f, 0.80f, 0.76f, 1f);
-        [SerializeField] Color soonLip = new Color(0.64f, 0.61f, 0.56f, 1f);
+        [Tooltip("The green button, greyed this much for an animal still to come.")]
+        [SerializeField] Color soonTint = new Color(0.78f, 0.78f, 0.78f, 1f);
         [SerializeField] Color placeholderColor = new Color(0.80f, 0.66f, 0.54f, 1f);
         [SerializeField] Color brokeColor = new Color(0.86f, 0.27f, 0.30f, 1f);
 
-        const float PillLip = 4f;
+        const string PowerUpArt = "PowerUps/";
+        const string PowerUpCards = "PowerUps/Cards/";
+        // The card art's height over its width.
+        const float CardAspect = 435f / 370f;
 
         RectTransform _grid;
         int _page, _pages = 1, _perPage = 1, _cols = 1, _rows = 1;
         float _scale = 1f;
-        Vector2 _card = new Vector2(320f, 250f);     // the card as built, before scaling
+        Vector2 _card = new Vector2(320f, 376f);     // the card as built, before scaling
         Vector2 _cell;                               // each card's share of the page
-
-        // The pill sits clear of the card's bottom edge and its lip.
-        const float NameFromTop = 29f, PillFromBottom = 44f, PillHeight = 58f;
-        const float PreviewInset = 12f, PreviewGap = 8f;
 
         enum Shelf { Animals, Keyboards, PowerUps }
         Shelf _shelf = Shelf.Animals;
@@ -215,38 +172,18 @@ namespace PawType
             _laidOutFor = size;
             if (size.x < 10f || size.y < 10f) return;
 
-            if (_shelf == Shelf.Keyboards)
-            {
-                // Keyboard cards keep the picture's shape, so their height is set by their
-                // width: fill the width, then fit as many rows as the height allows.
-                _cols = Mathf.Max(1, keyboardColumns);
-                float cellW = (size.x - gap * (_cols - 1)) / _cols;
-                _card = new Vector2(cardWidth, KeyboardCardHeight());
-                _scale = Mathf.Max(0.1f, cellW / _card.x);
-                float rowH = _card.y * _scale;
-                _rows = Mathf.Clamp(Mathf.FloorToInt((size.y + gap) / (rowH + gap)), 1, Mathf.Max(1, maxKeyboardRows));
-                if (rowH > size.y) { _scale = Mathf.Max(0.1f, size.y / _card.y); rowH = size.y; }
-                _perPage = _cols * _rows;
-                _cell = new Vector2(_card.x * _scale, rowH);
-                Refresh();
-                return;
-            }
-
-            // A fixed grid: each card gets an equal share of the space. Its height follows
-            // that share's shape, within bounds, then the card scales to fill it.
+            // A fixed grid: each card gets an equal share of the space, and keeps the card
+            // art's shape, scaled as large as its share allows.
             _cols = Mathf.Max(1, columns);
             _rows = Mathf.Max(1, rows);
             _perPage = _cols * _rows;
             _cell = new Vector2((size.x - gap * (_cols - 1)) / _cols, (size.y - gap * (_rows - 1)) / _rows);
-            float h = Mathf.Clamp(cardWidth * _cell.y / Mathf.Max(1f, _cell.x), minCardHeight, maxCardHeight);
-            _card = new Vector2(cardWidth, h);
-            // Power-up cards are drawn art, so they keep its shape rather than the space's.
-            if (_shelf == Shelf.PowerUps) _card = new Vector2(cardWidth, cardWidth * PowerUpCardAspect);
+            _card = new Vector2(cardWidth, cardWidth * CardAspect);
             _scale = Mathf.Max(0.1f, Mathf.Min(_cell.x / _card.x, _cell.y / _card.y));
             Refresh();
         }
 
-        /// <summary>Rebuilds the current page, the dots and the arrows from the catalog.</summary>
+        /// <summary>Rebuilds the current page, the dots and the arrows from the catalogs.</summary>
         void Refresh()
         {
             var catalog = AnimalCatalog.Load();
@@ -277,23 +214,23 @@ namespace PawType
                 int col = k % _cols, row = k / _cols;
                 int inRow = Mathf.Min(_cols, onPage - row * _cols);
                 float rowW = inRow * cw + (inRow - 1) * gap;
-                float x = -rowW * 0.5f + cw * 0.5f + col * (cw + gap);
-                float y = totalH * 0.5f - ch * 0.5f - row * (ch + gap);
+                var at = new Vector2(-rowW * 0.5f + cw * 0.5f + col * (cw + gap),
+                                     totalH * 0.5f - ch * 0.5f - row * (ch + gap));
                 if (_shelf == Shelf.PowerUps)
                 {
                     var pack = shop.powerUps[first + k];
-                    if (pack != null) PowerUpCard(pack, new Vector2(x, y));
-                    continue;
+                    if (pack != null) PowerUpCard(pack, at);
                 }
-                if (_shelf == Shelf.Keyboards)
+                else if (_shelf == Shelf.Keyboards)
                 {
                     var t = shop.keyboards[first + k];
-                    if (t != null) KeyboardCard(t, t == currentKeys, new Vector2(x, y));
-                    continue;
+                    if (t != null) KeyboardCard(t, t == currentKeys, at);
                 }
-                var a = catalog.animals[first + k];
-                if (a == null) continue;
-                Card(a, a == current, new Vector2(x, y));
+                else
+                {
+                    var a = catalog.animals[first + k];
+                    if (a != null) AnimalCard(a, a == current, at);
+                }
             }
 
             RefreshDots();
@@ -324,91 +261,36 @@ namespace PawType
             }
         }
 
-        // ------------------------------------------------------------------ a card
+        // ------------------------------------------------------------------ an animal card
 
-        void Card(AnimalCatalog.Animal a, bool chosen, Vector2 at)
+        void AnimalCard(AnimalCatalog.Animal a, bool chosen, Vector2 at)
         {
-            var rt = UiFactory.Rect(_grid, a.id);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = _card;
-            rt.anchoredPosition = at;
-            rt.localScale = new Vector3(_scale, _scale, 1f);
+            var rt = NewCard(a.id, at);
+            var bg = ColouredCard(rt, Richer(a.cardColor, cardColourRichness, 1f));
 
-            var bg = CardBase(rt, chosen);
-
-            // The soft colour behind the animal, then the animal (or a paw for now).
-            if (a.room != null) Room(rt, a.room, BandColor(chosen));
-            else
-            {
-                var blob = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(_card.x - 30f, AnimalHeight() + 10f),
-                                   new Vector2(0f, AnimalCentre()), false);
-                blob.color = Richer(a.cardColor, glowRichness, 1f);
-            }
-            // A border on every card: green on the chosen one, else the animal's own colour.
-            {
-                var edge = chosen ? chosenOutline : Richer(a.cardColor, borderRichness, borderBrightness);
-                var ring = UiFactory.Panel(rt, "Outline", edge, UiFactory.RoundedRectOutline());
-                ring.type = Image.Type.Sliced;
-                ring.pixelsPerUnitMultiplier = 20f / 26f;
-                ring.raycastTarget = false;
-                var rrt = ring.rectTransform;
-                rrt.anchorMin = Vector2.zero;
-                rrt.anchorMax = Vector2.one;
-                rrt.offsetMin = new Vector2(-3f, -3f);
-                rrt.offsetMax = new Vector2(3f, 3f);
-            }
-
+            // The room in a window between the ribbon and the button, the animal in it.
+            float top = Y(0.175f), bottom = Y(0.715f);
+            float width = _card.x * 0.78f;
+            var mid = new Vector2(0f, (top + bottom) * 0.5f);
+            var window = Window(rt, new Vector2(width, top - bottom), mid, a.room);
+            float tall = Mathf.Min(width, (top - bottom) * animalFill);
             if (!a.Placeholder)
-                Picture(rt, "Animal", a.happy, new Vector2(_card.x - 20f, AnimalHeight()), new Vector2(0f, AnimalCentre()), true);
+                Picture(window, "Animal", a.happy, new Vector2(width, tall), new Vector2(0f, animalY), true);
             else
-                Picture(rt, "Animal", CardArt.Paw(), new Vector2(90f, 90f), new Vector2(0f, AnimalCentre()), true).color = placeholderColor;
-            GlassOver(rt);
+                Picture(window, "Animal", CardArt.Paw(), new Vector2(90f, 90f), Vector2.zero, true).color = placeholderColor;
 
-            var nameRt = UiFactory.Rect(rt, "Name");
-            Place(nameRt, new Vector2(240f, 44f), new Vector2(0f, _card.y * 0.5f - NameFromTop));
-            var name = UiFactory.Label(nameRt, "Label", a.displayName, 32f, nameColor);
-            name.fontStyle = FontStyles.Bold;
-            name.textWrappingMode = TextWrappingModes.NoWrap;
-            name.enableAutoSizing = true;
-            name.fontSizeMax = 32f;
-            name.fontSizeMin = 20f;
+            NameRibbon(rt, cardRibbon, a.displayName, 0.088f, 0f);
 
-            // The pill: what tapping does.
-            var pillAt = new Vector2(0f, -_card.y * 0.5f + PillFromBottom);
-            var pillSize = new Vector2(220f, PillHeight);
+            TMP_Text label;
             RectTransform pill;
-            TMP_Text pillLabel;
-            if (a.Placeholder) pill = Pill(rt, "Soon", soonTop, soonFace, soonLip, pillSize, pillAt, out pillLabel);
-            else if (chosen) pill = Pill(rt, "Selected", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
-            else if (a.Owned) pill = Pill(rt, "Select", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
-            else pill = PricePill(rt, a.Price, pillSize, pillAt, out pillLabel);
+            if (a.Placeholder) pill = ArtPill(rt, "Soon", -1, soonTint, out label);
+            else if (chosen) pill = ArtPill(rt, "Selected", -1, Color.white, out label);
+            else if (a.Owned) pill = ArtPill(rt, "Select", -1, Color.white, out label);
+            else pill = ArtPill(rt, null, a.Price, Color.white, out label);
 
-            if (chosen)
-                Picture(rt, "Check", CardArt.CheckBadge(), new Vector2(60f, 60f),
-                        new Vector2(_card.x * 0.5f - 18f, _card.y * 0.5f - 14f), false);
-
-            var btn = rt.gameObject.AddComponent<Button>();
-            btn.targetGraphic = bg;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            if (chosen) ChosenMarks(rt);
             var animal = a;
-            btn.onClick.AddListener(delegate { Tapped(animal, pill, pillLabel); });
-        }
-
-        /// <summary>The open space between the name band and the price, on this card.</summary>
-        float OpenTop() { return _card.y * 0.5f - nameBandHeight; }
-        float OpenBottom() { return -_card.y * 0.5f + PillFromBottom + PillHeight * 0.5f; }
-
-        float AnimalHeight()
-        {
-            return Mathf.Min(_card.x - 20f, (OpenTop() - OpenBottom()) * animalFill);
-        }
-
-        float AnimalCentre()
-        {
-            return (OpenTop() + OpenBottom()) * 0.5f + animalY;
+            Clickable(rt, bg, delegate { Tapped(animal, pill, label); });
         }
 
         void Tapped(AnimalCatalog.Animal a, RectTransform pill, TMP_Text label)
@@ -416,102 +298,78 @@ namespace PawType
             if (a.Placeholder) return;
             if (!a.Owned)
             {
-                if (!Progress.Spend(a.Price))
-                {
-                    _shaking = pill;
-                    _shakingLabel = label;
-                    _shakeAge = 0f;
-                    if (coinCounter != null) coinCounter.Punch();
-                    return;
-                }
+                if (!Progress.Spend(a.Price)) { Broke(pill, label); return; }
                 Progress.Grant(Progress.AnimalKind, a.id);   // raises Changed, which refreshes
             }
             AnimalChoice.Set(a.id);
             Refresh();
         }
 
-        // ------------------------------------------------------------------ a keyboard card
-
-        float PreviewHeight() { return (cardWidth - 2f * PreviewInset) * keyboardSize.y / Mathf.Max(1f, keyboardSize.x); }
-
-        /// <summary>The name band, the picture, then room for the price below it.</summary>
-        float KeyboardCardHeight()
+        /// <summary>
+        /// A rounded window on the card, clipping what is put in it: the room, filling it
+        /// and darkened a little, and a white rim round it. Returns the window, to put the
+        /// animal in.
+        /// </summary>
+        RectTransform Window(RectTransform card, Vector2 size, Vector2 at, Sprite room)
         {
-            return nameBandHeight + PreviewGap + PreviewHeight() + PreviewGap + PillFromBottom + PillHeight * 0.5f;
+            var window = UiFactory.Panel(card, "Window", Color.white, UiFactory.RoundedRect());
+            window.type = Image.Type.Sliced;
+            window.pixelsPerUnitMultiplier = 1f;
+            window.raycastTarget = false;
+            Place(window.rectTransform, size, at);
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = room == null;
+            if (room == null) window.color = new Color(1f, 1f, 1f, 0.35f);
+            var wrt = window.rectTransform;
+
+            if (room != null)
+            {
+                float aspect = room.rect.width / Mathf.Max(1f, room.rect.height);
+                Vector2 fill = size.x / size.y > aspect ? new Vector2(size.x, size.x / aspect)
+                                                       : new Vector2(size.y * aspect, size.y);
+                var img = Picture(wrt, "Room", room, fill, Vector2.zero, false);
+                img.rectTransform.anchoredPosition = new Vector2(0f, (roomFocus - 0.5f) * (fill.y - size.y));
+                img.color = roomShade;
+            }
+
+            var rim = UiFactory.Panel(card, "WindowRim", new Color(1f, 1f, 1f, 0.95f), UiFactory.RoundedRectOutline());
+            rim.type = Image.Type.Sliced;
+            rim.pixelsPerUnitMultiplier = 1f;
+            rim.raycastTarget = false;
+            Place(rim.rectTransform, size + new Vector2(4f, 4f), at);
+            return wrt;
         }
+
+        // ------------------------------------------------------------------ a keyboard card
 
         void KeyboardCard(ShopCatalog.KeyboardTheme t, bool chosen, Vector2 at)
         {
-            var rt = UiFactory.Rect(_grid, t.id);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = _card;
-            rt.anchoredPosition = at;
-            rt.localScale = new Vector3(_scale, _scale, 1f);
+            var rt = NewCard(t.id, at);
+            var colour = t.cardColor.a > 0f ? Richer(t.cardColor, 1f, 0.95f) : plainKeyboardColour;
+            var bg = ColouredCard(rt, colour);
 
-            var bg = CardBase(rt, chosen);
+            // The keyboard as it looks in the game, between the ribbon and the button.
+            float width = _card.x * 0.88f;
+            GameKeyboard(rt, t, new Vector2(width, width * keyboardSize.y / Mathf.Max(1f, keyboardSize.x)),
+                         new Vector2(0f, Y(0.46f)));
 
-            // The keyboard as it looks in the game, between the name and the price.
-            var size = new Vector2(_card.x - 2f * PreviewInset, PreviewHeight());
-            var centre = new Vector2(0f, _card.y * 0.5f - nameBandHeight - PreviewGap - size.y * 0.5f);
-            GameKeyboard(rt, t, size, centre);
-            GlassOver(rt);
+            NameRibbon(rt, cardRibbon, string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 0.088f, 0f);
 
-            // Green on the one in use, as with the animals; else the theme's own colour.
-            var edge = chosen ? chosenOutline
-                     : t.cardColor.a > 0f ? Richer(t.cardColor, 1f, borderBrightness) : keyboardOutline;
-            var ring = UiFactory.Panel(rt, "Outline", edge, UiFactory.RoundedRectOutline());
-            ring.type = Image.Type.Sliced;
-            ring.pixelsPerUnitMultiplier = 20f / 26f;
-            ring.raycastTarget = false;
-            var rrt = ring.rectTransform;
-            rrt.anchorMin = Vector2.zero;
-            rrt.anchorMax = Vector2.one;
-            rrt.offsetMin = new Vector2(-3f, -3f);
-            rrt.offsetMax = new Vector2(3f, 3f);
-
-            var nameRt = UiFactory.Rect(rt, "Name");
-            Place(nameRt, new Vector2(_card.x - 90f, 44f), new Vector2(0f, _card.y * 0.5f - NameFromTop));
-            var name = UiFactory.Label(nameRt, "Label", string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 32f, nameColor);
-            name.fontStyle = FontStyles.Bold;
-            name.textWrappingMode = TextWrappingModes.NoWrap;
-            name.enableAutoSizing = true;
-            name.fontSizeMax = 32f;
-            name.fontSizeMin = 20f;
-
-            var pillAt = new Vector2(0f, -_card.y * 0.5f + PillFromBottom);
-            var pillSize = new Vector2(220f, PillHeight);
+            TMP_Text label;
             RectTransform pill;
-            TMP_Text pillLabel;
-            if (chosen) pill = Pill(rt, "Selected", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
-            else if (t.Owned) pill = Pill(rt, "Select", pillTop, pillFace, pillLip, pillSize, pillAt, out pillLabel);
-            else pill = PricePill(rt, t.Price, pillSize, pillAt, out pillLabel);
+            if (chosen) pill = ArtPill(rt, "Selected", -1, Color.white, out label);
+            else if (t.Owned) pill = ArtPill(rt, "Select", -1, Color.white, out label);
+            else pill = ArtPill(rt, null, t.Price, Color.white, out label);
 
-            if (chosen)
-                Picture(rt, "Check", CardArt.CheckBadge(), new Vector2(60f, 60f),
-                        new Vector2(_card.x * 0.5f - 18f, _card.y * 0.5f - 14f), false);
-
-            var btn = rt.gameObject.AddComponent<Button>();
-            btn.targetGraphic = bg;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            if (chosen) ChosenMarks(rt);
             var theme = t;
-            btn.onClick.AddListener(delegate { Tapped(theme, pill, pillLabel); });
+            Clickable(rt, bg, delegate { Tapped(theme, pill, label); });
         }
 
         void Tapped(ShopCatalog.KeyboardTheme t, RectTransform pill, TMP_Text label)
         {
             if (!t.Owned)
             {
-                if (!Progress.Spend(t.Price))
-                {
-                    _shaking = pill;
-                    _shakingLabel = label;
-                    _shakeAge = 0f;
-                    if (coinCounter != null) coinCounter.Punch();
-                    return;
-                }
+                if (!Progress.Spend(t.Price)) { Broke(pill, label); return; }
                 Progress.Grant(Progress.KeyboardKind, t.id);   // raises Changed, which refreshes
             }
             KeyboardChoice.Set(t.id);
@@ -550,33 +408,14 @@ namespace PawType
         void PowerUpCard(ShopCatalog.PowerUpPack p, Vector2 at)
         {
             float w = _card.x, h = _card.y;
-            var rt = UiFactory.Rect(_grid, p.powerUp);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = _card;
-            rt.anchoredPosition = at;
-            rt.localScale = new Vector3(_scale, _scale, 1f);
-
+            var rt = NewCard(p.powerUp, at);
             var bg = rt.gameObject.AddComponent<Image>();
             bg.sprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Card");
-            if (bg.sprite == null) bg.sprite = KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
-            bg.type = bg.sprite.border.sqrMagnitude > 0f ? Image.Type.Sliced : Image.Type.Simple;
+            if (bg.sprite == null) bg = ColouredCard(rt, p.cardColor.a > 0f ? p.cardColor : plainKeyboardColour);
             bg.raycastTarget = true;
 
-            // Measured off the design, as shares of the card down from its top.
-            float Y(float fromTop) { return h * 0.5f - fromTop * h; }
-
-            var ribbonSprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Ribbon");
-            var ribbonAt = new Vector2(0f, Y(0.088f));
-            if (ribbonSprite != null) Picture(rt, "Ribbon", ribbonSprite, new Vector2(w * 0.82f, h * 0.2f), ribbonAt, true);
-            var nameAt = p.nameFromTop > 0f ? new Vector2(0f, Y(p.nameFromTop)) : ribbonAt + new Vector2(0f, 3f);
-            var nameRt = UiFactory.Rect(rt, "Name");
-            Place(nameRt, new Vector2(w * 0.52f, 46f), nameAt);
-            var name = UiFactory.Label(nameRt, "Label", string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName, 36f, nameColor);
-            name.fontStyle = FontStyles.Bold;
-            name.textWrappingMode = TextWrappingModes.NoWrap;
-            name.enableAutoSizing = true;
-            name.fontSizeMax = 36f;
-            name.fontSizeMin = 18f;
+            NameRibbon(rt, Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Ribbon"),
+                       string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName, 0.088f, p.nameFromTop);
 
             var icon = p.iconInCard ? null : Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Icon");
             if (icon == null && !p.iconInCard) icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
@@ -590,7 +429,7 @@ namespace PawType
                 if (tagSprite != null) Picture(rt, "Tag", tagSprite, new Vector2(w * 0.27f, h * 0.15f), tagAt, true);
                 var tagRt = UiFactory.Rect(rt, "Amount");
                 Place(tagRt, new Vector2(w * 0.22f, h * 0.11f), tagAt + new Vector2(w * 0.014f, 1f));
-                var tl = UiFactory.Label(tagRt, "Label", "\u00d7" + p.amount, 30f, nameColor);
+                var tl = UiFactory.Label(tagRt, "Label", "×" + p.amount, 30f, nameColor);
                 tl.fontStyle = FontStyles.Bold;
                 tl.textWrappingMode = TextWrappingModes.NoWrap;
             }
@@ -610,222 +449,157 @@ namespace PawType
                 b.lineSpacing = -10f;
             }
 
-            // The price on the green button, the coin beside it.
-            var pillSprite = Resources.Load<Sprite>(PowerUpCards + "Pill");
-            var pillAt = new Vector2(0f, Y(0.86f));
-            var pillSize = new Vector2(w * 0.66f, w * 0.66f * 120f / 428f);
-            RectTransform pill;
-            if (pillSprite != null)
-            {
-                var pi = Picture(rt, "Pill", pillSprite, pillSize, pillAt, true);
-                pill = pi.rectTransform;
-            }
-            else pill = UiFactory.Rect(rt, "Pill");
-            Place(pill, pillSize, pillAt);
-            var price = UiFactory.Label(pill, "Label", Mathf.Max(0, p.price).ToString("N0"), 34f, Color.white);
-            price.fontStyle = FontStyles.Bold;
-            price.textWrappingMode = TextWrappingModes.NoWrap;
-            price.outlineWidth = 0.16f;
-            price.outlineColor = new Color(0.20f, 0.45f, 0.08f, 1f);
-            float coin = pillSize.y * 0.78f, space = 8f;
-            float textW = price.GetPreferredValues(price.text).x;
-            float total = coin + space + textW;
-            var prt = price.rectTransform;
-            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
-            prt.sizeDelta = new Vector2(textW + 6f, pillSize.y);
-            prt.anchoredPosition = new Vector2(-total * 0.5f + coin + space + textW * 0.5f, 2f);
-            var coinSprite = Resources.Load<Sprite>(PowerUpCards + "Coin");
-            Picture(pill, "Coin", coinSprite != null ? coinSprite : CardArt.Coin(), new Vector2(coin, coin),
-                    new Vector2(-total * 0.5f + coin * 0.5f, 1f), true);
-
-            var btn = rt.gameObject.AddComponent<Button>();
-            btn.targetGraphic = bg;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            TMP_Text label;
+            var pill = ArtPill(rt, null, Mathf.Max(0, p.price), Color.white, out label);
             var pack = p;
-            var shakeLabel = price;
-            btn.onClick.AddListener(delegate { Tapped(pack, pill, shakeLabel); });
+            Clickable(rt, bg, delegate { Tapped(pack, pill, label); });
         }
-
-        const string PowerUpArt = "PowerUps/";
-        const string PowerUpCards = "PowerUps/Cards/";
-        // The card art's height over its width.
-        const float PowerUpCardAspect = 435f / 370f;
 
         void Tapped(ShopCatalog.PowerUpPack p, RectTransform pill, TMP_Text label)
         {
-            if (!Progress.Spend(Mathf.Max(0, p.price)))
-            {
-                _shaking = pill;
-                _shakingLabel = label;
-                _shakeAge = 0f;
-                if (coinCounter != null) coinCounter.Punch();
-                return;
-            }
-            // Raises Changed, which refreshes the page and its "You have".
+            if (!Progress.Spend(Mathf.Max(0, p.price))) { Broke(pill, label); return; }
             Progress.SetBanked(p.powerUp, Progress.Banked(p.powerUp) + Mathf.Max(1, p.amount));
         }
 
-        // ------------------------------------------------------------------ pieces
+        // ------------------------------------------------------------------ shared pieces
 
-        RectTransform Pill(RectTransform parent, string text, Color top, Color face, Color lip,
-                           Vector2 size, Vector2 at, out TMP_Text label)
-        {
-            var img = UiFactory.Panel(parent, "Pill", Color.white, KeyArt.KeyCap(top, face, lip, PillLip, 24f));
-            img.type = Image.Type.Sliced;
-            img.raycastTarget = false;
-            Place(img.rectTransform, size, at);
-            var faceRt = UiFactory.Rect(img.rectTransform, "Face");
-            faceRt.anchorMin = Vector2.zero;
-            faceRt.anchorMax = Vector2.one;
-            faceRt.offsetMin = new Vector2(0f, KeyArt.FaceInset(PillLip));
-            faceRt.offsetMax = Vector2.zero;
-            label = UiFactory.Label(faceRt, "Label", text, 28f, Color.white);
-            label.fontStyle = FontStyles.Bold;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            return img.rectTransform;
-        }
+        /// <summary>A card's height from the top, as a share of it, in its own units.</summary>
+        float Y(float fromTop) { return _card.y * 0.5f - fromTop * _card.y; }
 
-        /// <summary>A green pill reading the price beside a coin.</summary>
-        RectTransform PricePill(RectTransform parent, int price, Vector2 size, Vector2 at, out TMP_Text label)
+        RectTransform NewCard(string name, Vector2 at)
         {
-            var pill = Pill(parent, price.ToString("N0"), pillTop, pillFace, pillLip, size, at, out label);
-            var face = (RectTransform)label.rectTransform.parent;
-            const float coin = 36f, space = 8f;
-            float textW = label.GetPreferredValues(label.text).x;
-            float total = coin + space + textW;
-            var lrt = label.rectTransform;
-            lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
-            lrt.sizeDelta = new Vector2(textW + 4f, size.y);
-            lrt.anchoredPosition = new Vector2(-total * 0.5f + coin + space + textW * 0.5f, 1f);
-            var icon = Picture(face, "Coin", CardArt.Coin(), new Vector2(coin, coin),
-                               new Vector2(-total * 0.5f + coin * 0.5f, 0f), false);
-            icon.raycastTarget = false;
-            return pill;
+            var rt = UiFactory.Rect(_grid, name);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = _card;
+            rt.anchoredPosition = at;
+            rt.localScale = new Vector3(_scale, _scale, 1f);
+            return rt;
         }
 
         /// <summary>
-        /// A card's base: the shop's tile, tinted green on the one in use, 9-sliced so its
-        /// rounded corners keep their shape on a card of any height. Without the tile, the
-        /// drawn keycap.
+        /// The coloured card: the body in this colour, its rim darker, and over it the
+        /// light — the shine inside the rim, the clouds along the bottom and the sparkles.
         /// </summary>
-        Image CardBase(RectTransform card, bool chosen)
+        Image ColouredCard(RectTransform card, Color colour)
         {
-            var bg = card.gameObject.AddComponent<Image>();
-            if (cardTile != null)
-            {
-                bg.sprite = cardTile;
-                var tint = chosen ? chosenTint : Color.white;
-                if (glass) tint.a = glassAlpha;
-                bg.color = tint;
-                bg.pixelsPerUnitMultiplier = cardTileScale;
-            }
-            else
-            {
-                bg.sprite = chosen ? KeyArt.KeyCap(chosenTop, chosenFace, chosenLip, 6f, 26f)
-                                   : KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
-            }
-            bg.type = Image.Type.Sliced;
+            var bg = card.gameObject.GetComponent<Image>();
+            if (bg == null) bg = card.gameObject.AddComponent<Image>();
+            bg.sprite = cardBody != null ? cardBody : KeyArt.KeyCap(Color.white, Color.white, new Color(0.7f, 0.7f, 0.7f, 1f), 6f, 26f);
+            bg.type = cardBody != null ? Image.Type.Simple : Image.Type.Sliced;
+            bg.color = colour;
             bg.raycastTarget = true;
+            if (cardGlow != null)
+            {
+                var glow = UiFactory.Panel(card, "Light", Color.white, cardGlow);
+                glow.type = Image.Type.Simple;
+                glow.raycastTarget = false;
+                var grt = glow.rectTransform;
+                grt.anchorMin = Vector2.zero;
+                grt.anchorMax = Vector2.one;
+                grt.offsetMin = grt.offsetMax = Vector2.zero;
+            }
             return bg;
         }
 
         /// <summary>
-        /// The glass over a card's picture: a shine across its top, clipped to the tile's
-        /// shape, and a bright rim just inside its edge.
+        /// The name across the top: on the ribbon when there is one, else where the card's
+        /// own art has room for it (<paramref name="nameFromTop"/>, a share down the card).
         /// </summary>
-        void GlassOver(RectTransform card)
+        void NameRibbon(RectTransform card, Sprite ribbon, string text, float ribbonFromTop, float nameFromTop)
         {
-            if (!glass || cardTile == null) return;
-            var clip = UiFactory.Panel(card, "Glass", Color.white, cardTile);
-            clip.type = Image.Type.Sliced;
-            clip.pixelsPerUnitMultiplier = cardTileScale;
-            clip.raycastTarget = false;
-            var crt = clip.rectTransform;
-            crt.anchorMin = Vector2.zero;
-            crt.anchorMax = Vector2.one;
-            crt.offsetMin = crt.offsetMax = Vector2.zero;
-            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-
-            var sheen = UiFactory.Panel(crt, "Sheen", new Color(1f, 1f, 1f, sheenStrength), CardArt.GlassSheen());
-            sheen.type = Image.Type.Simple;
-            sheen.raycastTarget = false;
-            var srt = sheen.rectTransform;
-            srt.anchorMin = Vector2.zero;
-            srt.anchorMax = Vector2.one;
-            srt.offsetMin = srt.offsetMax = Vector2.zero;
-
-            var rim = UiFactory.Panel(card, "Rim", rimColor, UiFactory.RoundedRectOutline());
-            rim.type = Image.Type.Sliced;
-            rim.pixelsPerUnitMultiplier = 20f / 22f;
-            rim.raycastTarget = false;
-            var rrt = rim.rectTransform;
-            rrt.anchorMin = Vector2.zero;
-            rrt.anchorMax = Vector2.one;
-            rrt.offsetMin = new Vector2(3f, 3f);
-            rrt.offsetMax = new Vector2(-3f, -3f);
-        }
-
-        /// <summary>The solid band behind an animal's name: the card's own face colour.</summary>
-        Color BandColor(bool chosen)
-        {
-            if (cardTile != null)
-            {
-                var c = chosen ? chosenTint : Color.white;
-                if (glass) c.a = bandAlpha;
-                return c;
-            }
-            return chosen ? chosenFace : cardFace;
-        }
-
-        /// <summary>How far in from the card's edges its open face starts: left, bottom, right, top.</summary>
-        Vector4 WindowInset()
-        {
-            if (cardTile != null) return tileInset;
-            float lip = KeyArt.FaceInset(6f);
-            return new Vector4(5f, 5f + lip, 5f, 5f);
+            float w = _card.x, h = _card.y;
+            var ribbonAt = new Vector2(0f, Y(ribbonFromTop));
+            if (ribbon != null) Picture(card, "Ribbon", ribbon, new Vector2(w * 0.86f, h * 0.2f), ribbonAt, true);
+            var nameAt = nameFromTop > 0f ? new Vector2(0f, Y(nameFromTop)) : ribbonAt + new Vector2(0f, 3f);
+            var nameRt = UiFactory.Rect(card, "Name");
+            Place(nameRt, new Vector2(w * 0.52f, 46f), nameAt);
+            var name = UiFactory.Label(nameRt, "Label", text, 34f, nameColor);
+            name.fontStyle = FontStyles.Bold;
+            name.textWrappingMode = TextWrappingModes.NoWrap;
+            name.enableAutoSizing = true;
+            name.fontSizeMax = 34f;
+            name.fontSizeMin = 16f;
         }
 
         /// <summary>
-        /// The animal's room behind it: cropped to fill the card inside its border, with a
-        /// fade to the card's cream along the bottom so the name and price stay readable.
+        /// The green button near the card's foot: a price beside a coin, or with
+        /// <paramref name="price"/> below zero, the words alone.
         /// </summary>
-        void Room(RectTransform card, Sprite room, Color fadeTo)
+        RectTransform ArtPill(RectTransform card, string text, int price, Color tint, out TMP_Text label)
         {
-            // A rounded window inside the card's edge, above its lip, that clips the room.
-            var window = UiFactory.Panel(card, "Room", Color.white, UiFactory.RoundedRect());
-            window.type = Image.Type.Sliced;
-            var inset = WindowInset();   // left, bottom, right, top
-            window.pixelsPerUnitMultiplier = cardTile != null ? 20f / 18f : 20f / 22f;
-            window.raycastTarget = false;
-            var wrt = window.rectTransform;
-            wrt.anchorMin = Vector2.zero;
-            wrt.anchorMax = Vector2.one;
-            wrt.offsetMin = new Vector2(inset.x, inset.y);
-            wrt.offsetMax = new Vector2(-inset.z, -inset.w);
-            window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            float w = _card.x;
+            var at = new Vector2(0f, Y(0.86f));
+            var size = new Vector2(w * 0.66f, w * 0.66f * 120f / 428f);
+            var sprite = Resources.Load<Sprite>(PowerUpCards + "Pill");
+            RectTransform pill;
+            if (sprite != null)
+            {
+                var img = Picture(card, "Pill", sprite, size, at, true);
+                img.color = tint;
+                pill = img.rectTransform;
+            }
+            else pill = UiFactory.Rect(card, "Pill");
+            Place(pill, size, at);
 
-            // Cover the window, keeping the room's shape, showing the chosen band of it.
-            Vector2 size = _card - new Vector2(inset.x + inset.z, inset.y + inset.w);
-            float aspect = room.rect.width / Mathf.Max(1f, room.rect.height);
-            Vector2 fill = size.x / size.y > aspect ? new Vector2(size.x, size.x / aspect)
-                                                   : new Vector2(size.y * aspect, size.y);
-            var img = Picture(wrt, "Picture", room, fill, Vector2.zero, false);
-            img.rectTransform.anchoredPosition = new Vector2(0f, (roomFocus - 0.5f) * (fill.y - size.y));
-            img.color = roomShade;
+            bool showPrice = price >= 0;
+            label = UiFactory.Label(pill, "Label", showPrice ? price.ToString("N0") : text, showPrice ? 34f : 30f, Color.white);
+            label.fontStyle = FontStyles.Bold;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.outlineWidth = 0.16f;
+            label.outlineColor = tint == Color.white ? new Color(0.20f, 0.45f, 0.08f, 1f) : new Color(0.35f, 0.35f, 0.35f, 1f);
+            var lrt = label.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
+            if (!showPrice)
+            {
+                lrt.sizeDelta = new Vector2(size.x - 20f, size.y);
+                lrt.anchoredPosition = new Vector2(0f, 2f);
+                return pill;
+            }
+            float coin = size.y * 0.78f, space = 8f;
+            float textW = label.GetPreferredValues(label.text).x;
+            float total = coin + space + textW;
+            lrt.sizeDelta = new Vector2(textW + 6f, size.y);
+            lrt.anchoredPosition = new Vector2(-total * 0.5f + coin + space + textW * 0.5f, 2f);
+            var coinSprite = Resources.Load<Sprite>(PowerUpCards + "Coin");
+            Picture(pill, "Coin", coinSprite != null ? coinSprite : CardArt.Coin(), new Vector2(coin, coin),
+                    new Vector2(-total * 0.5f + coin * 0.5f, 1f), true);
+            return pill;
+        }
 
-            // A solid band of the card's cream across the top, for the name to sit on.
-            var band = UiFactory.Panel(wrt, "NameBand", fadeTo, UiFactory.SolidRect());
-            band.type = Image.Type.Simple;
-            band.raycastTarget = false;
-            var trt = band.rectTransform;
-            // Measured from the card's top edge; the window starts its inset below it.
-            trt.anchorMin = new Vector2(0f, 1f);
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(0f, -(nameBandHeight - inset.w));
-            trt.offsetMax = Vector2.zero;
+        /// <summary>The card in use: a green border round it and a check mark on its corner.</summary>
+        void ChosenMarks(RectTransform card)
+        {
+            var ring = UiFactory.Panel(card, "Chosen", chosenOutline, UiFactory.RoundedRectOutline());
+            ring.type = Image.Type.Sliced;
+            ring.pixelsPerUnitMultiplier = 20f / 36f;
+            ring.raycastTarget = false;
+            var rrt = ring.rectTransform;
+            rrt.anchorMin = Vector2.zero;
+            rrt.anchorMax = Vector2.one;
+            rrt.offsetMin = new Vector2(-5f, -5f);
+            rrt.offsetMax = new Vector2(5f, 5f);
+            Picture(card, "Check", CardArt.CheckBadge(), new Vector2(64f, 64f),
+                    new Vector2(_card.x * 0.5f - 16f, _card.y * 0.5f - 14f), false);
+        }
+
+        void Clickable(RectTransform card, Image target, UnityEngine.Events.UnityAction onClick)
+        {
+            var btn = card.gameObject.AddComponent<Button>();
+            btn.targetGraphic = target;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(onClick);
+        }
+
+        /// <summary>Not enough coins: the price shakes and the coin counter jolts.</summary>
+        void Broke(RectTransform pill, TMP_Text label)
+        {
+            _shaking = pill;
+            _shakingLabel = label;
+            _shakeAge = 0f;
+            if (coinCounter != null) coinCounter.Punch();
         }
 
         /// <summary>A colour with its saturation and brightness scaled, opaque.</summary>

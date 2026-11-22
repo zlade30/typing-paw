@@ -10,7 +10,7 @@ namespace PawType
     /// </summary>
     public static class CardArt
     {
-        static Sprite _triangle, _target, _coin, _disc, _paw, _check, _sheen;
+        static Sprite _triangle, _target, _coin, _disc, _paw, _check;
 
 
         /// <summary>
@@ -31,30 +31,6 @@ namespace PawType
                     px[y * n + x] = new Color(1f, 1f, 1f, a);
                 }
             return _disc = Make(px, n, "PawType_SoftDisc");
-        }
-
-        /// <summary>
-        /// The shine on a pane of glass, white: bright in the top-left, ending in a soft
-        /// diagonal edge a little under halfway down, with a faint second streak below it.
-        /// Tint and stretch it over a card; mask it to the card's shape.
-        /// </summary>
-        public static Sprite GlassSheen()
-        {
-            if (_sheen != null) return _sheen;
-            const int n = 128;
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float u = (x + 0.5f) / n, down = 1f - (y + 0.5f) / n;
-                    float t = down + 0.32f * u;                       // the slant of the edge
-                    float main = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.40f, 0.47f, t));
-                    main *= Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(t / 0.45f));  // brightest at the top
-                    float streak = Mathf.Clamp01(1f - Mathf.Abs(t - 0.56f) / 0.025f) * 0.45f;
-                    float a = Mathf.Clamp01(main + streak);
-                    px[y * n + x] = new Color(1f, 1f, 1f, a);
-                }
-            return _sheen = Make(px, n, "PawType_GlassSheen");
         }
 
         /// <summary>A paw print, white: an animal's place on a card until its art exists.</summary>
