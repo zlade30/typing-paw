@@ -47,6 +47,8 @@ namespace PawType
         [SerializeField] Tab animalsTab = new Tab();
         [Tooltip("Tapping it shows the keyboards.")]
         [SerializeField] Tab keyboardsTab = new Tab();
+        [Tooltip("Tapping it shows the power-up packs.")]
+        [SerializeField] Tab powerUpsTab = new Tab();
 
         [Header("Keyboard cards")]
         [Tooltip("Keyboard cards across a page; as many rows as fit below each other.")]
@@ -118,7 +120,7 @@ namespace PawType
         const float NameFromTop = 29f, PillFromBottom = 44f, PillHeight = 58f;
         const float PreviewInset = 12f, PreviewGap = 8f;
 
-        enum Shelf { Animals, Keyboards }
+        enum Shelf { Animals, Keyboards, PowerUps }
         Shelf _shelf = Shelf.Animals;
 
         Vector2 _laidOutFor;
@@ -132,6 +134,7 @@ namespace PawType
             if (nextButton != null) nextButton.onClick.AddListener(delegate { Turn(1); });
             if (animalsTab.button != null) animalsTab.button.onClick.AddListener(delegate { Show(Shelf.Animals); });
             if (keyboardsTab.button != null) keyboardsTab.button.onClick.AddListener(delegate { Show(Shelf.Keyboards); });
+            if (powerUpsTab.button != null) powerUpsTab.button.onClick.AddListener(delegate { Show(Shelf.PowerUps); });
             Progress.Changed += Refresh;
             PaintTabs();
             Relayout();
@@ -151,6 +154,7 @@ namespace PawType
         {
             Paint(animalsTab, _shelf == Shelf.Animals);
             Paint(keyboardsTab, _shelf == Shelf.Keyboards);
+            Paint(powerUpsTab, _shelf == Shelf.PowerUps);
         }
 
         static void Paint(Tab tab, bool open)
@@ -226,6 +230,7 @@ namespace PawType
             var shop = ShopCatalog.Load();
             int count;
             if (_shelf == Shelf.Keyboards) count = shop != null && shop.keyboards != null ? shop.keyboards.Length : 0;
+            else if (_shelf == Shelf.PowerUps) count = shop != null && shop.powerUps != null ? shop.powerUps.Length : 0;
             else count = catalog != null && catalog.animals != null ? catalog.animals.Length : 0;
             _pages = Mathf.Max(1, Mathf.CeilToInt(count / (float)_perPage));
             _page = Mathf.Clamp(_page, 0, _pages - 1);
@@ -251,6 +256,12 @@ namespace PawType
                 float rowW = inRow * cw + (inRow - 1) * gap;
                 float x = -rowW * 0.5f + cw * 0.5f + col * (cw + gap);
                 float y = totalH * 0.5f - ch * 0.5f - row * (ch + gap);
+                if (_shelf == Shelf.PowerUps)
+                {
+                    var pack = shop.powerUps[first + k];
+                    if (pack != null) PowerUpCard(pack, new Vector2(x, y));
+                    continue;
+                }
                 if (_shelf == Shelf.Keyboards)
                 {
                     var t = shop.keyboards[first + k];
@@ -507,6 +518,138 @@ namespace PawType
             panel.raycastTarget = false;
             var keyboard = holder.gameObject.AddComponent<OnScreenKeyboard>();
             keyboard.Build(t);
+        }
+
+        // ------------------------------------------------------------------ a power-up card
+
+        /// <summary>
+        /// A pack of charges: its name, its key's art with the pack size on it, what it
+        /// does, how many are banked, and its price. Tapping buys it if there are coins
+        /// enough; the charges go to the bank the game draws on.
+        /// </summary>
+        void PowerUpCard(ShopCatalog.PowerUpPack p, Vector2 at)
+        {
+            var rt = UiFactory.Rect(_grid, p.powerUp);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = _card;
+            rt.anchoredPosition = at;
+            rt.localScale = new Vector3(_scale, _scale, 1f);
+
+            var bg = rt.gameObject.AddComponent<Image>();
+            bg.sprite = KeyArt.KeyCap(cardTop, cardFace, cardLip, 6f, 26f);
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+
+            bool coloured = p.cardColor.a > 0f;
+            var edge = coloured ? Richer(p.cardColor, borderRichness, borderBrightness) : keyboardOutline;
+            var ring = UiFactory.Panel(rt, "Outline", edge, UiFactory.RoundedRectOutline());
+            ring.type = Image.Type.Sliced;
+            ring.pixelsPerUnitMultiplier = 20f / 26f;
+            ring.raycastTarget = false;
+            var rrt = ring.rectTransform;
+            rrt.anchorMin = Vector2.zero;
+            rrt.anchorMax = Vector2.one;
+            rrt.offsetMin = new Vector2(-3f, -3f);
+            rrt.offsetMax = new Vector2(3f, 3f);
+
+            // The middle, between the name and the price: the key's art, then what it
+            // does, then how many are banked just above the price.
+            float top = _card.y * 0.5f - nameBandHeight;
+            float bottom = OpenBottom();
+            const float haveH = 26f, blurbH = 50f;
+            float haveY = bottom + 6f + haveH * 0.5f;
+            float blurbY = haveY + haveH * 0.5f + 2f + blurbH * 0.5f;
+            float artTop = top - 4f, artBottom = blurbY + blurbH * 0.5f + 6f;
+            float art = Mathf.Clamp(artTop - artBottom, 60f, 150f);
+            var artAt = new Vector2(0f, (artTop + artBottom) * 0.5f);
+
+            if (coloured)
+            {
+                var glow = Picture(rt, "Glow", CardArt.SoftDisc(), new Vector2(art * 1.9f, art * 1.5f), artAt, false);
+                glow.color = Richer(p.cardColor, glowRichness, 1f);
+            }
+            var tile = Resources.Load<Sprite>(PowerUpArt + p.powerUp + "Tile");
+            var icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
+            if (tile != null)
+            {
+                Picture(rt, "Tile", tile, new Vector2(art, art), artAt, true);
+                float inner = art * (1f - 2f * PowerUpIconInset);
+                if (icon != null) Picture(rt, "Icon", icon, new Vector2(inner, inner), artAt, true);
+            }
+            else if (icon != null) Picture(rt, "Icon", icon, new Vector2(art, art), artAt, true);
+
+            // The pack size, as a little tag on the art's corner.
+            if (p.amount > 1)
+            {
+                var tagAt = artAt + new Vector2(art * 0.42f, art * 0.40f);
+                var tag = UiFactory.Panel(rt, "Amount", Color.white, KeyArt.KeyCap(soonTop, Color.white, cardLip, 3f, 18f));
+                tag.type = Image.Type.Sliced;
+                tag.raycastTarget = false;
+                Place(tag.rectTransform, new Vector2(64f, 40f), tagAt);
+                var tl = UiFactory.Label(tag.rectTransform, "Label", "\u00d7" + p.amount, 26f, nameColor);
+                tl.fontStyle = FontStyles.Bold;
+                tl.textWrappingMode = TextWrappingModes.NoWrap;
+                tl.rectTransform.offsetMin = new Vector2(0f, KeyArt.FaceInset(3f));
+            }
+
+            var nameRt = UiFactory.Rect(rt, "Name");
+            Place(nameRt, new Vector2(_card.x - 40f, 44f), new Vector2(0f, _card.y * 0.5f - NameFromTop));
+            var name = UiFactory.Label(nameRt, "Label", string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName, 32f, nameColor);
+            name.fontStyle = FontStyles.Bold;
+            name.textWrappingMode = TextWrappingModes.NoWrap;
+            name.enableAutoSizing = true;
+            name.fontSizeMax = 32f;
+            name.fontSizeMin = 20f;
+
+            if (!string.IsNullOrEmpty(p.blurb))
+            {
+                var bRt = UiFactory.Rect(rt, "Blurb");
+                Place(bRt, new Vector2(_card.x - 36f, blurbH), new Vector2(0f, blurbY));
+                var b = UiFactory.Label(bRt, "Label", p.blurb, 21f, nameColor);
+                b.textWrappingMode = TextWrappingModes.Normal;
+                b.enableAutoSizing = true;
+                b.fontSizeMax = 21f;
+                b.fontSizeMin = 15f;
+                b.lineSpacing = -8f;
+            }
+
+            var hRt = UiFactory.Rect(rt, "Have");
+            Place(hRt, new Vector2(_card.x - 40f, haveH), new Vector2(0f, haveY));
+            var have = UiFactory.Label(hRt, "Label", "You have " + Progress.Banked(p.powerUp).ToString("N0"), 20f,
+                                       new Color(nameColor.r, nameColor.g, nameColor.b, 0.7f));
+            have.fontStyle = FontStyles.Bold;
+            have.textWrappingMode = TextWrappingModes.NoWrap;
+
+            TMP_Text pillLabel;
+            var pill = PricePill(rt, Mathf.Max(0, p.price), new Vector2(220f, PillHeight),
+                                 new Vector2(0f, -_card.y * 0.5f + PillFromBottom), out pillLabel);
+
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            var pack = p;
+            btn.onClick.AddListener(delegate { Tapped(pack, pill, pillLabel); });
+        }
+
+        const string PowerUpArt = "PowerUps/";
+        // Where the power-up keys' icons sit in their tiles, as in the game.
+        const float PowerUpIconInset = 0.105f;
+
+        void Tapped(ShopCatalog.PowerUpPack p, RectTransform pill, TMP_Text label)
+        {
+            if (!Progress.Spend(Mathf.Max(0, p.price)))
+            {
+                _shaking = pill;
+                _shakingLabel = label;
+                _shakeAge = 0f;
+                if (coinCounter != null) coinCounter.Punch();
+                return;
+            }
+            // Raises Changed, which refreshes the page and its "You have".
+            Progress.SetBanked(p.powerUp, Progress.Banked(p.powerUp) + Mathf.Max(1, p.amount));
         }
 
         // ------------------------------------------------------------------ pieces

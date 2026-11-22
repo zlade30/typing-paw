@@ -2059,6 +2059,10 @@ MonoBehaviour:
     button: {fileID: 2300001010}
     active: {fileID: 21300000, guid: 81bc34e1bb5f4c4d868752cd4a33aefd, type: 3}
     inactive: {fileID: 21300000, guid: a98c2dec57f94eb9b7ff64305592cf70, type: 3}
+  powerUpsTab:
+    button: {fileID: 2300001015}
+    active: {fileID: 21300000, guid: 4c18e2d3c1b2476bbbd0f935ec1f6869, type: 3}
+    inactive: {fileID: 21300000, guid: 8bba24dee36b4fbbbe8fbbd54a9675b8, type: 3}
   keyboardColumns: 2
   maxKeyboardRows: 3
   keyboardSize: {x: 852, y: 500}

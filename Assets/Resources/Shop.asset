@@ -230,15 +230,29 @@ MonoBehaviour:
     displayName: Fire
     amount: 5
     price: 100
+    blurb: Burns the pile away and refills your lives.
+    cardColor: {r: 0.965, g: 0.668, b: 0.566, a: 1}
   - powerUp: Ice
     displayName: Ice
     amount: 5
     price: 100
+    blurb: Freezes every falling word for a moment.
+    cardColor: {r: 0.515, g: 0.736, b: 0.971, a: 1}
   - powerUp: Slash
     displayName: Slash
     amount: 5
     price: 150
+    blurb: Cuts down every word on screen.
+    cardColor: {r: 0.787, g: 0.624, b: 0.969, a: 1}
   - powerUp: Turtle
     displayName: Turtle
     amount: 5
     price: 100
+    blurb: Slows the falling words down.
+    cardColor: {r: 0.571, g: 0.899, b: 0.636, a: 1}
+  - powerUp: SavePoint
+    displayName: Save Point
+    amount: 1
+    price: 250
+    blurb: Keep playing after game over, with full lives.
+    cardColor: {r: 0.45, g: 0.4, b: 0.95, a: 1}

@@ -1268,6 +1268,7 @@ MonoBehaviour:
   startDelay: 1
   mascotPanicAt: 0.6
   autoClearOnDeadBuffer: 1
+  savePointName: SavePoint
   firePowerUpName: Fire
   startingFireCharges: 10
   slashPowerUpName: Slash
@@ -1320,6 +1321,7 @@ MonoBehaviour:
   overHomeSprite: {fileID: 21300000, guid: ef87d1cfa03f42b1a92015b10a8cb6d3, type: 3}
   overTitleRimColor: {r: 0.55, g: 0.1, b: 0.14, a: 1}
   homeSceneName: HomeScreen
+  saveDeclineColor: {r: 0.74, g: 0.58, b: 0.46, a: 1}
 --- !u!114 &2000001016
 MonoBehaviour:
   m_ObjectHideFlags: 0

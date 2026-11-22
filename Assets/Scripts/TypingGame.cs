@@ -13,7 +13,7 @@ namespace PawType
     /// </summary>
     public class TypingGame : MonoBehaviour
     {
-        enum State { Idle, Playing, LevelUp, GameOver }
+        enum State { Idle, Playing, LevelUp, SavePrompt, GameOver }
 
         /// <summary>
         /// Everything one level changes. A table rather than a curve so the early levels
@@ -123,6 +123,11 @@ namespace PawType
         [Tooltip("Clear the typed buffer automatically once no falling word starts with it, " +
                  "so one stray key does not strand the player in an unmatchable buffer.")]
         [SerializeField] bool autoClearOnDeadBuffer = true;
+
+        [Header("Save Point")]
+        [Tooltip("Name of the shop pack that lets a run carry on after its last life. " +
+                 "Its icon is Resources/PowerUps/<name>.")]
+        [SerializeField] string savePointName = "SavePoint";
 
         [Header("Fire power-up")]
         [Tooltip("Name of the power-up key that burns the mistake pile away.")]
@@ -256,6 +261,9 @@ namespace PawType
         TMP_Text _overCleared, _overAccuracy, _overScore, _overBest, _overCoins;
         RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
         float _overAge;
+        RectTransform _saveRoot, _saveIcon;
+        TMP_Text _saveHave;
+        float _saveAge;
         const string BestLevelKey = "PawType.BestLevel";
 
         // Measured off the ribbon art: the arc its band follows, as a share of the
@@ -348,6 +356,7 @@ namespace PawType
 
             if (_state == State.LevelUp && _cardRoot != null) StepLevelCard(Time.unscaledDeltaTime);
             if (_state == State.GameOver && _overRoot != null) StepGameOver(Time.unscaledDeltaTime);
+            if (_state == State.SavePrompt && _saveRoot != null) StepSavePrompt(Time.unscaledDeltaTime);
             if (_state != State.Playing) return;
 
             if (_startCountdown > 0f)
@@ -540,7 +549,57 @@ namespace PawType
         {
             _lives = Mathf.Max(0, _lives - 1);
             PushLives();
-            if (_lives <= 0) GameOver();
+            if (_lives > 0) return;
+            // A Save Point in the bank: offer it before the run ends.
+            if (_saveRoot != null && Progress.Banked(savePointName) > 0) OfferSavePoint();
+            else GameOver();
+        }
+
+        // ------------------------------------------------------------------ save point
+
+        void OfferSavePoint()
+        {
+            _state = State.SavePrompt;
+            if (spawner != null) { spawner.Running = false; spawner.SetTypedPrefix(""); }
+            if (buffer != null) buffer.Clear();
+            BreakCombo();
+            int have = Progress.Banked(savePointName);
+            if (_saveHave != null) _saveHave.text = "You have " + have.ToString("N0");
+            if (_overRoot != null) _overRoot.gameObject.SetActive(false);
+            _saveRoot.gameObject.SetActive(true);
+            if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
+            _saveAge = 0f;
+            StepSavePrompt(0f);
+        }
+
+        /// <summary>
+        /// Spends a Save Point and carries the run on where it stopped: same level, same
+        /// score, the screen cleared of words and every life back.
+        /// </summary>
+        void UseSavePoint()
+        {
+            if (_state != State.SavePrompt) return;
+            int have = Progress.Banked(savePointName);
+            if (have <= 0) { DeclineSavePoint(); return; }
+            Progress.SetBanked(savePointName, have - 1);
+
+            if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
+            if (slash != null) slash.StopAll();
+            if (buffer != null) buffer.Clear();
+            if (spawner != null) { spawner.SetTypedPrefix(""); spawner.ResetAll(); }
+            if (meter != null) meter.ResetMeter();
+            _lives = Mathf.Max(1, livesPerLevel);
+            PushLives();
+            if (keyboard != null) keyboard.SetShift(false);
+            StartRun();
+        }
+
+        void DeclineSavePoint()
+        {
+            if (_state != State.SavePrompt) return;
+            if (_saveRoot != null) _saveRoot.gameObject.SetActive(false);
+            if (_overRoot != null) _overRoot.gameObject.SetActive(true);
+            GameOver();
         }
 
         /// <summary>True when a life was actually given back, rather than capped.</summary>
@@ -694,6 +753,8 @@ namespace PawType
             if (_overScore != null) _overScore.text = _score.ToString("N0") + Unit("pts");
             if (_overBest != null) _overBest.text = "Level " + BestLevel();
 
+            if (_saveRoot != null) _saveRoot.gameObject.SetActive(false);
+            if (_overRoot != null) _overRoot.gameObject.SetActive(true);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
             // After it is on: TMP only measures reliably once active.
             UiFactory.FitWidth(_overCleared, StatValueSize, StatValueSize * 0.5f);
@@ -742,6 +803,7 @@ namespace PawType
             if (spawner != null) { spawner.SetTypedPrefix(""); spawner.ResetAll(); }
             if (animal != null) animal.ResetFacing();
             SetAllCharges();
+            if (_saveRoot != null) _saveRoot.gameObject.SetActive(false);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             ResetRunTallies();
@@ -1340,7 +1402,102 @@ namespace PawType
             Art(_overRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f),
                 new Vector2(-276f, -340f - grassRoom));
 
+            BuildSavePrompt();
             gameOverPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// The card offered when the last life goes and a Save Point is banked: its icon,
+        /// "Keep going?", how many are left, and Continue or No thanks. Shares the game
+        /// over card's dim and body.
+        /// </summary>
+        void BuildSavePrompt()
+        {
+            const float cardW = 640f, cardH = 640f, grassRoom = 110f;
+            _saveRoot = UiFactory.Rect(gameOverPanel, "SavePoint");
+            Place(_saveRoot, new Vector2(cardW, cardH), Vector2.zero);
+
+            var body = Art(_saveRoot, "Body", cardSprite, new Vector2(cardW, cardH + grassRoom),
+                           new Vector2(0f, -grassRoom * 0.5f));
+            if (body != null)
+            {
+                body.type = Image.Type.Sliced;
+                body.color = cardTint;
+            }
+            else
+            {
+                var plain = UiFactory.Panel(_saveRoot, "Body", cardColor);
+                UiFactory.Dress(plain, cardColor);
+                Place(plain.rectTransform, new Vector2(cardW, cardH + grassRoom),
+                      new Vector2(0f, -grassRoom * 0.5f));
+            }
+
+            var icon = Art(_saveRoot, "Icon", Resources.Load<Sprite>("PowerUps/" + savePointName),
+                           new Vector2(220f, 220f), new Vector2(0f, 195f));
+            _saveIcon = icon != null ? icon.rectTransform : UiFactory.Rect(_saveRoot, "Icon");
+
+            var titleRt = UiFactory.Rect(_saveRoot, "Title");
+            Place(titleRt, new Vector2(560f, 70f), new Vector2(0f, 38f));
+            var title = UiFactory.Label(titleRt, "Label", "Keep going?", 56f, cardTextColor);
+            title.fontStyle = FontStyles.Bold;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+
+            var textRt = UiFactory.Rect(_saveRoot, "Text");
+            Place(textRt, new Vector2(520f, 80f), new Vector2(0f, -36f));
+            var text = UiFactory.Label(textRt, "Label", "Use a Save Point to carry on with all your lives back.",
+                                       30f, cardTextColor);
+            text.textWrappingMode = TextWrappingModes.Normal;
+
+            var haveRt = UiFactory.Rect(_saveRoot, "Have");
+            Place(haveRt, new Vector2(400f, 40f), new Vector2(0f, -100f));
+            _saveHave = UiFactory.Label(haveRt, "Label", "You have 1", 28f, cardValueColor);
+            _saveHave.fontStyle = FontStyles.Bold;
+
+            PillButton(_saveRoot, "Continue", "Continue", cardButtonColor, new Vector2(-138f, -196f), UseSavePoint);
+            PillButton(_saveRoot, "NoThanks", "No thanks", saveDeclineColor, new Vector2(138f, -196f), DeclineSavePoint);
+
+            _saveRoot.gameObject.SetActive(false);
+        }
+
+        [Tooltip("The Save Point card's No thanks button.")]
+        [SerializeField] Color saveDeclineColor = new Color(0.74f, 0.58f, 0.46f, 1f);
+
+        void PillButton(RectTransform parent, string name, string word, Color color, Vector2 at,
+                        UnityEngine.Events.UnityAction onClick)
+        {
+            var img = UiFactory.Panel(parent, name, color);
+            Rounded(img, 44f);
+            Place(img.rectTransform, new Vector2(250f, 88f), at);
+            var shine = UiFactory.Panel(img.rectTransform, "Shine", new Color(1f, 1f, 1f, 0.22f));
+            Rounded(shine, 36f);
+            shine.raycastTarget = false;
+            shine.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            shine.rectTransform.offsetMin = new Vector2(10f, 0f);
+            shine.rectTransform.offsetMax = new Vector2(-10f, -6f);
+            var l = UiFactory.Label(img.rectTransform, "Label", word, 36f, Color.white);
+            l.fontStyle = FontStyles.Bold;
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            img.raycastTarget = true;
+            var btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(onClick);
+        }
+
+        /// <summary>The Save Point card pops in and its icon bobs gently while it waits.</summary>
+        void StepSavePrompt(float dt)
+        {
+            _saveAge += dt;
+            float s = Pop(_saveAge / 0.35f, 0.7f);
+            _saveRoot.localScale = new Vector3(s, s, 1f);
+            if (_saveIcon == null) return;
+            float t = Mathf.Max(0f, _saveAge - 0.2f);
+            float bob = Pop(Mathf.Clamp01(t / 0.35f), 0f);
+            _saveIcon.localScale = new Vector3(bob, bob, 1f);
+            _saveIcon.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 2.4f) * 4f);
         }
 
         /// <summary>

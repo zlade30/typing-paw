@@ -63,12 +63,17 @@ namespace PawType
         [Serializable]
         public class PowerUpPack
         {
-            [Tooltip("The power-up's key name: Fire, Ice, Slash or Turtle.")]
+            [Tooltip("The power-up's name: Fire, Ice, Slash, Turtle, or SavePoint (used after game over). " +
+                     "Its art is Resources/PowerUps/<name>, on <name>Tile if there is one.")]
             public string powerUp;
             public string displayName;
             [Tooltip("Charges the pack adds to the bank.")]
             public int amount = 5;
             public int price = 100;
+            [Tooltip("What it does, in a few words, for its shop card.")]
+            public string blurb;
+            [Tooltip("Its card's border and the glow behind its art. Left clear, a plain border.")]
+            public Color cardColor = Color.clear;
         }
 
         [Tooltip("Points of score per coin earned at the end of a run.")]
