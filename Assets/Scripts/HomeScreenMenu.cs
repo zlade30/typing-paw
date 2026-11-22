@@ -63,6 +63,9 @@ namespace PawType
         [SerializeField] float settingsSize = 84f;
         [SerializeField] Vector2 settingsFromCorner = new Vector2(28f, 116f);
         [SerializeField] float settingsCaptionSize = 24f;
+        [Tooltip("The Sound and Music rows' icons (Resources/Icons), as on the game's buttons.")]
+        [SerializeField] string soundIcon = "Icons/C_Sound";
+        [SerializeField] string musicIcon = "Icons/C_NoteON1";
 
         [Header("Settings modal")]
         [Tooltip("The level card's art, so the modal matches the game's cards.")]
@@ -330,11 +333,11 @@ namespace PawType
             title.outlineColor = modalTitleRim;
             title.gameObject.AddComponent<CurvedText>().radius = 2.05f * ribbonW;
 
-            var noteRt = UiFactory.Rect(_modalCard, "Note");
-            Centre(noteRt, new Vector2(modalSize.x - 100f, 120f), new Vector2(0f, 10f));
-            var note = UiFactory.Label(noteRt, "Label", "More settings are on the way!", 32f, modalTextColor);
-            note.fontStyle = FontStyles.Bold;
-            UiFactory.ShrinkToFit(note, 18f);
+            // Sound and Music, each a row with its icon, its name and an on/off switch.
+            SettingRow("Sound", soundIcon, new Vector2(0f, 62f), GameSound.SoundOn,
+                       delegate (bool on) { GameSound.SoundOn = on; });
+            SettingRow("Music", musicIcon, new Vector2(0f, -52f), GameSound.MusicOn,
+                       delegate (bool on) { GameSound.MusicOn = on; });
 
             // CLOSE: a green pill on a darker lip, inside a paler rim, as CONTINUE is.
             float by = -modalSize.y * 0.5f + 110f;
@@ -359,6 +362,113 @@ namespace PawType
             UiFactory.ShrinkToFit(label, 22f, 24f);
             label.fontStyle = FontStyles.Bold;
             label.characterSpacing = 4f;
+        }
+
+        class Switch
+        {
+            public RectTransform Knob;
+            public Image Track;
+            public TMP_Text OnLabel, OffLabel;
+            public bool Value;
+            public float T;     // 0 off, 1 on, sliding between
+        }
+
+        readonly List<Switch> _switches = new List<Switch>();
+
+        /// <summary>A row on the modal: an icon, a name, and an on/off switch for it.</summary>
+        void SettingRow(string name, string icon, Vector2 at, bool value, Action<bool> set)
+        {
+            var row = UiFactory.Panel(_modalCard, name + "Row", new Color(1f, 0.97f, 0.91f, 1f));
+            row.pixelsPerUnitMultiplier = 20f / 26f;
+            row.raycastTarget = false;
+            Centre(row.rectTransform, new Vector2(520f, 96f), at);
+            var r = row.rectTransform;
+
+            var sprite = UiFactory.LoadIcon(icon);
+            if (sprite != null)
+            {
+                var i = UiFactory.Panel(r, "Icon", Color.white, sprite);
+                i.type = Image.Type.Simple;
+                i.preserveAspect = true;
+                i.raycastTarget = false;
+                Centre(i.rectTransform, new Vector2(72f, 72f), new Vector2(-206f, 0f));
+            }
+            var labelRt = UiFactory.Rect(r, "Name");
+            Centre(labelRt, new Vector2(220f, 80f), new Vector2(-50f, 0f));
+            var label = UiFactory.Label(labelRt, "Label", name, 40f, modalTextColor);
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Left;
+
+            // The switch: a pill track, green when on, with a white knob that slides.
+            var sw = new Switch { Value = value, T = value ? 1f : 0f };
+            var track = UiFactory.Panel(r, "Switch", modalButton);
+            track.pixelsPerUnitMultiplier = 20f / 32f;
+            track.raycastTarget = true;
+            Centre(track.rectTransform, new Vector2(140f, 64f), new Vector2(174f, 0f));
+            sw.Track = track;
+            sw.OnLabel = SwitchWord(track.rectTransform, "ON", -26f);
+            sw.OffLabel = SwitchWord(track.rectTransform, "OFF", 24f);
+            var shadow = UiFactory.Panel(track.rectTransform, "KnobShadow", new Color(0f, 0f, 0f, 0.18f));
+            shadow.pixelsPerUnitMultiplier = 20f / 26f;
+            shadow.raycastTarget = false;
+            var knob = UiFactory.Panel(track.rectTransform, "Knob", Color.white);
+            knob.pixelsPerUnitMultiplier = 20f / 26f;
+            knob.raycastTarget = false;
+            // The shadow was made first, so it is drawn under the knob; it follows it.
+            Centre(knob.rectTransform, new Vector2(52f, 52f), Vector2.zero);
+            Centre(shadow.rectTransform, new Vector2(52f, 52f), new Vector2(0f, -4f));
+            sw.Knob = knob.rectTransform;
+            var shadowRt = shadow.rectTransform;
+
+            var btn = track.gameObject.AddComponent<Button>();
+            btn.targetGraphic = track;
+            btn.transition = Selectable.Transition.None;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(delegate
+            {
+                sw.Value = !sw.Value;
+                if (set != null) set(sw.Value);
+            });
+            _switches.Add(sw);
+            _knobShadows.Add(shadowRt);
+            StepSwitches(0f);
+        }
+
+        readonly List<RectTransform> _knobShadows = new List<RectTransform>();
+
+        static TMP_Text SwitchWord(RectTransform track, string word, float x)
+        {
+            var rt = UiFactory.Rect(track, word);
+            Centre(rt, new Vector2(70f, 64f), new Vector2(x, 0f));
+            var t = UiFactory.Label(rt, "Label", word, 24f, Color.white);
+            t.fontStyle = FontStyles.Bold;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        /// <summary>Slides each switch's knob towards its side, and fades its colour and words.</summary>
+        void StepSwitches(float dt)
+        {
+            var off = new Color(0.74f, 0.70f, 0.64f, 1f);
+            for (int i = 0; i < _switches.Count; i++)
+            {
+                var sw = _switches[i];
+                sw.T = Mathf.MoveTowards(sw.T, sw.Value ? 1f : 0f, dt * 7f);
+                float e = Mathf.SmoothStep(0f, 1f, sw.T);
+                var at = new Vector2(Mathf.Lerp(-38f, 38f, e), 0f);
+                sw.Knob.anchoredPosition = at;
+                if (i < _knobShadows.Count) _knobShadows[i].anchoredPosition = at + new Vector2(0f, -4f);
+                sw.Track.color = Color.Lerp(off, modalButton, e);
+                SetAlpha(sw.OnLabel, e);
+                SetAlpha(sw.OffLabel, 1f - e);
+            }
+        }
+
+        static void SetAlpha(TMP_Text t, float a)
+        {
+            var c = t.color;
+            c.a = a;
+            t.color = c;
         }
 
         static void Centre(RectTransform rt, Vector2 size, Vector2 at)
@@ -591,6 +701,7 @@ namespace PawType
 
             StepToast(dt);
             StepModal(dt);
+            StepSwitches(dt);
         }
 
         // ------------------------------------------------------------------ watch ads
