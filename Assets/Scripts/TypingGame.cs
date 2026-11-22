@@ -793,10 +793,6 @@ namespace PawType
             if (_saveRoot != null) _saveRoot.gameObject.SetActive(false);
             if (_overRoot != null) _overRoot.gameObject.SetActive(true);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
-            // After it is on: TMP only measures reliably once active.
-            UiFactory.FitWidth(_overCleared, StatValueSize, StatValueSize * 0.5f);
-            UiFactory.FitWidth(_overAccuracy, StatValueSize, StatValueSize * 0.5f);
-            UiFactory.FitWidth(_overScore, StatValueSize, StatValueSize * 0.5f);
             _overAge = 0f;
             if (_overRoot != null) StepGameOver(0f);
         }
@@ -945,11 +941,6 @@ namespace PawType
             _cardAge = 0f;
             if (_cardRoot != null) StepLevelCard(0f);
             if (levelCardPanel != null) levelCardPanel.gameObject.SetActive(true);
-            // "1,234 words" and "12,450 pts" are wider than a tile; shrink to fit rather
-            // than spill over the tile's edge (the unit is a % size, so it shrinks along).
-            UiFactory.FitWidth(_statCleared, StatValueSize, StatValueSize * 0.5f);
-            UiFactory.FitWidth(_statAccuracy, StatValueSize, StatValueSize * 0.5f);
-            UiFactory.FitWidth(_statScore, StatValueSize, StatValueSize * 0.5f);
         }
 
         void NextLevel()
@@ -1091,6 +1082,7 @@ namespace PawType
             titleRt.anchorMax = new Vector2(1f, RibbonMidline);
             titleRt.sizeDelta = new Vector2(0f, 100f);
             _cardTitle = UiFactory.Label(titleRt, "Label", "LEVEL 1 CLEAR!", 56f, Color.white);
+            UiFactory.ShrinkToFit(_cardTitle, 28f, 60f);
             _cardTitle.fontStyle = FontStyles.Bold;
             _cardTitle.textWrappingMode = TextWrappingModes.NoWrap;
             _cardTitle.outlineWidth = 0.22f;
@@ -1119,6 +1111,7 @@ namespace PawType
             nlRt.anchorMin = new Vector2(0.18f, 0.12f);
             nlRt.anchorMax = new Vector2(0.92f, 0.78f);
             _nextLevel = UiFactory.Label(nlRt, "Label", "Level 2", 54f, cardValueColor);
+            UiFactory.ShrinkToFit(_nextLevel, 26f, 6f);
             _nextLevel.fontStyle = FontStyles.Bold;
             _nextLevel.outlineWidth = 0.18f;
             _nextLevel.outlineColor = Color.white;
@@ -1133,12 +1126,14 @@ namespace PawType
             tabShine.rectTransform.offsetMin = new Vector2(8f, 0f);
             tabShine.rectTransform.offsetMax = new Vector2(-8f, -5f);
             var tabText = UiFactory.Label(tab.rectTransform, "Label", "NEXT LEVEL", 30f, Color.white);
+            UiFactory.ShrinkToFit(tabText, 16f, 14f);
             tabText.fontStyle = FontStyles.Bold;
             tabText.characterSpacing = 4f;
 
             var noteRt = UiFactory.Rect(_cardRoot, "Note");
             Place(noteRt, new Vector2(620f, 40f), new Vector2(0f, -180f));
             _cardNote = UiFactory.Label(noteRt, "Label", "", 24f, cardTextColor);
+            UiFactory.ShrinkToFit(_cardNote, 16f);
 
             // CONTINUE: a green pill on a darker lip, inside a paler rim, with a play mark.
             var lip = UiFactory.Panel(_cardRoot, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
@@ -1161,6 +1156,7 @@ namespace PawType
             btn.onClick.AddListener(NextLevel);
 
             var label = UiFactory.Label(_cardButton, "Label", "CONTINUE", 44f, Color.white);
+            UiFactory.ShrinkToFit(label, 22f, 24f);
             label.fontStyle = FontStyles.Bold;
             label.characterSpacing = 4f;
             float textW = label.GetPreferredValues("CONTINUE").x;
@@ -1208,11 +1204,14 @@ namespace PawType
             var capRt = UiFactory.Rect(tile.rectTransform, "Caption");
             Place(capRt, new Vector2(190f, 40f), new Vector2(0f, -10f));
             var cap = UiFactory.Label(capRt, "Label", caption, 30f, cardTextColor);
+            UiFactory.ShrinkToFit(cap, 16f, 8f);
             cap.fontStyle = FontStyles.Bold;
 
             var valRt = UiFactory.Rect(tile.rectTransform, "Value");
             Place(valRt, new Vector2(190f, 64f), new Vector2(0f, -60f));
             var val = UiFactory.Label(valRt, "Label", "", StatValueSize, valueColor);
+            // "12,450 pts" is wider than a tile: it shrinks to fit, clear of the tile's edges.
+            UiFactory.ShrinkToFit(val, 20f, 14f);
             val.fontStyle = FontStyles.Bold;
             val.textWrappingMode = TextWrappingModes.NoWrap;
             return val;
@@ -1353,6 +1352,7 @@ namespace PawType
             titleRt.anchorMax = new Vector2(1f, RibbonMidline);
             titleRt.sizeDelta = new Vector2(0f, 100f);
             var title = UiFactory.Label(titleRt, "Label", "GAME OVER!", 58f, Color.white);
+            UiFactory.ShrinkToFit(title, 28f, 60f);
             title.fontStyle = FontStyles.Bold;
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.outlineWidth = 0.22f;
@@ -1374,6 +1374,7 @@ namespace PawType
             var subRt = UiFactory.Rect(_overRoot, "Subtitle");
             Place(subRt, new Vector2(400f, 44f), new Vector2(-82f, 206f));
             var sub = UiFactory.Label(subRt, "Label", "You reached the limit.", 32f, cardTextColor);
+            UiFactory.ShrinkToFit(sub, 18f);
             sub.fontStyle = FontStyles.Bold;
             var coinRt = UiFactory.Rect(_overRoot, "Coins");
             Place(coinRt, new Vector2(170f, 50f), new Vector2(208f, 206f));
@@ -1391,6 +1392,7 @@ namespace PawType
             coinTextRt.offsetMin = new Vector2(52f, 0f);
             coinTextRt.offsetMax = Vector2.zero;
             _overCoins = UiFactory.Label(coinTextRt, "Label", "+0", 36f, CardArt.CoinTextColor);
+            UiFactory.ShrinkToFit(_overCoins, 18f);
             _overCoins.fontStyle = FontStyles.Bold;
             _overCoins.alignment = TextAlignmentOptions.Left;
             _overCoins.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1414,6 +1416,7 @@ namespace PawType
             blRt.anchorMin = new Vector2(0.18f, 0.12f);
             blRt.anchorMax = new Vector2(0.92f, 0.78f);
             _overBest = UiFactory.Label(blRt, "Label", "Level 1", 54f, cardValueColor);
+            UiFactory.ShrinkToFit(_overBest, 26f, 6f);
             _overBest.fontStyle = FontStyles.Bold;
             _overBest.outlineWidth = 0.18f;
             _overBest.outlineColor = Color.white;
@@ -1428,6 +1431,7 @@ namespace PawType
             tabShine.rectTransform.offsetMin = new Vector2(8f, 0f);
             tabShine.rectTransform.offsetMax = new Vector2(-8f, -5f);
             var tabText = UiFactory.Label(tab.rectTransform, "Label", "Best Level", 32f, Color.white);
+            UiFactory.ShrinkToFit(tabText, 16f, 14f);
             tabText.fontStyle = FontStyles.Bold;
 
             // The two buttons, drawn with their words in.
@@ -1480,6 +1484,7 @@ namespace PawType
             var titleRt = UiFactory.Rect(_saveRoot, "Title");
             Place(titleRt, new Vector2(560f, 70f), new Vector2(0f, 38f));
             var title = UiFactory.Label(titleRt, "Label", "Keep going?", 56f, cardTextColor);
+            UiFactory.ShrinkToFit(title, 28f);
             title.fontStyle = FontStyles.Bold;
             title.textWrappingMode = TextWrappingModes.NoWrap;
 
@@ -1488,10 +1493,12 @@ namespace PawType
             var text = UiFactory.Label(textRt, "Label", "Use a Save Point to carry on with the limit reset.",
                                        30f, cardTextColor);
             text.textWrappingMode = TextWrappingModes.Normal;
+            UiFactory.ShrinkToFit(text, 16f);
 
             var haveRt = UiFactory.Rect(_saveRoot, "Have");
             Place(haveRt, new Vector2(400f, 40f), new Vector2(0f, -100f));
             _saveHave = UiFactory.Label(haveRt, "Label", "You have 1", 28f, cardValueColor);
+            UiFactory.ShrinkToFit(_saveHave, 16f);
             _saveHave.fontStyle = FontStyles.Bold;
 
             PillButton(_saveRoot, "Continue", "Continue", cardButtonColor, new Vector2(-138f, -196f), UseSavePoint);
@@ -1516,6 +1523,7 @@ namespace PawType
             shine.rectTransform.offsetMin = new Vector2(10f, 0f);
             shine.rectTransform.offsetMax = new Vector2(-10f, -6f);
             var l = UiFactory.Label(img.rectTransform, "Label", word, 36f, Color.white);
+            UiFactory.ShrinkToFit(l, 18f, 20f);
             l.fontStyle = FontStyles.Bold;
             l.textWrappingMode = TextWrappingModes.NoWrap;
             img.raycastTarget = true;
@@ -1562,6 +1570,7 @@ namespace PawType
                 Rounded(img, 44f);
                 Place(img.rectTransform, new Vector2(width, 88f), at);
                 var l = UiFactory.Label(img.rectTransform, "Label", word, 36f, Color.white);
+                UiFactory.ShrinkToFit(l, 18f, 20f);
                 l.fontStyle = FontStyles.Bold;
             }
             img.raycastTarget = true;

@@ -1117,6 +1117,7 @@ namespace PawType
             lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
             if (!showPrice)
             {
+                UiFactory.ShrinkToFit(label, 16f, 12f);
                 lrt.sizeDelta = new Vector2(size.x - 20f, size.y);
                 lrt.anchoredPosition = new Vector2(0f, 2f);
                 return pill;

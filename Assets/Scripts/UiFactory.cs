@@ -717,6 +717,23 @@ namespace PawType
         /// font's line is far taller than its digits, so it shrank big numbers for room
         /// they did not need. Call after setting the text.
         /// </summary>
+        /// <summary>
+        /// Lets a label shrink, down to <paramref name="minSize"/>, whenever its text would
+        /// not fit its box, keeping <paramref name="sideMargin"/> clear at either end so it
+        /// never runs up against its neighbours. Its size as set is the most it grows to.
+        /// TextMeshPro refits it each time the text changes, so a long number set later
+        /// still fits.
+        /// </summary>
+        public static void ShrinkToFit(TMP_Text t, float minSize, float sideMargin = 0f)
+        {
+            if (t == null) return;
+            t.enableAutoSizing = true;
+            t.fontSizeMax = t.fontSize;
+            t.fontSizeMin = Mathf.Min(minSize, t.fontSize);
+            var m = t.margin;
+            t.margin = new Vector4(sideMargin, m.y, sideMargin, m.w);
+        }
+
         public static void FitWidth(TMP_Text t, float maxSize, float minSize)
         {
             if (t == null) return;

@@ -60,6 +60,7 @@ namespace PawType
             lrt.offsetMin = new Vector2(h, 0f);
             lrt.offsetMax = new Vector2(-TextPadRight, 0f);
             _amount = UiFactory.Label(lrt, "Label", "0", fontSize, CardArt.CoinTextColor);
+            UiFactory.ShrinkToFit(_amount, fontSize * 0.5f);
             _amount.fontStyle = FontStyles.Bold;
             _amount.alignment = TextAlignmentOptions.Right;
             _amount.textWrappingMode = TextWrappingModes.NoWrap;

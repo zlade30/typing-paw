@@ -235,6 +235,7 @@ namespace PawType
                 var nameRt = UiFactory.Rect(card, "Name");
                 Place(nameRt, new Vector2(340f, 56f), new Vector2(0f, -112f));
                 var n = UiFactory.Label(nameRt, "Label", a.displayName, 40f, TextColor);
+                UiFactory.ShrinkToFit(n, 20f, 8f);
                 n.fontStyle = FontStyles.Bold;
 
                 var animal = a;
@@ -365,6 +366,7 @@ namespace PawType
             var tRt = UiFactory.Rect(r, "Name");
             Place(tRt, new Vector2(330f, 54f), new Vector2(-30f, 34f));
             var t = UiFactory.Label(tRt, "Label", title, 38f, TextColor);
+            UiFactory.ShrinkToFit(t, 20f);
             t.fontStyle = FontStyles.Bold;
             t.alignment = TextAlignmentOptions.Left;
             t.textWrappingMode = TextWrappingModes.NoWrap;
@@ -416,6 +418,7 @@ namespace PawType
             Stretch(face2);
             face2.offsetMin = new Vector2(0f, KeyArt.FaceInset(4f));
             var l = UiFactory.Label(face2, "Label", glyph, 30f, text);
+            UiFactory.ShrinkToFit(l, 16f, 6f);
             l.fontStyle = FontStyles.Bold;
         }
 
