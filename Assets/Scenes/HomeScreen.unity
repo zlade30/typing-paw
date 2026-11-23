@@ -874,6 +874,7 @@ MonoBehaviour:
   buttonColor: {r: 0.9, g: 0.35, b: 0.29, a: 1}
   textColor: {r: 1, g: 1, b: 1, a: 1}
   buttonSprite: {fileID: 0}
+  themesScene: Theme
   modalCard: {fileID: 21300000, guid: 680dcc05e1fb4b6fa31c814b1f55f211, type: 3}
   modalRibbon: {fileID: 21300000, guid: 1bc7508d9f13452ab69c7d0857d33334, type: 3}
 --- !u!1 &2100001020

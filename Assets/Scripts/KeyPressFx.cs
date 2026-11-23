@@ -385,7 +385,8 @@ namespace PawType
     }
 
     /// <summary>
-    /// The key-press pieces' shapes, drawn once in code (white, so they can be any colour).
+    /// Small shapes drawn once in code (white, so they can be any colour): the key-press
+    /// pieces, and the music note on the Keyboard Sounds tab.
     /// Each is a shape's distance field, smoothed over a pixel at its edge.
     /// </summary>
     public static class PressShapes
@@ -535,6 +536,24 @@ namespace PawType
                         * Mathf.Sign(h.x - h.y);
                 }
                 return Fill(d / 0.62f, px);
+            });
+        }
+
+        /// <summary>A music note (♪): a round head, its stem, and a flag.</summary>
+        public static Sprite MusicNote()
+        {
+            return Make("MusicNote", (p, px) =>
+            {
+                // The head, tilted, low on the left.
+                var q = p - new Vector2(-0.22f, -0.58f);
+                float c = Mathf.Cos(0.38f), sn = Mathf.Sin(0.38f);
+                q = new Vector2(c * q.x + sn * q.y, -sn * q.x + c * q.y);
+                float d = Ellipse(q, Vector2.zero, new Vector2(0.34f, 0.25f));
+                // The stem up from its right side, and the flag curling off the top.
+                d = Mathf.Min(d, Segment(p, new Vector2(0.09f, -0.5f), new Vector2(0.09f, 0.82f)) - 0.08f);
+                d = Mathf.Min(d, Segment(p, new Vector2(0.09f, 0.82f), new Vector2(0.42f, 0.46f)) - 0.08f);
+                d = Mathf.Min(d, Segment(p, new Vector2(0.42f, 0.46f), new Vector2(0.38f, 0.14f)) - 0.07f);
+                return Fill(d, px);
             });
         }
 

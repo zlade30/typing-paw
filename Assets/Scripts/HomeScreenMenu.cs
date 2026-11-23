@@ -29,8 +29,8 @@ namespace PawType
 
         [Header("Behaviour")]
         [SerializeField] string sceneToLoad = "GameScreen";
-        [Tooltip("What Themes opens: where the player chooses their animal.")]
-        [SerializeField] string themesScene = "Animals";
+        [Tooltip("What Themes opens: where the player chooses their animal, keyboard and key sound.")]
+        [SerializeField] string themesScene = "Theme";
         [SerializeField] string shopScene = "Shop";
 
         [Header("Watch Ads")]

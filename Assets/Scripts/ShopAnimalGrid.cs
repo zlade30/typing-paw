@@ -133,6 +133,17 @@ namespace PawType
         [SerializeField] Color placeholderColor = new Color(0.80f, 0.66f, 0.54f, 1f);
         [SerializeField] Color brokeColor = new Color(0.86f, 0.27f, 0.30f, 1f);
 
+        [Header("Themes screen")]
+        [Tooltip("On for the Themes screen: only what the player owns, to choose from, and " +
+                 "the Power-ups tab becomes Keyboard Sounds (the Deals tab is hidden).")]
+        [SerializeField] bool themesMode;
+        [SerializeField] string soundsTabLabel = "Keyboard Sounds";
+        [Tooltip("The Keyboard Sounds tab's note and word: on the open tab, and on a closed one.")]
+        [SerializeField] Color soundsTabOpen = Color.white;
+        [SerializeField] Color soundsTabClosed = new Color(0.55f, 0.27f, 0.09f, 1f);
+        [Tooltip("The round button in the middle of a sound's card that plays it.")]
+        [SerializeField] float playButtonSize = 150f;
+
         [Header("Free picks")]
         [Tooltip("The strip above the cards that says what to do while picking (and what was " +
                  "unlocked after): its height and its words' size, in the panel's units.")]
@@ -158,7 +169,7 @@ namespace PawType
         Vector2 _card = new Vector2(320f, 376f);     // the card as built, before scaling
         Vector2 _cell;                               // each card's share of the page
 
-        enum Shelf { Animals, Keyboards, PowerUps, Deals }
+        enum Shelf { Animals, Keyboards, PowerUps, Deals, Sounds }
         Shelf _shelf = Shelf.Animals;
 
         Vector2 _laidOutFor;
@@ -181,9 +192,15 @@ namespace PawType
             if (keyboardsTab.button != null) GameAudio.TapOn(keyboardsTab.button);
             if (keyboardsTab.button != null) keyboardsTab.button.onClick.AddListener(delegate { Show(Shelf.Keyboards); });
             if (powerUpsTab.button != null) GameAudio.TapOn(powerUpsTab.button);
-            if (powerUpsTab.button != null) powerUpsTab.button.onClick.AddListener(delegate { Show(Shelf.PowerUps); });
+            if (powerUpsTab.button != null)
+                powerUpsTab.button.onClick.AddListener(delegate { Show(themesMode ? Shelf.Sounds : Shelf.PowerUps); });
             if (dealsTab.button != null) GameAudio.TapOn(dealsTab.button);
             if (dealsTab.button != null) dealsTab.button.onClick.AddListener(delegate { Show(Shelf.Deals); });
+            if (themesMode)
+            {
+                if (dealsTab.button != null) dealsTab.button.gameObject.SetActive(false);
+                SoundsTabFace();
+            }
             Progress.Changed += Refresh;
             PaintTabs();
             Relayout();
@@ -206,8 +223,45 @@ namespace PawType
         {
             Paint(animalsTab, _shelf == Shelf.Animals);
             Paint(keyboardsTab, _shelf == Shelf.Keyboards);
-            Paint(powerUpsTab, _shelf == Shelf.PowerUps);
+            Paint(powerUpsTab, _shelf == Shelf.PowerUps || _shelf == Shelf.Sounds);
             Paint(dealsTab, _shelf == Shelf.Deals);
+            bool open = _shelf == Shelf.Sounds;
+            if (_soundsNote != null) _soundsNote.color = open ? soundsTabOpen : soundsTabClosed;
+            if (_soundsWord != null) _soundsWord.color = open ? soundsTabOpen : soundsTabClosed;
+        }
+
+        Image _soundsNote;
+        TMP_Text _soundsWord;
+
+        /// <summary>
+        /// The Keyboard Sounds tab: the blank tab art, with a music note where the others
+        /// have their picture and the name on its band, coloured as the tab is open or not.
+        /// </summary>
+        void SoundsTabFace()
+        {
+            if (powerUpsTab.button == null) return;
+            var tab = (RectTransform)powerUpsTab.button.transform;
+            _soundsNote = UiFactory.Panel(tab, "Note", soundsTabClosed, PressShapes.MusicNote());
+            _soundsNote.type = Image.Type.Simple;
+            _soundsNote.preserveAspect = true;
+            _soundsNote.raycastTarget = false;
+            var n = _soundsNote.rectTransform;
+            n.anchorMin = new Vector2(0.33f, 0.47f);
+            n.anchorMax = new Vector2(0.67f, 0.86f);
+            n.offsetMin = n.offsetMax = Vector2.zero;
+
+            var band = UiFactory.Rect(tab, "Name");
+            // The band's whole width: the name is longer than the other tabs'.
+            band.anchorMin = new Vector2(0.15f, 0.28f);
+            band.anchorMax = new Vector2(0.85f, 0.43f);
+            band.offsetMin = band.offsetMax = Vector2.zero;
+            _soundsWord = UiFactory.Label(band, "Label", soundsTabLabel, 30f, soundsTabClosed);
+            _soundsWord.fontStyle = FontStyles.Bold;
+            _soundsWord.textWrappingMode = TextWrappingModes.NoWrap;
+            _soundsWord.enableAutoSizing = true;
+            _soundsWord.fontSizeMax = 30f;
+            _soundsWord.fontSizeMin = 8f;
+            _soundsWord.raycastTarget = false;
         }
 
         static void Paint(Tab tab, bool open)
@@ -229,6 +283,7 @@ namespace PawType
             var size = ((RectTransform)transform).rect.size;
             if ((size - _laidOutFor).sqrMagnitude > 1f) Relayout();
             StepShake(Time.unscaledDeltaTime);
+            StepPreview(Time.unscaledDeltaTime);
         }
 
         void Turn(int by)
@@ -307,6 +362,7 @@ namespace PawType
             float midY = -top * 0.5f;
             var current = AnimalChoice.Current;
             var currentKeys = KeyboardChoice.Current;
+            var currentSound = KeySoundChoice.Current;
             for (int k = 0; k < onPage; k++)
             {
                 int col = k % _cols, row = k / _cols;
@@ -315,7 +371,8 @@ namespace PawType
                 var at = new Vector2(-rowW * 0.5f + cw * 0.5f + col * (cw + gap),
                                      midY + totalH * 0.5f - ch * 0.5f - row * (ch + gap));
                 var item = items[first + k];
-                if (item is ShopCatalog.Deal) DealCard((ShopCatalog.Deal)item, at);
+                if (item is KeySound) SoundCard((KeySound)item, (KeySound)item == currentSound, at, shop);
+                else if (item is ShopCatalog.Deal) DealCard((ShopCatalog.Deal)item, at);
                 else if (item is ShopCatalog.PowerUpPack) PowerUpCard((ShopCatalog.PowerUpPack)item, at);
                 else if (item is ShopCatalog.KeyboardTheme)
                 {
@@ -342,6 +399,27 @@ namespace PawType
         System.Collections.Generic.List<object> ShelfItems(AnimalCatalog catalog, ShopCatalog shop)
         {
             var items = new System.Collections.Generic.List<object>();
+            if (themesMode)
+            {
+                // The Themes screen: only what is owned, to choose from; the sounds are those
+                // of the keyboards owned, each once, in the catalog's order.
+                if (_shelf == Shelf.Sounds)
+                {
+                    if (shop != null && shop.keyboards != null)
+                        foreach (var t in shop.keyboards)
+                            if (t != null && t.Owned && !items.Contains(t.keySound)) items.Add(t.keySound);
+                }
+                else if (_shelf == Shelf.Keyboards)
+                {
+                    if (shop != null && shop.keyboards != null)
+                        foreach (var t in shop.keyboards) if (t != null && t.Owned) items.Add(t);
+                }
+                else if (catalog != null && catalog.animals != null)
+                {
+                    foreach (var a in catalog.animals) if (a != null && a.Owned && !a.Placeholder) items.Add(a);
+                }
+                return items;
+            }
             if (_shelf == Shelf.Keyboards)
             {
                 if (shop != null && shop.keyboards != null)
@@ -500,7 +578,8 @@ namespace PawType
                 GameAudio.Play(Sfx.Coin);
                 Progress.Grant(Progress.KeyboardKind, t.id);   // raises Changed, which refreshes
             }
-            KeyboardChoice.Set(t.id);
+            KeyboardChoice.Set(t.id);        // brings its own key sound with it
+            if (themesMode) Preview(t.keySound);
             Refresh();
         }
 
@@ -830,6 +909,8 @@ namespace PawType
         /// </summary>
         Shelf? PickShelf()
         {
+            // Free picks are made in the shop, not on the Themes screen.
+            if (themesMode) return null;
             var shop = ShopCatalog.Load();
             int coins = shop != null ? Mathf.Max(0, shop.pickCoins) : 0;
             if (Progress.PicksOwed(Progress.AnimalKind) > 0)
@@ -938,6 +1019,80 @@ namespace PawType
         }
 
         const string DealKind = "Deal";
+
+        // ------------------------------------------------------------------ a key sound card
+
+        /// <summary>
+        /// A key sound, in the colour of the keyboard it comes with: the sound's name on the
+        /// ribbon, a round play button in the middle to hear it, and Select / Selected.
+        /// Choosing it plays it too.
+        /// </summary>
+        void SoundCard(KeySound sound, bool chosen, Vector2 at, ShopCatalog shop)
+        {
+            var theme = KeyboardFor(shop, sound);
+            var rt = NewCard("Sound_" + sound, at);
+            var colour = theme != null && theme.cardColor.a > 0f ? Richer(theme.cardColor, 1f, 0.95f) : plainKeyboardColour;
+            var bg = ColouredCard(rt, colour, cardLight);
+
+            // The play button, in the middle between the ribbon and Select.
+            var cap = KeyArt.KeyCap(new Color(0.60f, 0.83f, 0.37f), new Color(0.43f, 0.71f, 0.25f),
+                                    new Color(0.29f, 0.52f, 0.14f), 6f, playButtonSize * 0.5f);
+            var play = UiFactory.Panel(rt, "Play", Color.white, cap);
+            play.type = Image.Type.Sliced;
+            play.raycastTarget = true;
+            Place(play.rectTransform, new Vector2(playButtonSize, playButtonSize), new Vector2(0f, Y(0.5f)));
+            var mark = UiFactory.Panel(play.rectTransform, "Mark", Color.white, CardArt.Triangle());
+            mark.type = Image.Type.Simple;
+            mark.raycastTarget = false;
+            Place(mark.rectTransform, new Vector2(playButtonSize * 0.42f, playButtonSize * 0.42f),
+                  new Vector2(playButtonSize * 0.04f, playButtonSize * 0.04f));
+            var pb = play.gameObject.AddComponent<Button>();
+            pb.targetGraphic = play;
+            pb.navigation = new Navigation { mode = Navigation.Mode.None };
+            var snd = sound;
+            pb.onClick.AddListener(delegate { Preview(snd); });
+
+            NameRibbon(rt, keyboardRibbon, SfxSynth.Name(sound), 0.088f, 0f);
+            TMP_Text label;
+            ArtPill(rt, chosen ? "Selected" : "Select", -1, Color.white, out label);
+            if (chosen) ChosenMarks(rt);
+            Clickable(rt, bg, delegate
+            {
+                KeySoundChoice.Set(snd);
+                Preview(snd);
+                Refresh();
+            });
+        }
+
+        /// <summary>The keyboard a sound comes with: the first theme whose own sound it is.</summary>
+        static ShopCatalog.KeyboardTheme KeyboardFor(ShopCatalog shop, KeySound sound)
+        {
+            if (shop == null || shop.keyboards == null) return null;
+            foreach (var k in shop.keyboards) if (k != null && k.keySound == sound) return k;
+            return null;
+        }
+
+        KeySound _previewSound;
+        int _previewLeft;
+        float _previewIn;
+
+        /// <summary>Types a few keys in a sound, quickly, so it can be heard.</summary>
+        void Preview(KeySound sound)
+        {
+            _previewSound = sound;
+            _previewLeft = 4;
+            _previewIn = 0f;
+        }
+
+        void StepPreview(float dt)
+        {
+            if (_previewLeft <= 0) return;
+            _previewIn -= dt;
+            if (_previewIn > 0f) return;
+            GameAudio.PlayKey(_previewSound, false);
+            _previewLeft--;
+            _previewIn = 0.16f;
+        }
 
         // ------------------------------------------------------------------ shared pieces
 

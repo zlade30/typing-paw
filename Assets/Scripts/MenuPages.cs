@@ -59,10 +59,6 @@ namespace PawType
         // ------------------------------------------------------------------ building
 
         /// <summary>
-        /// The home screen's own additions: Animals and Shop buttons under Play, which load
-        /// those screens' scenes, and the coin count in the top corner.
-        /// </summary>
-        /// <summary>
         /// The home screen's coin count, top right, with a + that opens
         /// <paramref name="shopScene"/>. The buttons are the home screen's own.
         /// </summary>

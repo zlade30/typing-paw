@@ -46,6 +46,26 @@ namespace PawType
             return clip;
         }
 
+        /// <summary>A key sound's name, as the Themes screen shows it.</summary>
+        public static string Name(KeySound sound)
+        {
+            switch (sound)
+            {
+                case KeySound.Typewriter: return "Typewriter";
+                case KeySound.FireIce: return "Fire & Ice";
+                case KeySound.Wood: return "Wood";
+                case KeySound.Water: return "Water Drop";
+                case KeySound.Twinkle: return "Twinkle";
+                case KeySound.Blossom: return "Blossom";
+                case KeySound.Leaf: return "Leaf";
+                case KeySound.Snow: return "Snow";
+                case KeySound.Laser: return "Laser";
+                case KeySound.Shell: return "Shell";
+                case KeySound.Bubble: return "Bubble";
+            }
+            return sound.ToString();
+        }
+
         /// <summary>Whether a key sound is a note, so each press should land on a scale.</summary>
         public static bool IsTuned(KeySound sound)
         {

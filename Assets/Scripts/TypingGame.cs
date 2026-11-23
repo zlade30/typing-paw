@@ -358,9 +358,8 @@ namespace PawType
 
             // Explicit ordered init rather than relying on Awake order across components.
             if (keyboard != null) keyboard.Build();
-            // Typing sounds like the chosen keyboard: a typewriter for Classic, and so on.
-            var theme = KeyboardChoice.Current;
-            _keySound = theme != null ? theme.keySound : KeySound.Typewriter;
+            // Typing sounds as chosen: the keyboard's own sound unless another was picked.
+            _keySound = KeySoundChoice.Current;
             MakeRoomForKeyboard();
             if (buffer != null)
             {

@@ -205,9 +205,43 @@ namespace PawType
             }
         }
 
+        /// <summary>
+        /// Puts this theme on the keyboard, and its own key sound with it; the player can
+        /// pick another sound afterwards (<see cref="KeySoundChoice"/>).
+        /// </summary>
         public static void Set(string id)
         {
             PlayerPrefs.SetString(Key, id);
+            var c = ShopCatalog.Load();
+            var t = c != null ? c.FindKeyboard(id) : null;
+            if (t != null) KeySoundChoice.Set(t.keySound);
+            PlayerPrefs.Save();
+        }
+    }
+
+    /// <summary>
+    /// The sound typed keys make, kept on the device. Choosing a keyboard sets it to that
+    /// keyboard's own sound; the player can then choose any other on the Themes screen.
+    /// Until anything is chosen, it is the keyboard in use's own sound.
+    /// </summary>
+    public static class KeySoundChoice
+    {
+        const string Key = "PawType.KeySound";
+
+        public static KeySound Current
+        {
+            get
+            {
+                var t = KeyboardChoice.Current;
+                int own = t != null ? (int)t.keySound : 0;
+                int v = PlayerPrefs.GetInt(Key, own);
+                return System.Enum.IsDefined(typeof(KeySound), v) ? (KeySound)v : (KeySound)own;
+            }
+        }
+
+        public static void Set(KeySound sound)
+        {
+            PlayerPrefs.SetInt(Key, (int)sound);
             PlayerPrefs.Save();
         }
     }
