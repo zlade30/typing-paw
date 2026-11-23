@@ -129,7 +129,6 @@ namespace PawType
         KeyPressStyle _pressStyle;
         Color[] _pressColors;
         readonly Dictionary<string, Button> _powerUpButtons = new Dictionary<string, Button>();
-        readonly Dictionary<string, TMPro.TMP_Text> _powerUpCharges = new Dictionary<string, TMPro.TMP_Text>();
         bool _built;
         Sprite _specialCap, _shiftArmedCap;
         Sprite _frame;                 // the chosen theme's frame, drawn behind the keys
@@ -223,14 +222,11 @@ namespace PawType
         }
 
         /// <summary>
-        /// Shows how many uses are banked and greys the key out at zero, so the player can
-        /// see what a coloured word earned them.
+        /// Greys the key out at zero charges. The count itself shows on the power-up's pill
+        /// in the game's corner.
         /// </summary>
         public void SetPowerUpCharges(string name, int charges)
         {
-            TMPro.TMP_Text t;
-            if (_powerUpCharges.TryGetValue(name, out t) && t != null)
-                t.text = Mathf.Max(0, charges).ToString();
             SetPowerUpInteractable(name, charges > 0);
         }
 
@@ -266,7 +262,6 @@ namespace PawType
             for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
             _keys.Clear();
             _powerUpButtons.Clear();
-            _powerUpCharges.Clear();
             _letterLabels.Clear();
             _letterChars.Clear();
             _letterKeys.Clear();
@@ -499,9 +494,9 @@ namespace PawType
         }
 
         /// <summary>
-        /// A power-up key, on the same cap as the letters: its picture on the face, and its
-        /// charges in the corner in the power-up's own colour (as on its pill in the game's
-        /// corner). With none left it shows 0 and is greyed out and faded.
+        /// A power-up key, on the same cap as the letters, its picture centred on the face.
+        /// Its charges show on its pill in the game's corner, not on the key; with none left
+        /// the key is greyed out and faded.
         /// </summary>
         void AddPowerUp(RectTransform parent, string name, Kind kind, int slot)
         {
@@ -521,8 +516,8 @@ namespace PawType
             if (sprite != null)
             {
                 var icon = UiFactory.Rect(face, "Icon");
-                icon.anchorMin = new Vector2(0.1f, 0.24f);
-                icon.anchorMax = new Vector2(0.76f, 0.92f);
+                icon.anchorMin = new Vector2(0.16f, 0.16f);
+                icon.anchorMax = new Vector2(0.84f, 0.84f);
                 icon.offsetMin = icon.offsetMax = Vector2.zero;
                 var img = icon.gameObject.AddComponent<Image>();
                 img.sprite = sprite;
@@ -537,23 +532,6 @@ namespace PawType
                 var h = PowerUpPressed;
                 if (h != null) h(captured);
             });
-
-            // The count in the bottom right corner, bold in the power-up's colour. TypingGame drives it.
-            var badge = UiFactory.Rect(face, "Charges");
-            badge.anchorMin = new Vector2(0.38f, 0f);
-            badge.anchorMax = new Vector2(0.97f, 0.46f);
-            badge.offsetMin = badge.offsetMax = Vector2.zero;
-            var ct = UiFactory.Label(badge, "Label", "0", keyFontSize * 0.7f, PowerUpColors.For(name));
-            ct.fontStyle = TMPro.FontStyles.Bold;
-            ct.alignment = TMPro.TextAlignmentOptions.BottomRight;
-            ct.outlineWidth = 0.2f;
-            ct.outlineColor = letterKeyColor;
-            // Auto-sized because a two-digit count is nearly twice as wide as a one-digit
-            // one, and the badge is a corner of a key, not a field that can grow.
-            ct.enableAutoSizing = true;
-            ct.fontSizeMax = keyFontSize * 0.7f;
-            ct.fontSizeMin = keyFontSize * 0.42f;
-            _powerUpCharges[name] = ct;
 
             btn.gameObject.AddComponent<CanvasGroup>();
             _powerUpButtons[name] = btn;
