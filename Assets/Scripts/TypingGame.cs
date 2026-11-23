@@ -184,7 +184,7 @@ namespace PawType
         [Tooltip("The Save Points in the bank, on a pill like the coins' straight below it ...")]
         [SerializeField] bool hudSavePoints = true;
         [Tooltip("... this far below the coins pill ...")]
-        [SerializeField] float hudSavePointsGap = 14f;
+        [SerializeField] float hudPillGap = 14f;
         [Tooltip("... its number in this colour ...")]
         [SerializeField] Color hudSavePointsTextColor = new Color(0.13f, 0.45f, 0.66f, 1f);
         [Tooltip("... and its picture drawn this much bigger than the coin, since the Save " +
@@ -200,14 +200,14 @@ namespace PawType
         [SerializeField] float hudLevelSize = 64f;
         [SerializeField] float hudScoreSize = 56f;
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
-        [Tooltip("The Settings button under the Save Points, as on the home screen: its art, " +
-                 "normal and pressed (Resources/Icons), its size, its gap below the pills " +
-                 "and its caption's size. It pauses the game while Settings is open.")]
-        [SerializeField] string hudSettingsIcon = "Icons/C_Settings";
-        [SerializeField] string hudSettingsIconPressed = "Icons/CP_Settings";
-        [SerializeField] float hudSettingsSize = 84f;
-        [SerializeField] float hudSettingsGap = 14f;
-        [SerializeField] float hudSettingsCaptionSize = 24f;
+        [Tooltip("Settings, on a pill like the coins' under the Save Points: its picture " +
+                 "(Resources/Icons), drawn this much bigger than the coin since the gear has " +
+                 "room round it, and its word's colour and size. It pauses the game while " +
+                 "Settings is open.")]
+        [SerializeField] string hudSettingsIcon = "Icons/Gear";
+        [SerializeField, Range(0.5f, 3f)] float hudSettingsIconGrow = 1.8f;
+        [SerializeField] Color hudSettingsTextColor = new Color(0.45f, 0.33f, 0.45f, 1f);
+        [SerializeField] float hudSettingsTextSize = 30f;
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
@@ -1078,7 +1078,7 @@ namespace PawType
             if (!hudSavePoints) return;
             var saveSprite = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
             if (saveSprite == null) saveSprite = Resources.Load<Sprite>("PowerUps/" + savePointName);
-            var at = hudPillsAt - new Vector2(0f, hudPillSize.y + hudSavePointsGap);
+            var at = hudPillsAt - new Vector2(0f, hudPillSize.y + hudPillGap);
             _savesLabel = HudPill(parent, "SavePointsPill", saveSprite, hudSavePointIconGrow,
                                   hudSavePointsTextColor, at, out _savesBox);
             // It hugs its number rather than matching the coins pill's width.
@@ -1138,13 +1138,18 @@ namespace PawType
         {
             if (_savesLabel == null) return;
             _savesLabel.text = Progress.Banked(savePointName).ToString("N0");
-            // The pill fits its picture and number: no wider than it needs to be.
-            if (_savesBox == null) return;
-            var area = (RectTransform)_savesLabel.transform.parent;
-            float words = _savesLabel.GetPreferredValues(_savesLabel.text).x;
+            FitPill(_savesBox, _savesLabel, hudPillSize.x);
+        }
+
+        /// <summary>A pill made just wide enough for its picture and words, up to <paramref name="most"/>.</summary>
+        void FitPill(RectTransform box, TMP_Text label, float most)
+        {
+            if (box == null || label == null) return;
+            var area = (RectTransform)label.transform.parent;
+            float words = label.GetPreferredValues(label.text).x;
             float sides = area.offsetMin.x - area.offsetMax.x;
             float w = Mathf.Max(hudPillSize.y * 1.8f, sides + words + 6f);
-            _savesBox.sizeDelta = new Vector2(Mathf.Min(w, hudPillSize.x), hudPillSize.y);
+            box.sizeDelta = new Vector2(Mathf.Min(w, most), hudPillSize.y);
         }
 
         /// <summary>
@@ -1197,12 +1202,28 @@ namespace PawType
             if (parent == null) return;
             // The old row of icons is gone; Settings takes its place.
             if (hudButtons != null) hudButtons.gameObject.SetActive(false);
-            int pills = hudSavePoints ? 2 : 1;
-            float top = -hudPillsAt.y + pills * hudPillSize.y + (pills - 1) * hudSavePointsGap + hudSettingsGap;
-            var corner = new Vector2(-hudPillsAt.x, top);
-            SettingsModal.MakeButton(parent, hudSettingsIcon, hudSettingsIconPressed, hudSettingsSize,
-                                     hudSettingsCaptionSize, corner, SettingsModal.Look.Default.textColor,
-                                     OpenSettings);
+            int above = hudSavePoints ? 2 : 1;
+            var at = hudPillsAt - new Vector2(0f, above * (hudPillSize.y + hudPillGap));
+            RectTransform box;
+            var label = HudPill(parent, "SettingsPill", UiFactory.LoadIcon(hudSettingsIcon), hudSettingsIconGrow,
+                                hudSettingsTextColor, at, out box);
+            label.text = "Settings";
+            label.enableAutoSizing = false;
+            label.fontSize = hudSettingsTextSize;
+            label.alignment = TextAlignmentOptions.Center;
+            FitPill(box, label, hudPillSize.x * 2f);
+
+            // The whole pill is the button, and gives a little as it is pressed.
+            var pill = box.GetComponent<Image>();
+            pill.raycastTarget = true;
+            var btn = box.gameObject.AddComponent<Button>();
+            btn.targetGraphic = pill;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(OpenSettings);
+            GameAudio.TapOn(btn);
         }
 
         void OpenSettings()
