@@ -179,6 +179,13 @@ namespace PawType
         [SerializeField] Vector2 hudCoinsAt = new Vector2(-28f, -130f);
         [Tooltip("... and how much it swells when a coin comes in.")]
         [SerializeField, Range(0f, 0.5f)] float hudCoinsPop = 0.15f;
+        [Tooltip("The Save Points in the bank, in a box like the coins' straight below it ...")]
+        [SerializeField] bool hudSavePoints = true;
+        [Tooltip("... this far below the coins box ...")]
+        [SerializeField] float hudSavePointsGap = 14f;
+        [Tooltip("... its picture drawn this much bigger than the coin, since the Save Point's " +
+                 "crystal is small inside its leaves.")]
+        [SerializeField, Range(0.5f, 2f)] float hudSavePointIconGrow = 1.35f;
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -283,6 +290,8 @@ namespace PawType
         TMP_Text _overCleared, _overAccuracy, _overScore, _overBest;
         RectTransform _coinsBox;
         TMP_Text _coinsLabel;
+        RectTransform _savesBox;
+        TMP_Text _savesLabel;
         int _coinsPaid;             // coins already paid out for this run's score
         float _coinPop = 99f;
         RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
@@ -659,6 +668,7 @@ namespace PawType
             int have = Progress.Banked(savePointName);
             if (have <= 0) { DeclineSavePoint(); return; }
             Progress.SetBanked(savePointName, have - 1);
+            UpdateSavePoints();
             GameAudio.Play(Sfx.SavePoint);
 
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
@@ -1048,52 +1058,84 @@ namespace PawType
         /// <summary>
         /// The coins in the bank, in the top right corner under the buttons: the same box
         /// and rimmed text as SCORE, mirrored to the right, with a coin beside the number.
+        /// The Save Points in the bank sit in a box just like it straight below.
         /// </summary>
         void BuildCoinsBox()
         {
             var parent = hudButtons != null ? hudButtons.parent as RectTransform
                        : scorePanel != null ? scorePanel.parent as RectTransform : null;
             if (parent == null) return;
-            _coinsBox = UiFactory.Rect(parent, "CoinsPanel");
-            _coinsBox.anchorMin = _coinsBox.anchorMax = new Vector2(1f, 1f);
-            _coinsBox.pivot = new Vector2(1f, 1f);
-            _coinsBox.sizeDelta = hudCoinsSize;
-            _coinsBox.anchoredPosition = hudCoinsAt;
+            var coinSprite = Resources.Load<Sprite>("PowerUps/Cards/Coin");
+            _coinsLabel = CornerBox(parent, "CoinsPanel", "COINS",
+                                    coinSprite != null ? coinSprite : CardArt.Coin(), 1f, hudCoinsAt, out _coinsBox);
+            UpdateCoins();
+
+            if (!hudSavePoints) return;
+            var saveSprite = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
+            if (saveSprite == null) saveSprite = Resources.Load<Sprite>("PowerUps/" + savePointName);
+            var at = hudCoinsAt - new Vector2(0f, hudCoinsSize.y + hudSavePointsGap);
+            _savesLabel = CornerBox(parent, "SavePointsPanel", "SAVE POINTS", saveSprite,
+                                    hudSavePointIconGrow, at, out _savesBox);
+            UpdateSavePoints();
+        }
+
+        /// <summary>
+        /// One readout box in the top right corner: a caption over a number, right-aligned,
+        /// with a small picture to the number's left.
+        /// </summary>
+        TMP_Text CornerBox(RectTransform parent, string name, string caption, Sprite sprite,
+                           float iconGrow, Vector2 at, out RectTransform box)
+        {
+            box = UiFactory.Rect(parent, name);
+            box.anchorMin = box.anchorMax = new Vector2(1f, 1f);
+            box.pivot = new Vector2(1f, 1f);
+            box.sizeDelta = hudCoinsSize;
+            box.anchoredPosition = at;
             // Mirrored padding: the box reaches further on the outer (right) side.
             if (hudBoxColor.a > 0f)
-                UiFactory.BoxBehind(_coinsBox, hudBoxColor,
+                UiFactory.BoxBehind(box, hudBoxColor,
                     new Vector4(hudBoxPadding.z, hudBoxPadding.y, hudBoxPadding.x, hudBoxPadding.w), hudBoxRadius);
 
-            var cap = UiFactory.Label(_coinsBox, "Caption", "COINS", hudCaptionSize, hudCaptionColor);
+            var cap = UiFactory.Label(box, "Caption", caption, hudCaptionSize, hudCaptionColor);
             var capRt = (RectTransform)cap.transform;
             capRt.anchorMin = new Vector2(0f, 0.72f);
             capRt.anchorMax = new Vector2(1f, 1f);
             cap.alignment = TextAlignmentOptions.Right;
             cap.characterSpacing = 6f;
+            cap.textWrappingMode = TextWrappingModes.NoWrap;
             Rim(cap);
+            UiFactory.ShrinkToFit(cap, hudCaptionSize * 0.6f);
 
             float coin = hudCoinsSize.y * 0.42f;
-            var coinSprite = Resources.Load<Sprite>("PowerUps/Cards/Coin");
-            var icon = UiFactory.Panel(_coinsBox, "Coin", Color.white, coinSprite != null ? coinSprite : CardArt.Coin());
-            icon.type = Image.Type.Simple;
-            icon.preserveAspect = true;
-            icon.raycastTarget = false;
-            var irt = icon.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.39f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.sizeDelta = new Vector2(coin, coin);
-            irt.anchoredPosition = Vector2.zero;
+            if (sprite != null)
+            {
+                var icon = UiFactory.Panel(box, "Icon", Color.white, sprite);
+                icon.type = Image.Type.Simple;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                var irt = icon.rectTransform;
+                irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.39f);
+                irt.pivot = new Vector2(0.5f, 0.5f);
+                irt.sizeDelta = new Vector2(coin, coin) * iconGrow;
+                irt.anchoredPosition = new Vector2(coin * 0.5f, 0f);
+            }
 
-            _coinsLabel = UiFactory.Label(_coinsBox, "Value", "", hudScoreSize, hudFigureColor);
-            var valRt = (RectTransform)_coinsLabel.transform;
+            var val = UiFactory.Label(box, "Value", "", hudScoreSize, hudFigureColor);
+            var valRt = (RectTransform)val.transform;
             valRt.anchorMin = new Vector2(0f, 0f);
             valRt.anchorMax = new Vector2(1f, 0.78f);
             valRt.offsetMin = new Vector2(coin + 6f, 0f);
-            _coinsLabel.alignment = TextAlignmentOptions.Right;
-            _coinsLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            Rim(_coinsLabel);
-            UiFactory.ShrinkToFit(_coinsLabel, hudScoreSize * 0.4f);
-            UpdateCoins();
+            val.alignment = TextAlignmentOptions.Right;
+            val.textWrappingMode = TextWrappingModes.NoWrap;
+            Rim(val);
+            UiFactory.ShrinkToFit(val, hudScoreSize * 0.4f);
+            return val;
+        }
+
+        void UpdateSavePoints()
+        {
+            if (_savesLabel == null) return;
+            _savesLabel.text = Progress.Banked(savePointName).ToString("N0");
         }
 
         /// <summary>
