@@ -173,19 +173,23 @@ namespace PawType
         [SerializeField] Vector4 hudBoxPadding = new Vector4(14f, 2f, 8f, 2f);
         [Tooltip("... and its corners' radius.")]
         [SerializeField] float hudBoxRadius = 22f;
-        [Tooltip("The coins box in the top right corner, on the same box as SCORE: its size " +
-                 "and its place from that corner (under the buttons) ...")]
-        [SerializeField] Vector2 hudCoinsSize = new Vector2(150f, 96f);
+        [Tooltip("The coins and Save Points in the top right corner, each on a cream pill like " +
+                 "the home screen's coins: the pills' size and colour ...")]
+        [SerializeField] Vector2 hudPillSize = new Vector2(210f, 68f);
+        [SerializeField] Color hudPillColor = new Color(1f, 0.97f, 0.91f, 0.96f);
+        [Tooltip("... the coins pill's place from that corner (under the buttons) ...")]
         [SerializeField] Vector2 hudCoinsAt = new Vector2(-28f, -130f);
         [Tooltip("... and how much it swells when a coin comes in.")]
         [SerializeField, Range(0f, 0.5f)] float hudCoinsPop = 0.15f;
-        [Tooltip("The Save Points in the bank, in a box like the coins' straight below it ...")]
+        [Tooltip("The Save Points in the bank, on a pill like the coins' straight below it ...")]
         [SerializeField] bool hudSavePoints = true;
-        [Tooltip("... this far below the coins box ...")]
+        [Tooltip("... this far below the coins pill ...")]
         [SerializeField] float hudSavePointsGap = 14f;
-        [Tooltip("... its picture drawn this much bigger than the coin, since the Save Point's " +
-                 "crystal is small inside its leaves.")]
-        [SerializeField, Range(0.5f, 2f)] float hudSavePointIconGrow = 1.35f;
+        [Tooltip("... its number in this colour ...")]
+        [SerializeField] Color hudSavePointsTextColor = new Color(0.13f, 0.45f, 0.66f, 1f);
+        [Tooltip("... and its picture drawn this much bigger than the coin, since the Save " +
+                 "Point's crystal is small inside its leaves.")]
+        [SerializeField, Range(0.5f, 2f)] float hudSavePointIconGrow = 1.2f;
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -1056,80 +1060,73 @@ namespace PawType
         }
 
         /// <summary>
-        /// The coins in the bank, in the top right corner under the buttons: the same box
-        /// and rimmed text as SCORE, mirrored to the right, with a coin beside the number.
-        /// The Save Points in the bank sit in a box just like it straight below.
+        /// The coins in the bank, in the top right corner under the buttons, on the same
+        /// cream pill as the home screen's: a coin on the left, the number on the right.
+        /// The Save Points in the bank sit on a pill just like it straight below.
         /// </summary>
         void BuildCoinsBox()
         {
             var parent = hudButtons != null ? hudButtons.parent as RectTransform
                        : scorePanel != null ? scorePanel.parent as RectTransform : null;
             if (parent == null) return;
-            var coinSprite = Resources.Load<Sprite>("PowerUps/Cards/Coin");
-            _coinsLabel = CornerBox(parent, "CoinsPanel", "COINS",
-                                    coinSprite != null ? coinSprite : CardArt.Coin(), 1f, hudCoinsAt, out _coinsBox);
+            _coinsLabel = HudPill(parent, "CoinsPill", CardArt.Coin(), 1f, CardArt.CoinTextColor,
+                                  hudCoinsAt, out _coinsBox);
             UpdateCoins();
 
             if (!hudSavePoints) return;
             var saveSprite = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
             if (saveSprite == null) saveSprite = Resources.Load<Sprite>("PowerUps/" + savePointName);
-            var at = hudCoinsAt - new Vector2(0f, hudCoinsSize.y + hudSavePointsGap);
-            _savesLabel = CornerBox(parent, "SavePointsPanel", "SAVE POINTS", saveSprite,
-                                    hudSavePointIconGrow, at, out _savesBox);
+            var at = hudCoinsAt - new Vector2(0f, hudPillSize.y + hudSavePointsGap);
+            _savesLabel = HudPill(parent, "SavePointsPill", saveSprite, hudSavePointIconGrow,
+                                  hudSavePointsTextColor, at, out _savesBox);
             UpdateSavePoints();
         }
 
         /// <summary>
-        /// One readout box in the top right corner: a caption over a number, right-aligned,
-        /// with a small picture to the number's left.
+        /// A count on a cream pill in the top right corner, as on the home screen: a picture
+        /// at the left end and the number, bold and right-aligned, filling the rest.
         /// </summary>
-        TMP_Text CornerBox(RectTransform parent, string name, string caption, Sprite sprite,
-                           float iconGrow, Vector2 at, out RectTransform box)
+        TMP_Text HudPill(RectTransform parent, string name, Sprite sprite, float iconGrow,
+                         Color textColor, Vector2 at, out RectTransform box)
         {
-            box = UiFactory.Rect(parent, name);
+            var pill = UiFactory.Panel(parent, name, hudPillColor);
+            pill.type = Image.Type.Sliced;
+            pill.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, hudPillSize.y * 0.5f);
+            pill.raycastTarget = false;
+            box = pill.rectTransform;
             box.anchorMin = box.anchorMax = new Vector2(1f, 1f);
             box.pivot = new Vector2(1f, 1f);
-            box.sizeDelta = hudCoinsSize;
+            box.sizeDelta = hudPillSize;
             box.anchoredPosition = at;
-            // Mirrored padding: the box reaches further on the outer (right) side.
-            if (hudBoxColor.a > 0f)
-                UiFactory.BoxBehind(box, hudBoxColor,
-                    new Vector4(hudBoxPadding.z, hudBoxPadding.y, hudBoxPadding.x, hudBoxPadding.w), hudBoxRadius);
 
-            var cap = UiFactory.Label(box, "Caption", caption, hudCaptionSize, hudCaptionColor);
-            var capRt = (RectTransform)cap.transform;
-            capRt.anchorMin = new Vector2(0f, 0.72f);
-            capRt.anchorMax = new Vector2(1f, 1f);
-            cap.alignment = TextAlignmentOptions.Right;
-            cap.characterSpacing = 6f;
-            cap.textWrappingMode = TextWrappingModes.NoWrap;
-            Rim(cap);
-            UiFactory.ShrinkToFit(cap, hudCaptionSize * 0.6f);
-
-            float coin = hudCoinsSize.y * 0.42f;
+            float icon = hudPillSize.y * (52f / 68f);
             if (sprite != null)
             {
-                var icon = UiFactory.Panel(box, "Icon", Color.white, sprite);
-                icon.type = Image.Type.Simple;
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-                var irt = icon.rectTransform;
-                irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.39f);
+                var img = UiFactory.Panel(box, "Icon", Color.white, sprite);
+                img.type = Image.Type.Simple;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+                var irt = img.rectTransform;
+                irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
                 irt.pivot = new Vector2(0.5f, 0.5f);
-                irt.sizeDelta = new Vector2(coin, coin) * iconGrow;
-                irt.anchoredPosition = new Vector2(coin * 0.5f, 0f);
+                irt.sizeDelta = new Vector2(icon, icon) * iconGrow;
+                irt.anchoredPosition = new Vector2(10f + icon * 0.5f, 0f);
             }
 
-            var val = UiFactory.Label(box, "Value", "", hudScoreSize, hudFigureColor);
-            var valRt = (RectTransform)val.transform;
-            valRt.anchorMin = new Vector2(0f, 0f);
-            valRt.anchorMax = new Vector2(1f, 0.78f);
-            valRt.offsetMin = new Vector2(coin + 6f, 0f);
-            val.alignment = TextAlignmentOptions.Right;
-            val.textWrappingMode = TextWrappingModes.NoWrap;
-            Rim(val);
-            UiFactory.ShrinkToFit(val, hudScoreSize * 0.4f);
-            return val;
+            var lrt = UiFactory.Rect(box, "Amount");
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(icon + 18f, 0f);
+            lrt.offsetMax = new Vector2(-16f, 0f);
+            float size = hudPillSize.y * (36f / 68f);
+            var l = UiFactory.Label(lrt, "Label", "0", size, textColor);
+            l.fontStyle = FontStyles.Bold;
+            l.alignment = TextAlignmentOptions.Right;
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            l.enableAutoSizing = true;
+            l.fontSizeMax = size;
+            l.fontSizeMin = size * 0.55f;
+            return l;
         }
 
         void UpdateSavePoints()
