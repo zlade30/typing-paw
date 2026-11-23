@@ -177,8 +177,8 @@ namespace PawType
                  "the home screen's coins: the pills' size and colour ...")]
         [SerializeField] Vector2 hudPillSize = new Vector2(210f, 68f);
         [SerializeField] Color hudPillColor = new Color(1f, 0.97f, 0.91f, 0.96f);
-        [Tooltip("... the coins pill's place from that corner (under the buttons) ...")]
-        [SerializeField] Vector2 hudCoinsAt = new Vector2(-28f, -130f);
+        [Tooltip("... the coins pill's place from that corner ...")]
+        [SerializeField] Vector2 hudPillsAt = new Vector2(-28f, -24f);
         [Tooltip("... and how much it swells when a coin comes in.")]
         [SerializeField, Range(0f, 0.5f)] float hudCoinsPop = 0.15f;
         [Tooltip("The Save Points in the bank, on a pill like the coins' straight below it ...")]
@@ -200,14 +200,14 @@ namespace PawType
         [SerializeField] float hudLevelSize = 64f;
         [SerializeField] float hudScoreSize = 56f;
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
-        [Tooltip("Icon names, left to right. Any icon in Resources/Icons works.")]
-        [SerializeField] string[] hudIcons = { "Sound", "NoteON1", "Settings" };
-        [Tooltip("Button style. Swap both to Icons/G_ and Icons/GP_ for the grass buttons.")]
-        [SerializeField] string hudIconPrefix = "Icons/C_";
-        [SerializeField] string hudIconPressedPrefix = "Icons/CP_";
-        [SerializeField] float hudButtonSize = 80f;
-        [Tooltip("Space between the HUD buttons. Lower packs them tighter.")]
-        [SerializeField] float hudButtonGap = 10f;
+        [Tooltip("The Settings button under the Save Points, as on the home screen: its art, " +
+                 "normal and pressed (Resources/Icons), its size, its gap below the pills " +
+                 "and its caption's size. It pauses the game while Settings is open.")]
+        [SerializeField] string hudSettingsIcon = "Icons/C_Settings";
+        [SerializeField] string hudSettingsIconPressed = "Icons/CP_Settings";
+        [SerializeField] float hudSettingsSize = 84f;
+        [SerializeField] float hudSettingsGap = 14f;
+        [SerializeField] float hudSettingsCaptionSize = 24f;
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
@@ -327,6 +327,8 @@ namespace PawType
 
         void OnDisable()
         {
+            // Never leave the game paused behind a scene change.
+            Time.timeScale = 1f;
             if (keyboard != null)
             {
                 keyboard.KeyPressed -= HandleChar;
@@ -446,7 +448,7 @@ namespace PawType
         /// <summary>Single entry point for the power-up keys.</summary>
         public void HandlePowerUp(string powerUp)
         {
-            if (_state != State.Playing || spawner == null) return;
+            if (_state != State.Playing || spawner == null || SettingsModal.IsOpen) return;
 
             if (string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal))
             {
@@ -536,7 +538,7 @@ namespace PawType
 
         public void HandleChar(char c)
         {
-            if (_state != State.Playing || buffer == null) return;
+            if (_state != State.Playing || buffer == null || SettingsModal.IsOpen) return;
             // Either case now: the case is part of the word, so a capital is a real
             // keystroke rather than something to normalise away.
             if ((c < 'a' || c > 'z') && (c < 'A' || c > 'Z')) return;
@@ -580,7 +582,7 @@ namespace PawType
 
         public void HandleBackspace()
         {
-            if (_state != State.Playing || buffer == null) return;
+            if (_state != State.Playing || buffer == null || SettingsModal.IsOpen) return;
             if (animal != null) animal.Flip();
             if (keyboard != null) keyboard.PlayBackspacePress();
             GameAudio.PlayKey(_keySound, true);
@@ -1070,15 +1072,18 @@ namespace PawType
                        : scorePanel != null ? scorePanel.parent as RectTransform : null;
             if (parent == null) return;
             _coinsLabel = HudPill(parent, "CoinsPill", CardArt.Coin(), 1f, CardArt.CoinTextColor,
-                                  hudCoinsAt, out _coinsBox);
+                                  hudPillsAt, out _coinsBox);
             UpdateCoins();
 
             if (!hudSavePoints) return;
             var saveSprite = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
             if (saveSprite == null) saveSprite = Resources.Load<Sprite>("PowerUps/" + savePointName);
-            var at = hudCoinsAt - new Vector2(0f, hudPillSize.y + hudSavePointsGap);
+            var at = hudPillsAt - new Vector2(0f, hudPillSize.y + hudSavePointsGap);
             _savesLabel = HudPill(parent, "SavePointsPill", saveSprite, hudSavePointIconGrow,
                                   hudSavePointsTextColor, at, out _savesBox);
+            // It hugs its number rather than matching the coins pill's width.
+            _savesLabel.enableAutoSizing = false;
+            _savesLabel.alignment = TextAlignmentOptions.Center;
             UpdateSavePoints();
         }
 
@@ -1133,6 +1138,13 @@ namespace PawType
         {
             if (_savesLabel == null) return;
             _savesLabel.text = Progress.Banked(savePointName).ToString("N0");
+            // The pill fits its picture and number: no wider than it needs to be.
+            if (_savesBox == null) return;
+            var area = (RectTransform)_savesLabel.transform.parent;
+            float words = _savesLabel.GetPreferredValues(_savesLabel.text).x;
+            float sides = area.offsetMin.x - area.offsetMax.x;
+            float w = Mathf.Max(hudPillSize.y * 1.8f, sides + words + 6f);
+            _savesBox.sizeDelta = new Vector2(Mathf.Min(w, hudPillSize.x), hudPillSize.y);
         }
 
         /// <summary>
@@ -1173,30 +1185,46 @@ namespace PawType
             t.outlineColor = UiFactory.PackOutline;
         }
 
+        /// <summary>
+        /// Settings, under the Save Points as it is under the coins on the home screen: the
+        /// gear with its name under it, opening the same Settings modal, with the game
+        /// paused while it is open.
+        /// </summary>
+        void BuildSettings()
+        {
+            var parent = hudButtons != null ? hudButtons.parent as RectTransform
+                       : scorePanel != null ? scorePanel.parent as RectTransform : null;
+            if (parent == null) return;
+            // The old row of icons is gone; Settings takes its place.
+            if (hudButtons != null) hudButtons.gameObject.SetActive(false);
+            int pills = hudSavePoints ? 2 : 1;
+            float top = -hudPillsAt.y + pills * hudPillSize.y + (pills - 1) * hudSavePointsGap + hudSettingsGap;
+            var corner = new Vector2(-hudPillsAt.x, top);
+            SettingsModal.MakeButton(parent, hudSettingsIcon, hudSettingsIconPressed, hudSettingsSize,
+                                     hudSettingsCaptionSize, corner, SettingsModal.Look.Default.textColor,
+                                     OpenSettings);
+        }
+
+        void OpenSettings()
+        {
+            if (SettingsModal.IsOpen) return;
+            var root = transform as RectTransform;
+            var canvas = hudButtons != null ? hudButtons.GetComponentInParent<Canvas>() : GetComponentInParent<Canvas>();
+            if (canvas != null) root = (RectTransform)canvas.rootCanvas.transform;
+            var look = SettingsModal.Look.Default;
+            look.card = cardSprite;
+            look.ribbon = cardRibbonSprite;
+            // Everything that moves on game time stops until Settings closes.
+            Time.timeScale = 0f;
+            SettingsModal.Open(root, look, delegate { Time.timeScale = 1f; });
+        }
+
         void BuildHud()
         {
             if (levelPanel != null) _levelLabel = HudTile(levelPanel, "LVL", hudLevelSize);
             if (scorePanel != null) _scoreLabel = HudTile(scorePanel, "SCORE", hudScoreSize);
             BuildCoinsBox();
-            if (hudButtons != null)
-            {
-                for (int i = 0; i < hudIcons.Length; i++)
-                {
-                    var b = UiFactory.ArtButton(hudButtons, "HudButton_" + hudIcons[i],
-                                                UiFactory.LoadIcon(hudIconPrefix + hudIcons[i]),
-                                                UiFactory.LoadIcon(hudIconPressedPrefix + hudIcons[i]));
-                    var rt = (RectTransform)b.transform;
-                    // Anchored from the right so the row stays flush to the margin
-                    // whatever the size and gap are set to.
-                    rt.anchorMin = new Vector2(1f, 0.5f);
-                    rt.anchorMax = new Vector2(1f, 0.5f);
-                    rt.pivot = new Vector2(1f, 0.5f);
-                    rt.sizeDelta = new Vector2(hudButtonSize, hudButtonSize);
-                    int fromRight = hudIcons.Length - 1 - i;
-                    rt.anchoredPosition = new Vector2(-fromRight * (hudButtonSize + hudButtonGap), 0f);
-                }
-            }
-        }
+            BuildSettings();        }
 
         /// <summary>
         /// Between-level card. Same shape as the game-over card on purpose — the two are

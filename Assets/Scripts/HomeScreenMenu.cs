@@ -222,278 +222,30 @@ namespace PawType
         }
 
         /// <summary>
-        /// The Settings button, under the coin count, in the same art as the game's, with
-        /// its name under it. It opens the Settings modal.
+        /// The Settings button, under the coin count, with its name under it. It opens the
+        /// Settings modal (shared with the game: <see cref="SettingsModal"/>).
         /// </summary>
         void BuildSettings()
         {
-            var normal = UiFactory.LoadIcon(settingsIcon);
-            if (normal == null) return;
-            var b = UiFactory.ArtButton(_canvas, "Settings", normal, UiFactory.LoadIcon(settingsIconPressed));
-            var rt = (RectTransform)b.transform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
-            rt.sizeDelta = new Vector2(settingsSize, settingsSize);
-            rt.anchoredPosition = new Vector2(-settingsFromCorner.x, -settingsFromCorner.y);
-            b.onClick.AddListener(OpenSettings);
-            GameAudio.TapOn(b);
-
-            // Its name under it, so it reads as Settings and not just a gear.
-            var caption = UiFactory.Label(rt, "Caption", "Settings", settingsCaptionSize, Color.white);
-            caption.fontStyle = FontStyles.Bold;
-            caption.alignment = TextAlignmentOptions.Center;
-            caption.textWrappingMode = TextWrappingModes.NoWrap;
-            caption.outlineWidth = 0.25f;
-            caption.outlineColor = modalTextColor;
-            caption.raycastTarget = false;
-            var c = caption.rectTransform;
-            c.anchorMin = c.anchorMax = new Vector2(0.5f, 0f);
-            c.pivot = new Vector2(0.5f, 1f);
-            c.sizeDelta = new Vector2(settingsSize * 2f, settingsCaptionSize * 1.4f);
-            c.anchoredPosition = new Vector2(0f, 2f);
+            SettingsModal.MakeButton(_canvas, settingsIcon, settingsIconPressed, settingsSize,
+                                     settingsCaptionSize, settingsFromCorner, modalTextColor, OpenSettings);
         }
-
-        // ------------------------------------------------------------------ settings modal
-
-        RectTransform _modal, _modalCard;
-        Image _modalDimImage;
-        float _modalAge = 99f;
-        bool _modalOpen;
 
         void OpenSettings()
         {
-            if (_modal == null) BuildSettingsModal();
-            _modal.gameObject.SetActive(true);
-            _modal.SetAsLastSibling();
-            _modalOpen = true;
-            _modalAge = 0f;
-            StepModal(0f);
-        }
-
-        void CloseSettings()
-        {
-            _modalOpen = false;
-            if (_modal != null) _modal.gameObject.SetActive(false);
-        }
-
-        /// <summary>
-        /// The Settings modal, in the same dress as the game's level card: the cream card,
-        /// the green ribbon with its title bent along it, and a green button in the
-        /// CONTINUE button's style. Tapping outside the card closes it too.
-        /// </summary>
-        void BuildSettingsModal()
-        {
-            var dim = UiFactory.Panel(_canvas, "SettingsModal", modalDim, UiFactory.SolidRect());
-            dim.raycastTarget = true;
-            _modalDimImage = dim;
-            _modal = dim.rectTransform;
-            _modal.anchorMin = Vector2.zero;
-            _modal.anchorMax = Vector2.one;
-            _modal.offsetMin = _modal.offsetMax = Vector2.zero;
-            var dimButton = dim.gameObject.AddComponent<Button>();
-            dimButton.transition = Selectable.Transition.None;
-            dimButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            dimButton.onClick.AddListener(CloseSettings);
-
-            _modalCard = UiFactory.Rect(_modal, "Card");
-            Centre(_modalCard, modalSize, Vector2.zero);
-            Image body;
-            if (modalCard != null)
-            {
-                body = UiFactory.Panel(_modalCard, "Body", modalTint, modalCard);
-                body.type = Image.Type.Sliced;
-            }
-            else
-            {
-                body = UiFactory.Panel(_modalCard, "Body", modalTint);
-                body.pixelsPerUnitMultiplier = 20f / 40f;
-            }
-            body.raycastTarget = true;     // a tap on the card itself does not close it
-            Centre(body.rectTransform, modalSize, Vector2.zero);
-
-            // The ribbon across the top, the title bent to follow it.
-            const float ribbonW = 600f;
-            float ribbonH = modalRibbon != null ? ribbonW * modalRibbon.rect.height / modalRibbon.rect.width : 170f;
-            RectTransform ribbonRt = _modalCard;
-            if (modalRibbon != null)
-            {
-                var ribbon = UiFactory.Panel(_modalCard, "Ribbon", Color.white, modalRibbon);
-                ribbon.type = Image.Type.Simple;
-                ribbon.raycastTarget = false;
-                ribbonRt = ribbon.rectTransform;
-                Centre(ribbonRt, new Vector2(ribbonW, ribbonH), new Vector2(0f, modalSize.y * 0.5f - 73f));
-            }
-            var titleRt = UiFactory.Rect(ribbonRt, "Title");
-            titleRt.anchorMin = new Vector2(0f, 0.66f);
-            titleRt.anchorMax = new Vector2(1f, 0.66f);
-            titleRt.sizeDelta = new Vector2(0f, 100f);
-            var title = UiFactory.Label(titleRt, "Label", "SETTINGS", 56f, Color.white);
-            UiFactory.ShrinkToFit(title, 28f, 60f);
-            title.fontStyle = FontStyles.Bold;
-            title.textWrappingMode = TextWrappingModes.NoWrap;
-            title.outlineWidth = 0.22f;
-            title.outlineColor = modalTitleRim;
-            title.gameObject.AddComponent<CurvedText>().radius = 2.05f * ribbonW;
-
-            // Sound and Music, each a row with its icon, its name and an on/off switch.
-            SettingRow("Sound", soundIcon, new Vector2(0f, 62f), GameSound.SoundOn,
-                       delegate (bool on) { GameSound.SoundOn = on; });
-            SettingRow("Music", musicIcon, new Vector2(0f, -52f), GameSound.MusicOn,
-                       delegate (bool on) { GameSound.MusicOn = on; });
-
-            // CLOSE: a green pill on a darker lip, inside a paler rim, as CONTINUE is.
-            float by = -modalSize.y * 0.5f + 110f;
-            var lip = UiFactory.Panel(_modalCard, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
-            lip.pixelsPerUnitMultiplier = 20f / 52f;
-            Centre(lip.rectTransform, new Vector2(340f, 104f), new Vector2(0f, by - 8f));
-            var rim = UiFactory.Panel(_modalCard, "ButtonRim", new Color(0.70f, 0.87f, 0.45f, 1f));
-            rim.pixelsPerUnitMultiplier = 20f / 56f;
-            Centre(rim.rectTransform, new Vector2(340f, 104f), new Vector2(0f, by));
-            var face = UiFactory.Panel(_modalCard, "Close", modalButton);
-            face.pixelsPerUnitMultiplier = 20f / 44f;
-            Centre(face.rectTransform, new Vector2(324f, 88f), new Vector2(0f, by));
-            face.raycastTarget = true;
-            var btn = face.gameObject.AddComponent<Button>();
-            btn.targetGraphic = face;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(CloseSettings);
-            GameAudio.TapOn(btn);
-            var label = UiFactory.Label(face.rectTransform, "Label", "CLOSE", 42f, Color.white);
-            UiFactory.ShrinkToFit(label, 22f, 24f);
-            label.fontStyle = FontStyles.Bold;
-            label.characterSpacing = 4f;
-        }
-
-        class Switch
-        {
-            public RectTransform Knob;
-            public Image Track;
-            public TMP_Text OnLabel, OffLabel;
-            public bool Value;
-            public float T;     // 0 off, 1 on, sliding between
-        }
-
-        readonly List<Switch> _switches = new List<Switch>();
-
-        /// <summary>A row on the modal: an icon, a name, and an on/off switch for it.</summary>
-        void SettingRow(string name, string icon, Vector2 at, bool value, Action<bool> set)
-        {
-            var row = UiFactory.Panel(_modalCard, name + "Row", new Color(1f, 0.97f, 0.91f, 1f));
-            row.pixelsPerUnitMultiplier = 20f / 26f;
-            row.raycastTarget = false;
-            Centre(row.rectTransform, new Vector2(520f, 96f), at);
-            var r = row.rectTransform;
-
-            var sprite = UiFactory.LoadIcon(icon);
-            if (sprite != null)
-            {
-                var i = UiFactory.Panel(r, "Icon", Color.white, sprite);
-                i.type = Image.Type.Simple;
-                i.preserveAspect = true;
-                i.raycastTarget = false;
-                Centre(i.rectTransform, new Vector2(72f, 72f), new Vector2(-206f, 0f));
-            }
-            var labelRt = UiFactory.Rect(r, "Name");
-            Centre(labelRt, new Vector2(220f, 80f), new Vector2(-50f, 0f));
-            var label = UiFactory.Label(labelRt, "Label", name, 40f, modalTextColor);
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Left;
-
-            // The switch: a pill track, green when on, with a white knob that slides.
-            var sw = new Switch { Value = value, T = value ? 1f : 0f };
-            var track = UiFactory.Panel(r, "Switch", modalButton);
-            track.pixelsPerUnitMultiplier = 20f / 32f;
-            track.raycastTarget = true;
-            Centre(track.rectTransform, new Vector2(140f, 64f), new Vector2(174f, 0f));
-            sw.Track = track;
-            sw.OnLabel = SwitchWord(track.rectTransform, "ON", -26f);
-            sw.OffLabel = SwitchWord(track.rectTransform, "OFF", 24f);
-            var shadow = UiFactory.Panel(track.rectTransform, "KnobShadow", new Color(0f, 0f, 0f, 0.18f));
-            shadow.pixelsPerUnitMultiplier = 20f / 26f;
-            shadow.raycastTarget = false;
-            var knob = UiFactory.Panel(track.rectTransform, "Knob", Color.white);
-            knob.pixelsPerUnitMultiplier = 20f / 26f;
-            knob.raycastTarget = false;
-            // The shadow was made first, so it is drawn under the knob; it follows it.
-            Centre(knob.rectTransform, new Vector2(52f, 52f), Vector2.zero);
-            Centre(shadow.rectTransform, new Vector2(52f, 52f), new Vector2(0f, -4f));
-            sw.Knob = knob.rectTransform;
-            var shadowRt = shadow.rectTransform;
-
-            var btn = track.gameObject.AddComponent<Button>();
-            btn.targetGraphic = track;
-            btn.transition = Selectable.Transition.None;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(delegate
-            {
-                sw.Value = !sw.Value;
-                if (set != null) set(sw.Value);
-                GameAudio.Play(Sfx.Tap);
-            });
-            _switches.Add(sw);
-            _knobShadows.Add(shadowRt);
-            StepSwitches(0f);
-        }
-
-        readonly List<RectTransform> _knobShadows = new List<RectTransform>();
-
-        static TMP_Text SwitchWord(RectTransform track, string word, float x)
-        {
-            var rt = UiFactory.Rect(track, word);
-            Centre(rt, new Vector2(70f, 64f), new Vector2(x, 0f));
-            var t = UiFactory.Label(rt, "Label", word, 24f, Color.white);
-            t.fontStyle = FontStyles.Bold;
-            t.raycastTarget = false;
-            return t;
-        }
-
-        /// <summary>Slides each switch's knob towards its side, and fades its colour and words.</summary>
-        void StepSwitches(float dt)
-        {
-            var off = new Color(0.74f, 0.70f, 0.64f, 1f);
-            for (int i = 0; i < _switches.Count; i++)
-            {
-                var sw = _switches[i];
-                sw.T = Mathf.MoveTowards(sw.T, sw.Value ? 1f : 0f, dt * 7f);
-                float e = Mathf.SmoothStep(0f, 1f, sw.T);
-                var at = new Vector2(Mathf.Lerp(-38f, 38f, e), 0f);
-                sw.Knob.anchoredPosition = at;
-                if (i < _knobShadows.Count) _knobShadows[i].anchoredPosition = at + new Vector2(0f, -4f);
-                sw.Track.color = Color.Lerp(off, modalButton, e);
-                SetAlpha(sw.OnLabel, e);
-                SetAlpha(sw.OffLabel, 1f - e);
-            }
-        }
-
-        static void SetAlpha(TMP_Text t, float a)
-        {
-            var c = t.color;
-            c.a = a;
-            t.color = c;
-        }
-
-        static void Centre(RectTransform rt, Vector2 size, Vector2 at)
-        {
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = size;
-            rt.anchoredPosition = at;
-        }
-
-        /// <summary>The modal pops in as the game's cards do: a quick grow with an overshoot.</summary>
-        void StepModal(float dt)
-        {
-            if (!_modalOpen || _modalCard == null) return;
-            _modalAge += dt;
-            float t = Mathf.Clamp01(_modalAge / 0.35f);
-            const float c = 1.6f;
-            float k = t - 1f;
-            float s = Mathf.LerpUnclamped(0.7f, 1f, 1f + (c + 1f) * k * k * k + c * k * k);
-            _modalCard.localScale = new Vector3(s, s, 1f);
-            var d = modalDim;
-            d.a *= Mathf.Clamp01(_modalAge / 0.2f);
-            _modalDimImage.color = d;
+            if (SettingsModal.IsOpen) return;
+            var look = SettingsModal.Look.Default;
+            look.card = modalCard;
+            look.ribbon = modalRibbon;
+            look.size = modalSize;
+            look.tint = modalTint;
+            look.titleRim = modalTitleRim;
+            look.textColor = modalTextColor;
+            look.button = modalButton;
+            look.dim = modalDim;
+            look.soundIcon = soundIcon;
+            look.musicIcon = musicIcon;
+            SettingsModal.Open(_canvas, look);
         }
 
         Vector2 Place(Vector2 sheetPoint)
@@ -704,8 +456,6 @@ namespace PawType
             }
 
             StepToast(dt);
-            StepModal(dt);
-            StepSwitches(dt);
         }
 
         // ------------------------------------------------------------------ watch ads
