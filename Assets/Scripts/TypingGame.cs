@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
@@ -173,24 +174,36 @@ namespace PawType
         [SerializeField] Vector4 hudBoxPadding = new Vector4(14f, 2f, 8f, 2f);
         [Tooltip("... and its corners' radius.")]
         [SerializeField] float hudBoxRadius = 22f;
-        [Tooltip("Coins, Save Points and Settings in a row along the top right, each on a " +
-                 "cream pill like the home screen's coins, fitted to what is on it: the pills' " +
-                 "height (and widest a pill may grow) and colour ...")]
+        [Tooltip("Coins and Settings in a row along the top right, each on a cream pill like " +
+                 "the home screen's coins, fitted to what is on it: the pills' height (and " +
+                 "widest a pill may grow) and colour ...")]
         [SerializeField] Vector2 hudPillSize = new Vector2(210f, 68f);
         [SerializeField] Color hudPillColor = new Color(1f, 0.97f, 0.91f, 0.96f);
+        [Tooltip("... the room at each end of a pill, round its picture and words ...")]
+        [SerializeField] float hudPillPadding = 14f;
         [Tooltip("... the row's place from that corner (its right end) ...")]
         [SerializeField] Vector2 hudPillsAt = new Vector2(-28f, -24f);
-        [Tooltip("... and how much it swells when a coin comes in.")]
-        [SerializeField, Range(0f, 0.5f)] float hudCoinsPop = 0.15f;
-        [Tooltip("The Save Points in the bank, on a pill between the coins and Settings ...")]
-        [SerializeField] bool hudSavePoints = true;
         [Tooltip("... the space between the pills ...")]
         [SerializeField] float hudPillGap = 14f;
-        [Tooltip("... its number in this colour ...")]
+        [Tooltip("... and how much the coins pill swells when a coin comes in.")]
+        [SerializeField, Range(0f, 0.5f)] float hudCoinsPop = 0.15f;
+        [Tooltip("Under Settings, a column of smaller pills, all as wide as the widest: the " +
+                 "Save Points in the bank, then each power-up's charges. Their height and the " +
+                 "space between them ...")]
+        [SerializeField] float hudColumnHeight = 56f;
+        [SerializeField] float hudColumnGap = 10f;
+        [Tooltip("... whether the Save Points and the power-ups are shown ...")]
+        [SerializeField] bool hudSavePoints = true;
+        [SerializeField] bool hudPowerUps = true;
+        [Tooltip("... the Save Points' number colour, and its picture's size against the " +
+                 "others' (the crystal is small inside its leaves) ...")]
         [SerializeField] Color hudSavePointsTextColor = new Color(0.13f, 0.45f, 0.66f, 1f);
-        [Tooltip("... and its picture drawn this much bigger than the coin, since the Save " +
-                 "Point's crystal is small inside its leaves.")]
-        [SerializeField, Range(0.5f, 2f)] float hudSavePointIconGrow = 1.2f;
+        [SerializeField, Range(0.5f, 1.5f)] float hudSavePointIconSize = 1.15f;
+        [Tooltip("... and each power-up's number colour: Fire, Ice, Slash, Turtle.")]
+        [SerializeField] Color hudFireTextColor = new Color(0.86f, 0.33f, 0.10f, 1f);
+        [SerializeField] Color hudIceTextColor = new Color(0.18f, 0.52f, 0.82f, 1f);
+        [SerializeField] Color hudSlashTextColor = new Color(0.50f, 0.36f, 0.74f, 1f);
+        [SerializeField] Color hudTurtleTextColor = new Color(0.27f, 0.55f, 0.18f, 1f);
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -202,11 +215,11 @@ namespace PawType
         [SerializeField] float hudScoreSize = 56f;
         [SerializeField] Color hudButtonColor = new Color(0.90f, 0.86f, 0.79f, 1f);
         [Tooltip("Settings, on a pill like the coins' in the top right corner: its picture " +
-                 "(Resources/Icons), drawn this much bigger than the coin since the gear has " +
-                 "room round it, and its word's colour and size. It pauses the game while " +
+                 "(Resources/Icons) and its word's colour and size. It pauses the game while " +
                  "Settings is open.")]
         [SerializeField] string hudSettingsIcon = "Icons/Gear";
-        [SerializeField, Range(0.5f, 3f)] float hudSettingsIconGrow = 1.8f;
+        [Tooltip("The gear's size against the coin.")]
+        [SerializeField, Range(0.5f, 1.5f)] float hudSettingsGearSize = 0.85f;
         [SerializeField] Color hudSettingsTextColor = new Color(0.45f, 0.33f, 0.45f, 1f);
         [SerializeField] float hudSettingsTextSize = 30f;
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
@@ -295,8 +308,9 @@ namespace PawType
         TMP_Text _overCleared, _overAccuracy, _overScore, _overBest;
         RectTransform _coinsBox;
         TMP_Text _coinsLabel;
-        RectTransform _savesBox, _settingsBox;
-        TMP_Text _savesLabel;
+        Pill _coins, _settings, _saves;
+        readonly List<Pill> _column = new List<Pill>();
+        readonly Dictionary<string, Pill> _powerPills = new Dictionary<string, Pill>();
         int _coinsPaid;             // coins already paid out for this run's score
         float _coinPop = 99f;
         RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
@@ -783,7 +797,7 @@ namespace PawType
         {
             if (_coinsLabel == null) return;
             _coinsLabel.text = Progress.Coins.ToString("N0");
-            FitPill(_coinsBox, _coinsLabel, hudPillSize.x * 1.5f);
+            FitPill(_coins);
         }
 
         /// <summary>The coins box swells a little and settles each time a coin comes in.</summary>
@@ -808,6 +822,7 @@ namespace PawType
             _fireCharges = Mathf.Max(0, n);
             SpendBank(firePowerUpName, _fireCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(firePowerUpName, _fireCharges);
+            ShowCharges(firePowerUpName, _fireCharges);
         }
 
         void SetIceCharges(int n)
@@ -815,6 +830,7 @@ namespace PawType
             _iceCharges = Mathf.Max(0, n);
             SpendBank(icePowerUpName, _iceCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(icePowerUpName, _iceCharges);
+            ShowCharges(icePowerUpName, _iceCharges);
         }
 
         void SetSlashCharges(int n)
@@ -822,6 +838,7 @@ namespace PawType
             _slashCharges = Mathf.Max(0, n);
             SpendBank(slashPowerUpName, _slashCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(slashPowerUpName, _slashCharges);
+            ShowCharges(slashPowerUpName, _slashCharges);
         }
 
         void SetTurtleCharges(int n)
@@ -829,6 +846,7 @@ namespace PawType
             _turtleCharges = Mathf.Max(0, n);
             SpendBank(turtlePowerUpName, _turtleCharges);
             if (keyboard != null) keyboard.SetPowerUpCharges(turtlePowerUpName, _turtleCharges);
+            ShowCharges(turtlePowerUpName, _turtleCharges);
         }
 
         /// <summary>
@@ -1063,117 +1081,165 @@ namespace PawType
             if (goalMeter != null) goalMeter.SetProgress(_levelScore, _goal);
         }
 
-        /// <summary>
-        /// The coins in the bank, in the top right corner under the buttons, on the same
-        /// cream pill as the home screen's: a coin on the left, the number on the right.
-        /// The Save Points in the bank sit on a pill just like it straight below.
-        /// </summary>
-        void BuildCoinsBox()
+        /// <summary>One count on a cream pill: its box, its words, and how wide it wants to be.</summary>
+        class Pill
         {
-            var parent = hudButtons != null ? hudButtons.parent as RectTransform
-                       : scorePanel != null ? scorePanel.parent as RectTransform : null;
-            if (parent == null) return;
-            _coinsLabel = HudPill(parent, "CoinsPill", CardArt.Coin(), 1f, CardArt.CoinTextColor,
-                                  hudPillsAt, out _coinsBox);
-            Hug(_coinsLabel);
-            UpdateCoins();
-
-            if (!hudSavePoints) return;
-            var saveSprite = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
-            if (saveSprite == null) saveSprite = Resources.Load<Sprite>("PowerUps/" + savePointName);
-            _savesLabel = HudPill(parent, "SavePointsPill", saveSprite, hudSavePointIconGrow,
-                                  hudSavePointsTextColor, hudPillsAt, out _savesBox);
-            Hug(_savesLabel);
-            UpdateSavePoints();
+            public RectTransform Box;
+            public TMP_Text Label;
+            public float Height, Wants;
         }
 
-        /// <summary>A pill's words at their full size, the pill fitted round them rather than they shrunk to it.</summary>
-        static void Hug(TMP_Text label)
+        RectTransform PillParent
         {
-            label.enableAutoSizing = false;
-            label.fontSize = label.fontSizeMax;
-            label.alignment = TextAlignmentOptions.Center;
-        }
-
-        /// <summary>
-        /// The pills in a row from the right: Settings in the corner, the Save Points left
-        /// of it and the coins left of those. Run whenever a pill's width changes.
-        /// </summary>
-        void LayOutPills()
-        {
-            float x = hudPillsAt.x;
-            foreach (var box in new[] { _settingsBox, _savesBox, _coinsBox })
+            get
             {
-                if (box == null) continue;
-                box.anchoredPosition = new Vector2(x, hudPillsAt.y);
-                x -= box.sizeDelta.x + hudPillGap;
+                return hudButtons != null ? hudButtons.parent as RectTransform
+                     : scorePanel != null ? scorePanel.parent as RectTransform : null;
             }
         }
 
         /// <summary>
-        /// A count on a cream pill in the top right corner, as on the home screen: a picture
-        /// at the left end and the number, bold and right-aligned, filling the rest.
+        /// The coins in the bank, top right beside Settings, on the same cream pill as the
+        /// home screen's. Under Settings, a column: the Save Points in the bank, then the
+        /// four power-ups' charges.
         /// </summary>
-        TMP_Text HudPill(RectTransform parent, string name, Sprite sprite, float iconGrow,
-                         Color textColor, Vector2 at, out RectTransform box)
+        void BuildCoinsBox()
         {
-            var pill = UiFactory.Panel(parent, name, hudPillColor);
-            pill.type = Image.Type.Sliced;
-            pill.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, hudPillSize.y * 0.5f);
-            pill.raycastTarget = false;
-            box = pill.rectTransform;
+            var parent = PillParent;
+            if (parent == null) return;
+            _coins = HudPill(parent, "CoinsPill", CardArt.Coin(), 1f, 1f, CardArt.CoinTextColor, hudPillSize.y);
+            _coinsBox = _coins.Box;
+            _coinsLabel = _coins.Label;
+            UpdateCoins();
+
+            if (hudSavePoints)
+            {
+                var sprite = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
+                if (sprite == null) sprite = Resources.Load<Sprite>("PowerUps/" + savePointName);
+                _saves = HudPill(parent, "SavePointsPill", sprite, 1f, hudSavePointIconSize,
+                                 hudSavePointsTextColor, hudColumnHeight);
+                _column.Add(_saves);
+                UpdateSavePoints();
+            }
+            if (hudPowerUps)
+            {
+                PowerPill(parent, firePowerUpName, hudFireTextColor, _fireCharges);
+                PowerPill(parent, icePowerUpName, hudIceTextColor, _iceCharges);
+                PowerPill(parent, slashPowerUpName, hudSlashTextColor, _slashCharges);
+                PowerPill(parent, turtlePowerUpName, hudTurtleTextColor, _turtleCharges);
+            }
+        }
+
+        void PowerPill(RectTransform parent, string powerUp, Color color, int charges)
+        {
+            var sprite = Resources.Load<Sprite>("PowerUps/Cards/" + powerUp + "Icon");
+            if (sprite == null) sprite = Resources.Load<Sprite>("PowerUps/" + powerUp);
+            var pill = HudPill(parent, powerUp + "Pill", sprite, 1f, 1f, color, hudColumnHeight);
+            _column.Add(pill);
+            _powerPills[powerUp] = pill;
+            ShowCharges(powerUp, charges);
+        }
+
+        /// <summary>A power-up's pill shows its charges, the same count as its key.</summary>
+        void ShowCharges(string powerUp, int charges)
+        {
+            Pill pill;
+            if (!_powerPills.TryGetValue(powerUp, out pill)) return;
+            pill.Label.text = charges.ToString("N0");
+            FitPill(pill);
+        }
+
+        /// <summary>
+        /// A count on a cream pill, as on the home screen: a picture at the left end and the
+        /// bold number beside it, with <see cref="hudPillPadding"/> clear at both ends.
+        /// <paramref name="fill"/> is how much of the sprite the picture covers (a gear with
+        /// room round it is less than 1), so the visible picture is what gets the room;
+        /// <paramref name="size"/> sizes it against the coin.
+        /// </summary>
+        Pill HudPill(RectTransform parent, string name, Sprite sprite, float fill, float size,
+                     Color textColor, float height)
+        {
+            var img = UiFactory.Panel(parent, name, hudPillColor);
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, height * 0.5f);
+            img.raycastTarget = false;
+            var box = img.rectTransform;
             box.anchorMin = box.anchorMax = new Vector2(1f, 1f);
             box.pivot = new Vector2(1f, 1f);
-            box.sizeDelta = hudPillSize;
-            box.anchoredPosition = at;
+            box.sizeDelta = new Vector2(hudPillSize.x, height);
+            box.anchoredPosition = hudPillsAt;
 
-            float icon = hudPillSize.y * (52f / 68f);
+            // The picture, as tall as the pill allows with a little room above and below.
+            float icon = Mathf.Min(height * (52f / 68f) * size, height - 6f);
             if (sprite != null)
             {
-                var img = UiFactory.Panel(box, "Icon", Color.white, sprite);
-                img.type = Image.Type.Simple;
-                img.preserveAspect = true;
-                img.raycastTarget = false;
-                var irt = img.rectTransform;
+                var pic = UiFactory.Panel(box, "Icon", Color.white, sprite);
+                pic.type = Image.Type.Simple;
+                pic.preserveAspect = true;
+                pic.raycastTarget = false;
+                var irt = pic.rectTransform;
                 irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
                 irt.pivot = new Vector2(0.5f, 0.5f);
-                irt.sizeDelta = new Vector2(icon, icon) * iconGrow;
-                irt.anchoredPosition = new Vector2(10f + icon * 0.5f, 0f);
+                irt.sizeDelta = Vector2.one * icon / Mathf.Clamp(fill, 0.1f, 1f);
+                irt.anchoredPosition = new Vector2(hudPillPadding + icon * 0.5f, 0f);
             }
 
             var lrt = UiFactory.Rect(box, "Amount");
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
-            lrt.offsetMin = new Vector2(icon + 18f, 0f);
-            lrt.offsetMax = new Vector2(-16f, 0f);
-            float size = hudPillSize.y * (36f / 68f);
-            var l = UiFactory.Label(lrt, "Label", "0", size, textColor);
+            lrt.offsetMin = new Vector2(hudPillPadding + icon + 8f, 0f);
+            lrt.offsetMax = new Vector2(-hudPillPadding, 0f);
+            float textSize = height * (36f / 68f);
+            var l = UiFactory.Label(lrt, "Label", "0", textSize, textColor);
             l.fontStyle = FontStyles.Bold;
-            l.alignment = TextAlignmentOptions.Right;
+            l.alignment = TextAlignmentOptions.Center;
             l.textWrappingMode = TextWrappingModes.NoWrap;
-            l.enableAutoSizing = true;
-            l.fontSizeMax = size;
-            l.fontSizeMin = size * 0.55f;
-            return l;
+            return new Pill { Box = box, Label = l, Height = height, Wants = hudPillSize.x };
+        }
+
+        /// <summary>Works out how wide a pill wants to be for its picture and words, then lays them all out.</summary>
+        void FitPill(Pill pill)
+        {
+            if (pill == null) return;
+            var area = (RectTransform)pill.Label.transform.parent;
+            float words = pill.Label.GetPreferredValues(pill.Label.text).x;
+            float sides = area.offsetMin.x - area.offsetMax.x;
+            pill.Wants = Mathf.Min(Mathf.Max(pill.Height * 1.8f, sides + words + 4f), hudPillSize.x * 2f);
+            LayOutPills();
+        }
+
+        /// <summary>
+        /// Coins and Settings in a row from the top right corner, Settings in the corner;
+        /// under Settings, the column, every pill in it as wide as the widest and their
+        /// right ends lined up. Run whenever a pill's width changes.
+        /// </summary>
+        void LayOutPills()
+        {
+            float x = hudPillsAt.x;
+            foreach (var pill in new[] { _settings, _coins })
+            {
+                if (pill == null) continue;
+                pill.Box.sizeDelta = new Vector2(pill.Wants, pill.Height);
+                pill.Box.anchoredPosition = new Vector2(x, hudPillsAt.y);
+                x -= pill.Wants + hudPillGap;
+            }
+
+            float wide = 0f;
+            foreach (var pill in _column) wide = Mathf.Max(wide, pill.Wants);
+            float y = hudPillsAt.y - hudPillSize.y - hudPillGap;
+            foreach (var pill in _column)
+            {
+                pill.Box.sizeDelta = new Vector2(wide, pill.Height);
+                pill.Box.anchoredPosition = new Vector2(hudPillsAt.x, y);
+                y -= pill.Height + hudColumnGap;
+            }
         }
 
         void UpdateSavePoints()
         {
-            if (_savesLabel == null) return;
-            _savesLabel.text = Progress.Banked(savePointName).ToString("N0");
-            FitPill(_savesBox, _savesLabel, hudPillSize.x);
-        }
-
-        /// <summary>A pill made just wide enough for its picture and words, up to <paramref name="most"/>.</summary>
-        void FitPill(RectTransform box, TMP_Text label, float most)
-        {
-            if (box == null || label == null) return;
-            var area = (RectTransform)label.transform.parent;
-            float words = label.GetPreferredValues(label.text).x;
-            float sides = area.offsetMin.x - area.offsetMax.x;
-            float w = Mathf.Max(hudPillSize.y * 1.8f, sides + words + 6f);
-            box.sizeDelta = new Vector2(Mathf.Min(w, most), hudPillSize.y);
-            LayOutPills();
+            if (_saves == null) return;
+            _saves.Label.text = Progress.Banked(savePointName).ToString("N0");
+            FitPill(_saves);
         }
 
         /// <summary>
@@ -1221,20 +1287,17 @@ namespace PawType
         /// </summary>
         void BuildSettings()
         {
-            var parent = hudButtons != null ? hudButtons.parent as RectTransform
-                       : scorePanel != null ? scorePanel.parent as RectTransform : null;
+            var parent = PillParent;
             if (parent == null) return;
             // The old row of icons is gone; Settings takes its place.
             if (hudButtons != null) hudButtons.gameObject.SetActive(false);
-            RectTransform box;
-            var label = HudPill(parent, "SettingsPill", UiFactory.LoadIcon(hudSettingsIcon), hudSettingsIconGrow,
-                                hudSettingsTextColor, hudPillsAt, out box);
-            _settingsBox = box;
-            label.text = "Settings";
-            label.enableAutoSizing = false;
-            label.fontSize = hudSettingsTextSize;
-            label.alignment = TextAlignmentOptions.Center;
-            FitPill(box, label, hudPillSize.x * 2f);
+            // The gear sprite has room round it: it covers about half its square.
+            _settings = HudPill(parent, "SettingsPill", UiFactory.LoadIcon(hudSettingsIcon), 0.48f,
+                                hudSettingsGearSize, hudSettingsTextColor, hudPillSize.y);
+            var box = _settings.Box;
+            _settings.Label.text = "Settings";
+            _settings.Label.fontSize = hudSettingsTextSize;
+            FitPill(_settings);
 
             // The whole pill is the button, and gives a little as it is pressed.
             var pill = box.GetComponent<Image>();
