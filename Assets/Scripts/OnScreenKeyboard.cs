@@ -64,15 +64,8 @@ namespace PawType
         [Header("Power-ups (flank the space bar)")]
         [SerializeField] string[] powerUpsLeft = { "Fire", "Ice" };
         [SerializeField] string[] powerUpsRight = { "Slash", "Turtle" };
-        [SerializeField] string powerUpResourcePrefix = "PowerUps/";
-        [SerializeField] Color powerUpKeyColor = Color.white;
-        [Tooltip("Each power-up key's background is Resources/<prefix><name><this>, a 9-sliced " +
-                 "tile, so it stretches to the key's height. Missing → the plain key sprite.")]
-        [SerializeField] string powerUpTileSuffix = "Tile";
-        [Tooltip("How far the icon sits in from the key's edges, as a share of its width. " +
-                 "Matches where the art sat in the tile it was cut from.")]
-        [SerializeField, Range(0f, 0.4f)] float powerUpIconInset = 0.105f;
-        [SerializeField] Color chargeTextColor = new Color(0.27f, 0.20f, 0.16f, 1f);
+        [Tooltip("A power-up key with no charges left: how faded it is.")]
+        [SerializeField, Range(0f, 1f)] float powerUpEmptyAlpha = 0.45f;
 
         [Header("Metrics (reference units)")]
         [SerializeField] float sidePadding = 8f;
@@ -87,7 +80,8 @@ namespace PawType
         [SerializeField] Color panelColor = new Color(0.949f, 0.867f, 0.776f, 1f);
         [SerializeField] Color letterKeyColor = new Color(0.992f, 0.922f, 0.859f, 1f);
         [SerializeField] Color letterKeyLip = new Color(0.824f, 0.671f, 0.525f, 1f);
-        [Tooltip("Shift and del.")]
+        [Tooltip("Shift and del. They wear the space bar's colours now, so these only matter " +
+                 "where a key sprite replaces the drawn caps.")]
         [SerializeField] Color specialKeyColor = new Color(0.961f, 0.769f, 0.631f, 1f);
         [SerializeField] Color specialKeyLip = new Color(0.839f, 0.596f, 0.431f, 1f);
         [SerializeField] Color specialTextColor = new Color(0.557f, 0.337f, 0.220f, 1f);
@@ -205,7 +199,7 @@ namespace PawType
             {
                 var img = _shiftButton.GetComponent<Image>();
                 if (img == null) { }
-                else if (keySprite != null) img.color = on ? shiftArmedColor : specialKeyColor;
+                else if (keySprite != null) img.color = on ? shiftArmedColor : spaceKeyColor;
                 else img.sprite = on ? _shiftArmedCap : _specialCap;
             }
         }
@@ -221,7 +215,11 @@ namespace PawType
         public void SetPowerUpInteractable(string name, bool on)
         {
             Button b;
-            if (_powerUpButtons.TryGetValue(name, out b) && b != null) b.interactable = on;
+            if (!_powerUpButtons.TryGetValue(name, out b) || b == null) return;
+            b.interactable = on;
+            // Greyed by the button's disabled tint, and faded as a whole, count and all.
+            var g = b.GetComponent<CanvasGroup>();
+            if (g != null) g.alpha = on ? 1f : powerUpEmptyAlpha;
         }
 
         /// <summary>
@@ -232,10 +230,7 @@ namespace PawType
         {
             TMPro.TMP_Text t;
             if (_powerUpCharges.TryGetValue(name, out t) && t != null)
-            {
-                t.text = charges > 0 ? charges.ToString() : "";
-                t.gameObject.SetActive(charges > 0);
-            }
+                t.text = Mathf.Max(0, charges).ToString();
             SetPowerUpInteractable(name, charges > 0);
         }
 
@@ -278,7 +273,8 @@ namespace PawType
             _press = null;
             _backspaceKey = null;
             _shift = false;
-            _specialCap = Cap(specialKeyColor, specialKeyLip, keyLip);
+            // Shift and del wear the space bar's colours.
+            _specialCap = Cap(spaceKeyColor, spaceKeyLip, keyLip, spaceKeyTop);
             _shiftArmedCap = Cap(shiftArmedColor, shiftArmedLip, keyLip);
 
             // Row 0 and 1 — plain letters.
@@ -306,9 +302,7 @@ namespace PawType
             // The keys can shine; the bursts draw over them all.
             if (pressEffects)
             {
-                foreach (var k in _keys)
-                    if (k.Kind != Kind.PowerUpLeft && k.Kind != Kind.PowerUpRight)
-                        UiShine.On(k.Rt.GetComponent<Image>(), 0f);
+                foreach (var k in _keys) UiShine.On(k.Rt.GetComponent<Image>(), 0f);
                 _fx = UiFactory.Rect(rt, "PressFx");
                 _fx.anchorMin = Vector2.zero;
                 _fx.anchorMax = Vector2.one;
@@ -396,27 +390,22 @@ namespace PawType
             }
             else
             {
-                btn = CapButton(parent, "Key_" + kind, glyph, keyFontSize * 0.62f, specialKeyColor,
-                                _specialCap, specialTextColor, keyLip);
-                // An icon over the word, as on a phone keyboard: the word sits low on the
-                // face and the icon fills the space above it.
+                // Just the icon, centred on the face, in the space bar's colours.
+                btn = CapButton(parent, "Key_" + kind, "", keyFontSize * 0.62f, spaceKeyColor,
+                                _specialCap, spaceTextColor, keyLip);
                 var label = btn.GetComponentInChildren<TMPro.TMP_Text>();
-                var face = label != null ? (RectTransform)label.rectTransform.parent : null;
-                if (face != null && face != btn.transform)
-                {
-                    label.rectTransform.anchorMin = new Vector2(0f, 0.06f);
-                    label.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-                    var icon = UiFactory.Rect(face, "Icon");
-                    icon.anchorMin = new Vector2(0.2f, 0.5f);
-                    icon.anchorMax = new Vector2(0.8f, 0.9f);
-                    icon.offsetMin = Vector2.zero;
-                    icon.offsetMax = Vector2.zero;
-                    var img = icon.gameObject.AddComponent<Image>();
-                    img.sprite = kind == Kind.Shift ? KeyArt.ShiftArrow() : KeyArt.Backspace();
-                    img.preserveAspect = true;
-                    img.color = specialTextColor;
-                    img.raycastTarget = false;
-                }
+                var face = label != null ? (RectTransform)label.rectTransform.parent : (RectTransform)btn.transform;
+                if (label != null) label.gameObject.SetActive(false);
+                var icon = UiFactory.Rect(face, "Icon");
+                icon.anchorMin = new Vector2(0.2f, 0.2f);
+                icon.anchorMax = new Vector2(0.8f, 0.8f);
+                icon.offsetMin = Vector2.zero;
+                icon.offsetMax = Vector2.zero;
+                var img = icon.gameObject.AddComponent<Image>();
+                img.sprite = kind == Kind.Shift ? KeyArt.ShiftArrow() : KeyArt.Backspace();
+                img.preserveAspect = true;
+                img.color = spaceTextColor;
+                img.raycastTarget = false;
             }
             var keyRt = (RectTransform)btn.transform;
             if (kind == Kind.Backspace) _backspaceKey = keyRt;
@@ -509,36 +498,64 @@ namespace PawType
             return btn;
         }
 
+        /// <summary>
+        /// A power-up key, on the same cap as the letters: its picture on the face, and its
+        /// charges in the corner in the power-up's own colour (as on its pill in the game's
+        /// corner). With none left it shows 0 and is greyed out and faded.
+        /// </summary>
         void AddPowerUp(RectTransform parent, string name, Kind kind, int slot)
         {
-            var tile = Resources.Load<Sprite>(powerUpResourcePrefix + name + powerUpTileSuffix);
-            var btn = UiFactory.IconButton(parent, "PowerUp_" + name,
-                                           UiFactory.LoadIcon(powerUpResourcePrefix + name,
-                                                              name == "Slash" ? UiFactory.ClawSlash() : null),
-                                           powerUpKeyColor, tile != null ? tile : keySprite,
-                                           tile != null ? powerUpIconInset : 0.12f);
+            var btn = CapButton(parent, "PowerUp_" + name, "", keyFontSize,
+                                letterKeyColor, Cap(letterKeyColor, letterKeyLip, keyLip),
+                                keyTextColor, keyLip);
+            var colors = btn.colors;
+            colors.disabledColor = new Color(0.72f, 0.72f, 0.72f, 1f);
+            btn.colors = colors;
+            var brt = (RectTransform)btn.transform;
+            var label = btn.GetComponentInChildren<TMPro.TMP_Text>();
+            var face = label != null ? (RectTransform)label.rectTransform.parent : brt;
+            if (label != null) label.gameObject.SetActive(false);
+
+            var sprite = PowerUpColors.Icon(name);
+            if (sprite == null && name == "Slash") sprite = UiFactory.ClawSlash();
+            if (sprite != null)
+            {
+                var icon = UiFactory.Rect(face, "Icon");
+                icon.anchorMin = new Vector2(0.1f, 0.24f);
+                icon.anchorMax = new Vector2(0.76f, 0.92f);
+                icon.offsetMin = icon.offsetMax = Vector2.zero;
+                var img = icon.gameObject.AddComponent<Image>();
+                img.sprite = sprite;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+            }
+
             string captured = name;
             btn.onClick.AddListener(delegate
             {
+                PlayPress(brt);
                 var h = PowerUpPressed;
                 if (h != null) h(captured);
             });
-            // Charge badge in the corner. Starts hidden; TypingGame drives it.
-            var brt = (RectTransform)btn.transform;
-            var badge = UiFactory.Rect(brt, "Charges");
-            badge.anchorMin = new Vector2(0.42f, 0f);
-            badge.anchorMax = new Vector2(1f, 0.42f);
-            badge.offsetMin = Vector2.zero;
-            badge.offsetMax = Vector2.zero;
-            var ct = UiFactory.Label(badge, "Label", "", keyFontSize * 0.72f, chargeTextColor);
+
+            // The count in the bottom right corner, bold in the power-up's colour. TypingGame drives it.
+            var badge = UiFactory.Rect(face, "Charges");
+            badge.anchorMin = new Vector2(0.38f, 0f);
+            badge.anchorMax = new Vector2(0.97f, 0.46f);
+            badge.offsetMin = badge.offsetMax = Vector2.zero;
+            var ct = UiFactory.Label(badge, "Label", "0", keyFontSize * 0.7f, PowerUpColors.For(name));
+            ct.fontStyle = TMPro.FontStyles.Bold;
+            ct.alignment = TMPro.TextAlignmentOptions.BottomRight;
+            ct.outlineWidth = 0.2f;
+            ct.outlineColor = letterKeyColor;
             // Auto-sized because a two-digit count is nearly twice as wide as a one-digit
             // one, and the badge is a corner of a key, not a field that can grow.
             ct.enableAutoSizing = true;
-            ct.fontSizeMax = keyFontSize * 0.72f;
+            ct.fontSizeMax = keyFontSize * 0.7f;
             ct.fontSizeMin = keyFontSize * 0.42f;
-            ct.gameObject.SetActive(false);
             _powerUpCharges[name] = ct;
 
+            btn.gameObject.AddComponent<CanvasGroup>();
             _powerUpButtons[name] = btn;
             _keys.Add(new Key { Rt = brt, Kind = kind, Row = 3, Slot = slot });
         }

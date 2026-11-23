@@ -195,15 +195,11 @@ namespace PawType
         [Tooltip("... whether the Save Points and the power-ups are shown ...")]
         [SerializeField] bool hudSavePoints = true;
         [SerializeField] bool hudPowerUps = true;
-        [Tooltip("... the Save Points' number colour, and its picture's size against the " +
-                 "others' (the crystal is small inside its leaves) ...")]
+        [Tooltip("... and the Save Points' number colour, and its picture's size against the " +
+                 "others' (the crystal is small inside its leaves). Each power-up's number is " +
+                 "in its own colour, the same as on its key (PowerUpColors).")]
         [SerializeField] Color hudSavePointsTextColor = new Color(0.13f, 0.45f, 0.66f, 1f);
         [SerializeField, Range(0.5f, 1.5f)] float hudSavePointIconSize = 1.15f;
-        [Tooltip("... and each power-up's number colour: Fire, Ice, Slash, Turtle.")]
-        [SerializeField] Color hudFireTextColor = new Color(0.86f, 0.33f, 0.10f, 1f);
-        [SerializeField] Color hudIceTextColor = new Color(0.18f, 0.52f, 0.82f, 1f);
-        [SerializeField] Color hudSlashTextColor = new Color(0.50f, 0.36f, 0.74f, 1f);
-        [SerializeField] Color hudTurtleTextColor = new Color(0.27f, 0.55f, 0.18f, 1f);
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -1123,18 +1119,17 @@ namespace PawType
             }
             if (hudPowerUps)
             {
-                PowerPill(parent, firePowerUpName, hudFireTextColor, _fireCharges);
-                PowerPill(parent, icePowerUpName, hudIceTextColor, _iceCharges);
-                PowerPill(parent, slashPowerUpName, hudSlashTextColor, _slashCharges);
-                PowerPill(parent, turtlePowerUpName, hudTurtleTextColor, _turtleCharges);
+                PowerPill(parent, firePowerUpName, _fireCharges);
+                PowerPill(parent, icePowerUpName, _iceCharges);
+                PowerPill(parent, slashPowerUpName, _slashCharges);
+                PowerPill(parent, turtlePowerUpName, _turtleCharges);
             }
         }
 
-        void PowerPill(RectTransform parent, string powerUp, Color color, int charges)
+        void PowerPill(RectTransform parent, string powerUp, int charges)
         {
-            var sprite = Resources.Load<Sprite>("PowerUps/Cards/" + powerUp + "Icon");
-            if (sprite == null) sprite = Resources.Load<Sprite>("PowerUps/" + powerUp);
-            var pill = HudPill(parent, powerUp + "Pill", sprite, 1f, 1f, color, hudColumnHeight);
+            var pill = HudPill(parent, powerUp + "Pill", PowerUpColors.Icon(powerUp), 1f, 1f,
+                               PowerUpColors.For(powerUp), hudColumnHeight);
             _column.Add(pill);
             _powerPills[powerUp] = pill;
             ShowCharges(powerUp, charges);
