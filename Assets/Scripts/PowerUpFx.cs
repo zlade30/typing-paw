@@ -334,10 +334,10 @@ namespace PawType
         {
             switch (k)
             {
-                case Kind.Fire: return "FIRE!";
+                case Kind.Fire: return "FLAME!";
                 case Kind.Ice: return "FREEZE!";
                 case Kind.Slash: return "SLASH!";
-                default: return "SLOW-MO!";
+                default: return "SLOW!";
             }
         }
 
