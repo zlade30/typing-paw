@@ -143,11 +143,15 @@ namespace PawType
         [Header("Fire power-up")]
         [Tooltip("Name of the power-up key that burns the mistake pile away.")]
         [SerializeField] string firePowerUpName = "Fire";
+        [Tooltip("The word typed to use it.")]
+        [SerializeField] string fireWord = "flame";
         [Tooltip("Charges banked at the start of a run.")]
         [SerializeField] int startingFireCharges = 10;
 
         [Header("Slash power-up")]
         [SerializeField] string slashPowerUpName = "Slash";
+        [Tooltip("The word typed to use it.")]
+        [SerializeField] string slashWord = "slash";
         [SerializeField] SlashEffect slash;
         [Tooltip("Charges banked at the start of a run. Nothing refills Slash during one " +
                  "— no parchment earns it the way red earns Fire — so this is the whole " +
@@ -156,12 +160,16 @@ namespace PawType
 
         [Header("Turtle power-up")]
         [SerializeField] string turtlePowerUpName = "Turtle";
+        [Tooltip("The word typed to use it.")]
+        [SerializeField] string turtleWord = "slow";
         [Tooltip("Charges banked at the start of a run. As with Slash, nothing refills " +
                  "Turtle during one.")]
         [SerializeField] int startingTurtleCharges = 10;
 
         [Header("Ice power-up")]
         [SerializeField] string icePowerUpName = "Ice";
+        [Tooltip("The word typed to use it.")]
+        [SerializeField] string iceWord = "freeze";
         [SerializeField] int startingIceCharges = 10;
 
         [Header("Look")]
@@ -575,27 +583,27 @@ namespace PawType
         }
 
         /// <summary>
-        /// The power-up whose name is typed in full (either case), if it has a charge to
-        /// spend; null otherwise. A falling word that starts the same way wins: "fire" does
-        /// nothing while "fireman" is still on its way down.
+        /// The power-up whose word is typed in full (either case), if it has a charge to
+        /// spend; null otherwise. A falling word that starts the same way wins: "flame" does
+        /// nothing while "flames" is still on its way down.
         /// </summary>
         string TypedPowerUp(string typed)
         {
             if (string.IsNullOrEmpty(typed)) return null;
             if (spawner != null && spawner.AnyActiveWordStartsWith(typed)) return null;
             foreach (var name in PowerUpNames())
-                if (Charges(name) > 0 && string.Equals(typed, name, StringComparison.OrdinalIgnoreCase))
+                if (Charges(name) > 0 && string.Equals(typed, Word(name), StringComparison.OrdinalIgnoreCase))
                     return name;
             return null;
         }
 
-        /// <summary>Whether the letters so far are on the way to a power-up's name.</summary>
+        /// <summary>Whether the letters so far are on the way to a power-up's word.</summary>
         bool TypingPowerUp(string typed)
         {
             if (string.IsNullOrEmpty(typed)) return false;
             foreach (var name in PowerUpNames())
-                if (Charges(name) > 0 && !string.IsNullOrEmpty(name)
-                    && name.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+                if (Charges(name) > 0 && !string.IsNullOrEmpty(Word(name))
+                    && Word(name).StartsWith(typed, StringComparison.OrdinalIgnoreCase))
                     return true;
             return false;
         }
@@ -606,6 +614,16 @@ namespace PawType
             yield return icePowerUpName;
             yield return slashPowerUpName;
             yield return turtlePowerUpName;
+        }
+
+        /// <summary>The word typed to use a power-up.</summary>
+        string Word(string powerUp)
+        {
+            if (powerUp == firePowerUpName) return fireWord;
+            if (powerUp == icePowerUpName) return iceWord;
+            if (powerUp == slashPowerUpName) return slashWord;
+            if (powerUp == turtlePowerUpName) return turtleWord;
+            return null;
         }
 
         int Charges(string powerUp)
@@ -649,7 +667,7 @@ namespace PawType
             }
             else if (TypedPowerUp(buffer.Value) != null)
             {
-                // A power-up's name typed in full uses it, the way its key used to.
+                // A power-up's word typed in full uses it, the way its key used to.
                 string powerUp = TypedPowerUp(buffer.Value);
                 buffer.Clear();
                 HandlePowerUp(powerUp);
@@ -658,7 +676,7 @@ namespace PawType
             {
                 // Counted wrong whether or not the buffer is set to clear itself, so the
                 // accuracy on the level card does not change meaning with a tunable.
-                // Letters on the way to a power-up's name are not wrong.
+                // Letters on the way to a power-up's word are not wrong.
                 bool dead = spawner != null && buffer.Value.Length > 0
                             && !spawner.AnyActiveWordStartsWith(buffer.Value)
                             && !TypingPowerUp(buffer.Value);

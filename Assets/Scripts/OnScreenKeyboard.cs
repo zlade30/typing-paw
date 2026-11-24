@@ -63,7 +63,7 @@ namespace PawType
 
         [Header("Power-ups (flank the space bar)")]
         [Tooltip("Off: no power-up keys, the space bar runs the whole row, and a power-up " +
-                 "is used by typing its name instead.")]
+                 "is used by typing its word instead (flame, freeze, slash, slow).")]
         [SerializeField] bool showPowerUpKeys = false;
         [SerializeField] string[] powerUpsLeft = { "Fire", "Ice" };
         [SerializeField] string[] powerUpsRight = { "Slash", "Turtle" };
