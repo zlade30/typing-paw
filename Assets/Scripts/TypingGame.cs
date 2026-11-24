@@ -405,12 +405,12 @@ namespace PawType
             if (goalMeter != null) goalMeter.Build();
             if (comboFx != null) comboFx.Build();
             if (slash != null) slash.Build();
-            // Keys exist only after keyboard.Build(), so the orb targets are resolved here.
-            if (spawner != null && keyboard != null)
-                spawner.SetCollectTargets(keyboard.GetPowerUpRect(firePowerUpName),
-                                          keyboard.GetPowerUpRect(icePowerUpName));
-
             BuildHud();
+            // Keys exist only after keyboard.Build(), and the pills only after BuildHud(),
+            // so the orb targets are resolved here.
+            if (spawner != null)
+                spawner.SetCollectTargets(PowerUpAnchor(firePowerUpName),
+                                          PowerUpAnchor(icePowerUpName));
             BuildPowerUpFx();
             BuildGameOver();
             BuildLevelCard();
@@ -559,7 +559,62 @@ namespace PawType
         void PowerUpMoment(PowerUpFx.Kind kind, string powerUp, Func<bool> lasting = null)
         {
             if (_powerFx == null) return;
-            _powerFx.Play(kind, keyboard != null ? keyboard.GetPowerUpRect(powerUp) : null, lasting);
+            _powerFx.Play(kind, PowerUpAnchor(powerUp), lasting);
+        }
+
+        /// <summary>
+        /// Where a power-up lives on screen: its key, or, with the power-up keys hidden,
+        /// its pill in the corner. The charges fly to it and its big moment leaps from it.
+        /// </summary>
+        RectTransform PowerUpAnchor(string powerUp)
+        {
+            var key = keyboard != null ? keyboard.GetPowerUpRect(powerUp) : null;
+            if (key != null) return key;
+            Pill pill;
+            return _powerPills.TryGetValue(powerUp, out pill) && pill != null ? pill.Box : null;
+        }
+
+        /// <summary>
+        /// The power-up whose name is typed in full (either case), if it has a charge to
+        /// spend; null otherwise. A falling word that starts the same way wins: "fire" does
+        /// nothing while "fireman" is still on its way down.
+        /// </summary>
+        string TypedPowerUp(string typed)
+        {
+            if (string.IsNullOrEmpty(typed)) return null;
+            if (spawner != null && spawner.AnyActiveWordStartsWith(typed)) return null;
+            foreach (var name in PowerUpNames())
+                if (Charges(name) > 0 && string.Equals(typed, name, StringComparison.OrdinalIgnoreCase))
+                    return name;
+            return null;
+        }
+
+        /// <summary>Whether the letters so far are on the way to a power-up's name.</summary>
+        bool TypingPowerUp(string typed)
+        {
+            if (string.IsNullOrEmpty(typed)) return false;
+            foreach (var name in PowerUpNames())
+                if (Charges(name) > 0 && !string.IsNullOrEmpty(name)
+                    && name.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        IEnumerable<string> PowerUpNames()
+        {
+            yield return firePowerUpName;
+            yield return icePowerUpName;
+            yield return slashPowerUpName;
+            yield return turtlePowerUpName;
+        }
+
+        int Charges(string powerUp)
+        {
+            if (powerUp == firePowerUpName) return _fireCharges;
+            if (powerUp == icePowerUpName) return _iceCharges;
+            if (powerUp == slashPowerUpName) return _slashCharges;
+            if (powerUp == turtlePowerUpName) return _turtleCharges;
+            return 0;
         }
 
         void StartRun()
@@ -592,12 +647,21 @@ namespace PawType
                 OnWordCleared(cleared);
                 buffer.Clear();
             }
+            else if (TypedPowerUp(buffer.Value) != null)
+            {
+                // A power-up's name typed in full uses it, the way its key used to.
+                string powerUp = TypedPowerUp(buffer.Value);
+                buffer.Clear();
+                HandlePowerUp(powerUp);
+            }
             else
             {
                 // Counted wrong whether or not the buffer is set to clear itself, so the
                 // accuracy on the level card does not change meaning with a tunable.
+                // Letters on the way to a power-up's name are not wrong.
                 bool dead = spawner != null && buffer.Value.Length > 0
-                            && !spawner.AnyActiveWordStartsWith(buffer.Value);
+                            && !spawner.AnyActiveWordStartsWith(buffer.Value)
+                            && !TypingPowerUp(buffer.Value);
                 if (dead)
                 {
                     _wrongKeys++;

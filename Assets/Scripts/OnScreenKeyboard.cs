@@ -62,6 +62,9 @@ namespace PawType
         [SerializeField] string spaceGlyph = "space";
 
         [Header("Power-ups (flank the space bar)")]
+        [Tooltip("Off: no power-up keys, the space bar runs the whole row, and a power-up " +
+                 "is used by typing its name instead.")]
+        [SerializeField] bool showPowerUpKeys = false;
         [SerializeField] string[] powerUpsLeft = { "Fire", "Ice" };
         [SerializeField] string[] powerUpsRight = { "Slash", "Turtle" };
         [Tooltip("A power-up key with no charges left: how faded it is.")]
@@ -290,9 +293,11 @@ namespace PawType
 
             // Row 3 — power-ups flanking the space bar. 123, globe and return were removed:
             // single words are typed and submit happens automatically on match.
-            for (int i = 0; i < powerUpsLeft.Length; i++) AddPowerUp(rt, powerUpsLeft[i], Kind.PowerUpLeft, i);
+            if (showPowerUpKeys)
+                for (int i = 0; i < powerUpsLeft.Length; i++) AddPowerUp(rt, powerUpsLeft[i], Kind.PowerUpLeft, i);
             AddSpecial(rt, Kind.Space, spaceGlyph, 3, -1);
-            for (int i = 0; i < powerUpsRight.Length; i++) AddPowerUp(rt, powerUpsRight[i], Kind.PowerUpRight, i);
+            if (showPowerUpKeys)
+                for (int i = 0; i < powerUpsRight.Length; i++) AddPowerUp(rt, powerUpsRight[i], Kind.PowerUpRight, i);
 
             // The keys can shine; the bursts draw over them all.
             if (pressEffects)
@@ -598,7 +603,8 @@ namespace PawType
             float row2X0 = padL + (innerW - (row2Count * kw + Mathf.Max(0, row2Count - 1) * keyGap)) * 0.5f;
 
             // Row 3: [power-ups] [space fills the gap] [power-ups], flush to both margins.
-            int nL = powerUpsLeft.Length, nR = powerUpsRight.Length;
+            int nL = showPowerUpKeys ? powerUpsLeft.Length : 0;
+            int nR = showPowerUpKeys ? powerUpsRight.Length : 0;
             float leftBlock = nL > 0 ? nL * kw + nL * keyGap : 0f;              // includes trailing gap
             float rightBlock = nR > 0 ? nR * kw + nR * keyGap : 0f;             // includes leading gap
             float spaceX = padL + leftBlock;
