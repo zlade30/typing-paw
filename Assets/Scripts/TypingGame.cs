@@ -411,6 +411,7 @@ namespace PawType
                                           keyboard.GetPowerUpRect(icePowerUpName));
 
             BuildHud();
+            BuildPowerUpFx();
             BuildGameOver();
             BuildLevelCard();
 
@@ -471,6 +472,7 @@ namespace PawType
                 // player can see the pile, so this gives nothing away.
                 if (meter == null || !meter.BurnAway()) { GameAudio.Play(Sfx.Denied); return; }
                 GameAudio.Play(Sfx.Fire);
+                PowerUpMoment(PowerUpFx.Kind.Fire, firePowerUpName);
 
                 // Burning the pile away resets it to the limit's full room. The count
                 // moves now; the display catches up when the burn finishes, since
@@ -487,6 +489,7 @@ namespace PawType
                 // line advancing without adding to the pile or costing the combo.
                 if (!spawner.FreezeAll()) { GameAudio.Play(Sfx.Denied); return; }   // already frozen; keep the charge
                 GameAudio.Play(Sfx.Ice);
+                PowerUpMoment(PowerUpFx.Kind.Ice, icePowerUpName, () => spawner != null && spawner.Frozen);
                 SetIceCharges(_iceCharges - 1);
                 return;
             }
@@ -494,6 +497,7 @@ namespace PawType
             {
                 if (_slashCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
                 GameAudio.Play(Sfx.Slash);
+                PowerUpMoment(PowerUpFx.Kind.Slash, slashPowerUpName);
 
                 // The blades swing whether or not anything was in the way. A slash that
                 // visibly does nothing still reads as the power-up firing, where silence
@@ -531,11 +535,32 @@ namespace PawType
                 if (_turtleCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
                 if (!spawner.SlowAll()) { GameAudio.Play(Sfx.Denied); return; }      // already slowed; keep the charge
                 GameAudio.Play(Sfx.Turtle);
+                PowerUpMoment(PowerUpFx.Kind.Turtle, turtlePowerUpName, () => spawner != null && spawner.Slowed);
                 SetTurtleCharges(_turtleCharges - 1);
                 return;
             }
         }
 
+
+        PowerUpFx _powerFx;
+
+        /// <summary>The layer each power-up's big moment plays on, over the whole game.</summary>
+        void BuildPowerUpFx()
+        {
+            if (spawner == null) return;
+            var canvas = spawner.GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            _powerFx = PowerUpFx.Create((RectTransform)canvas.rootCanvas.transform,
+                                        (RectTransform)spawner.transform,
+                                        slash != null ? slash.transform as RectTransform : null,
+                                        meter != null ? meter.transform as RectTransform : null);
+        }
+
+        void PowerUpMoment(PowerUpFx.Kind kind, string powerUp, Func<bool> lasting = null)
+        {
+            if (_powerFx == null) return;
+            _powerFx.Play(kind, keyboard != null ? keyboard.GetPowerUpRect(powerUp) : null, lasting);
+        }
 
         void StartRun()
         {
@@ -663,6 +688,7 @@ namespace PawType
         void OfferSavePoint()
         {
             _state = State.SavePrompt;
+            if (_powerFx != null) _powerFx.Clear();
             if (spawner != null) { spawner.Running = false; spawner.SetTypedPrefix(""); }
             if (buffer != null) buffer.Clear();
             BreakCombo();
@@ -880,6 +906,7 @@ namespace PawType
         void GameOver()
         {
             _state = State.GameOver;
+            if (_powerFx != null) _powerFx.Clear();
             GameAudio.Play(Sfx.GameOver);
             if (spawner != null) spawner.Running = false;
             SaveBestLevel(_level);
@@ -1018,6 +1045,7 @@ namespace PawType
         void FinishLevel()
         {
             _state = State.LevelUp;
+            if (_powerFx != null) _powerFx.Clear();
             GameAudio.Play(Sfx.LevelClear);
             if (spawner != null) spawner.Running = false;
             if (buffer != null) buffer.Clear();
