@@ -232,14 +232,14 @@ namespace PawType
         [Tooltip("Settings, on a pill like the coins' in the top right corner: its picture " +
                  "(Resources/Icons) and its word's colour and size. It pauses the game while " +
                  "Settings is open.")]
-        [SerializeField] string hudSettingsIcon = "Icons/Gear";
-        [Tooltip("The gear's size against the coin.")]
-        [SerializeField, Range(0.5f, 1.5f)] float hudSettingsGearSize = 0.85f;
+        [SerializeField] string hudSettingsIcon = "Icons/PawSettings";
+        [Tooltip("How big the Settings and Back pictures are in their pills (1 fills the pill's height but for a little room).")]
+        [SerializeField, Range(0.5f, 1.5f)] float hudBadgeIconSize = 1.1f;
         [SerializeField] Color hudSettingsTextColor = new Color(0.45f, 0.33f, 0.45f, 1f);
         [SerializeField] float hudSettingsTextSize = 30f;
         [Tooltip("The Back pill's picture, under Resources: it sits over LVL, in Settings' " +
                  "style, and takes the player home.")]
-        [SerializeField] string hudBackIcon = "Icons/Back";
+        [SerializeField] string hudBackIcon = "Icons/PawBack";
         [Tooltip("Room between the Back pill and the LVL box under it.")]
         [SerializeField] float hudBackGap = 12f;
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
@@ -1594,8 +1594,8 @@ namespace PawType
             // The old row of icons is gone; Settings takes its place.
             if (hudButtons != null) hudButtons.gameObject.SetActive(false);
             // The gear sprite has room round it: it covers about half its square.
-            _settings = HudPill(parent, "SettingsPill", UiFactory.LoadIcon(hudSettingsIcon), 0.48f,
-                                hudSettingsGearSize, hudSettingsTextColor, hudPillSize.y);
+            _settings = HudPill(parent, "SettingsPill", UiFactory.LoadIcon(hudSettingsIcon), 1f,
+                                hudBadgeIconSize, hudSettingsTextColor, hudPillSize.y);
             var box = _settings.Box;
             _settings.Label.text = "Settings";
             _settings.Label.fontSize = hudSettingsTextSize;
@@ -1649,8 +1649,8 @@ namespace PawType
         {
             var parent = PillParent;
             if (parent == null) return;
-            _back = HudPill(parent, "BackPill", UiFactory.LoadIcon(hudBackIcon), 0.48f,
-                            hudSettingsGearSize, hudSettingsTextColor, hudPillSize.y);
+            _back = HudPill(parent, "BackPill", UiFactory.LoadIcon(hudBackIcon), 1f,
+                            hudBadgeIconSize, hudSettingsTextColor, hudPillSize.y);
             _back.Label.text = "Back";
             _back.Label.fontSize = hudSettingsTextSize;
             FitPill(_back);
@@ -1822,13 +1822,15 @@ namespace PawType
             label.fontStyle = FontStyles.Bold;
             label.characterSpacing = 4f;
             float textW = label.GetPreferredValues("CONTINUE").x;
-            const float playSize = 34f, gap = 18f;
+            const float playSize = 64f, gap = 14f;
             float total = textW + gap + playSize;
             var lrt = label.rectTransform;
             lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
             lrt.sizeDelta = new Vector2(textW + 4f, 96f);
             lrt.anchoredPosition = new Vector2(-total * 0.5f + textW * 0.5f, 2f);
-            var play = UiFactory.Panel(_cardButton, "Play", Color.white, CardArt.Triangle());
+            var play = UiFactory.Panel(_cardButton, "Play", Color.white,
+                                       UiFactory.LoadIcon("Icons/PawPlay", CardArt.Triangle()));
+            play.preserveAspect = true;
             play.type = Image.Type.Simple;
             play.raycastTarget = false;
             Place(play.rectTransform, Vector2.one * playSize,

@@ -58,8 +58,8 @@ namespace PawType
         [Header("Settings")]
         [Tooltip("The Settings button under the coin count: its art, normal and pressed " +
                  "(Resources/Icons), size, and where it sits from the top right corner.")]
-        [SerializeField] string settingsIcon = "Icons/C_Settings";
-        [SerializeField] string settingsIconPressed = "Icons/CP_Settings";
+        [SerializeField] string settingsIcon = "Icons/PawSettings";
+        [SerializeField] string settingsIconPressed = "Icons/PawSettingsPressed";
         [SerializeField] float settingsSize = 84f;
         [SerializeField] Vector2 settingsFromCorner = new Vector2(28f, 116f);
         [SerializeField] float settingsCaptionSize = 24f;
@@ -118,8 +118,8 @@ namespace PawType
 
         static readonly Face PlayFace = new Face
         {
-            Icon = "HomeIconPlay", Label = "Play", Middle = new Vector2(720f, 200f), Width = 1145f,
-            IconHeight = 175f, FontSize = 230f, Gap = 48f,
+            Icon = "Icons/PawPlayCat", Label = "Play", Middle = new Vector2(720f, 200f), Width = 1145f,
+            IconHeight = 270f, FontSize = 230f, Gap = 48f,
             Text = new Color(0.13f, 0.4f, 0.04f), Outline = new Color(1f, 0.99f, 0.93f), OutlineWidth = 0.12f
         };
         static readonly Face ThemesFace = new Face
@@ -130,8 +130,8 @@ namespace PawType
         };
         static readonly Face ShopFace = new Face
         {
-            Icon = "HomeIconShop", Label = "Shop", Middle = new Vector2(238f, 153f), Width = 450f,
-            IconHeight = 112f, FontSize = 96f, Gap = 16f,
+            Icon = "Icons/PawShop", Label = "Shop", Middle = new Vector2(238f, 153f), Width = 450f,
+            IconHeight = 165f, FontSize = 96f, Gap = 16f,
             Text = Color.white, Outline = new Color(0.62f, 0.29f, 0.03f), OutlineWidth = 0.2f
         };
         static readonly Face AdsFace = new Face
@@ -327,7 +327,8 @@ namespace PawType
         /// takes the art's pixels to canvas units.</summary>
         static void DressFace(RectTransform button, Rect at, Face face, float k)
         {
-            var icon = Resources.Load<Sprite>("Home/" + face.Icon);
+            // A bare name is in Resources/Home; a path (Icons/...) is from Resources itself.
+            var icon = Resources.Load<Sprite>(face.Icon.Contains("/") ? face.Icon : "Home/" + face.Icon);
             float iconH = face.IconHeight * k;
             float iconW = icon != null ? iconH * icon.rect.width / Mathf.Max(1f, icon.rect.height) : 0f;
 
