@@ -23,6 +23,16 @@ namespace PawType
                  "tiles, in the same column.")]
         [SerializeField] Vector2 tileCentre = new Vector2(88f, -284f);
         [SerializeField] Vector2 tileSize = new Vector2(120f, 96f);
+
+        /// <summary>
+        /// Moves the tile, for when what sits above it in the column moves (the game's
+        /// Back button pushes LVL, SCORE and this down together).
+        /// </summary>
+        public void ShiftTile(Vector2 by)
+        {
+            tileCentre += by;
+            if (_tile != null) _tile.anchoredPosition = tileCentre;
+        }
         [Tooltip("The box behind COMBO and its timer, like LVL's and SCORE's: its colour " +
                  "(clear for none), its reach past the tile (left, bottom, right, top; the " +
                  "timer's room is added below) and its corners' radius.")]

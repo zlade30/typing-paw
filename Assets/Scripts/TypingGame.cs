@@ -237,6 +237,11 @@ namespace PawType
         [SerializeField, Range(0.5f, 1.5f)] float hudSettingsGearSize = 0.85f;
         [SerializeField] Color hudSettingsTextColor = new Color(0.45f, 0.33f, 0.45f, 1f);
         [SerializeField] float hudSettingsTextSize = 30f;
+        [Tooltip("The Back pill's picture, under Resources: it sits over LVL, in Settings' " +
+                 "style, and takes the player home.")]
+        [SerializeField] string hudBackIcon = "Icons/Back";
+        [Tooltip("Room between the Back pill and the LVL box under it.")]
+        [SerializeField] float hudBackGap = 12f;
         [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
@@ -1507,13 +1512,18 @@ namespace PawType
         /// </summary>
         void LayOutPills()
         {
-            float x = hudPillsAt.x;
-            foreach (var pill in new[] { _settings, _coins })
+            // Settings in the top-right corner; Coins in the middle of the top row.
+            if (_settings != null)
             {
-                if (pill == null) continue;
-                pill.Box.sizeDelta = new Vector2(pill.Wants, pill.Height);
-                pill.Box.anchoredPosition = new Vector2(x, hudPillsAt.y);
-                x -= pill.Wants + hudPillGap;
+                _settings.Box.sizeDelta = new Vector2(_settings.Wants, _settings.Height);
+                _settings.Box.anchoredPosition = hudPillsAt;
+            }
+            if (_coins != null)
+            {
+                var c = _coins.Box;
+                c.anchorMin = c.anchorMax = c.pivot = new Vector2(0.5f, 1f);
+                c.sizeDelta = new Vector2(_coins.Wants, _coins.Height);
+                c.anchoredPosition = new Vector2(0f, hudPillsAt.y);
             }
 
             float wide = 0f;
@@ -1623,7 +1633,64 @@ namespace PawType
             if (levelPanel != null) _levelLabel = HudTile(levelPanel, "LVL", hudLevelSize);
             if (scorePanel != null) _scoreLabel = HudTile(scorePanel, "SCORE", hudScoreSize);
             BuildCoinsBox();
-            BuildSettings();        }
+            BuildSettings();
+            BuildBack();
+        }
+
+        Pill _back;
+
+        /// <summary>
+        /// Back: a pill in Settings' style in the top-left corner, in the top row with Coins
+        /// and Settings, its left edge on LVL's box. LVL, SCORE and COMBO move down together
+        /// just enough to clear it. It takes the player home, as the game-over card's Home
+        /// does. Under the walkthrough's dim it cannot be pressed.
+        /// </summary>
+        void BuildBack()
+        {
+            var parent = PillParent;
+            if (parent == null) return;
+            _back = HudPill(parent, "BackPill", UiFactory.LoadIcon(hudBackIcon), 0.48f,
+                            hudSettingsGearSize, hudSettingsTextColor, hudPillSize.y);
+            _back.Label.text = "Back";
+            _back.Label.fontSize = hudSettingsTextSize;
+            FitPill(_back);
+
+            var box = _back.Box;
+            var pill = box.GetComponent<Image>();
+            pill.raycastTarget = true;
+            var btn = box.gameObject.AddComponent<Button>();
+            btn.targetGraphic = pill;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            btn.onClick.AddListener(GoHome);
+            GameAudio.TapOn(btn);
+
+            // In line with LVL's box on the left, and with the top row.
+            float left = 0f, boxTop = float.NaN;
+            if (levelPanel != null)
+            {
+                var c = new Vector3[4];
+                levelPanel.GetWorldCorners(c);
+                Vector3 bl = parent.InverseTransformPoint(c[0]), tl = parent.InverseTransformPoint(c[1]);
+                left = bl.x - hudBoxPadding.x - parent.rect.xMin;
+                boxTop = tl.y + hudBoxPadding.w;
+            }
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0f, 1f);
+            box.sizeDelta = new Vector2(_back.Wants, _back.Height);
+            box.anchoredPosition = new Vector2(left, hudPillsAt.y);
+
+            // The column under it moves down by however much it would overlap.
+            if (float.IsNaN(boxTop)) return;
+            float backBottom = parent.rect.yMax + hudPillsAt.y - _back.Height;
+            float drop = boxTop - (backBottom - hudBackGap);
+            if (drop <= 0f) return;
+            var by = new Vector2(0f, -drop);
+            levelPanel.anchoredPosition += by;
+            if (scorePanel != null) scorePanel.anchoredPosition += by;
+            if (comboFx != null) comboFx.ShiftTile(by);
+        }
 
         /// <summary>
         /// Between-level card. Same shape as the game-over card on purpose — the two are
