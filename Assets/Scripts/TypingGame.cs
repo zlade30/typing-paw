@@ -2113,7 +2113,7 @@ namespace PawType
 
             var haveRt = UiFactory.Rect(_saveRoot, "Have");
             Place(haveRt, new Vector2(400f, 40f), new Vector2(0f, haveY));
-            _saveHave = UiFactory.Label(haveRt, "Label", "You have 1", 28f, cardValueColor);
+            _saveHave = UiFactory.Label(haveRt, "Label", "You have 1", 28f, hudSavePointsTextColor);
             UiFactory.ShrinkToFit(_saveHave, 16f);
             _saveHave.fontStyle = FontStyles.Bold;
 
