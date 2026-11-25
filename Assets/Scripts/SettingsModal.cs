@@ -31,6 +31,7 @@ namespace PawType
             public Color button;
             public Color dim;
             public string soundIcon;
+            public string soundOffIcon;     // shown while Sound is off; none keeps soundIcon
             public string musicIcon;
 
             public static Look Default
@@ -45,7 +46,8 @@ namespace PawType
                         textColor = new Color(0.36f, 0.22f, 0.12f, 1f),
                         button = new Color(0.43f, 0.71f, 0.25f, 1f),
                         dim = new Color(0f, 0f, 0f, 0.6f),
-                        soundIcon = "Icons/C_Sound",
+                        soundIcon = "Icons/PawSoundOn",
+                        soundOffIcon = "Icons/PawSoundOff",
                         musicIcon = "Icons/C_NoteON1",
                     };
                 }
@@ -195,9 +197,9 @@ namespace PawType
             title.gameObject.AddComponent<CurvedText>().radius = 2.05f * ribbonW;
 
             // Sound and Music, each a row with its icon, its name and an on/off switch.
-            Row("Sound", look.soundIcon, new Vector2(0f, 62f), GameSound.SoundOn,
+            Row("Sound", look.soundIcon, look.soundOffIcon, new Vector2(0f, 62f), GameSound.SoundOn,
                 delegate (bool on) { GameSound.SoundOn = on; });
-            Row("Music", look.musicIcon, new Vector2(0f, -52f), GameSound.MusicOn,
+            Row("Music", look.musicIcon, null, new Vector2(0f, -52f), GameSound.MusicOn,
                 delegate (bool on) { GameSound.MusicOn = on; });
 
             // CLOSE: a green pill on a darker lip, inside a paler rim, as CONTINUE is.
@@ -237,8 +239,9 @@ namespace PawType
 
         readonly List<Switch> _switches = new List<Switch>();
 
-        /// <summary>A row on the modal: an icon, a name, and an on/off switch for it.</summary>
-        void Row(string name, string icon, Vector2 at, bool value, Action<bool> set)
+        /// <summary>A row on the modal: an icon, a name, and an on/off switch for it. With an
+        /// <paramref name="offIcon"/>, the icon changes to it while the switch is off.</summary>
+        void Row(string name, string icon, string offIcon, Vector2 at, bool value, Action<bool> set)
         {
             var row = UiFactory.Panel(_card, name + "Row", new Color(1f, 0.97f, 0.91f, 1f));
             row.pixelsPerUnitMultiplier = 20f / 26f;
@@ -247,9 +250,13 @@ namespace PawType
             var r = row.rectTransform;
 
             var sprite = UiFactory.LoadIcon(icon);
+            var offSprite = string.IsNullOrEmpty(offIcon) ? null : UiFactory.LoadIcon(offIcon);
+            if (offSprite == null) offSprite = sprite;
+            Image iconImage = null;
             if (sprite != null)
             {
-                var i = UiFactory.Panel(r, "Icon", Color.white, sprite);
+                var i = UiFactory.Panel(r, "Icon", Color.white, value ? sprite : offSprite);
+                iconImage = i;
                 i.type = Image.Type.Simple;
                 i.preserveAspect = true;
                 i.raycastTarget = false;
@@ -289,6 +296,7 @@ namespace PawType
             btn.onClick.AddListener(delegate
             {
                 sw.Value = !sw.Value;
+                if (iconImage != null) iconImage.sprite = sw.Value ? sprite : offSprite;
                 if (set != null) set(sw.Value);
                 GameAudio.Play(Sfx.Tap);
             });

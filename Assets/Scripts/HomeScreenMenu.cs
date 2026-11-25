@@ -63,8 +63,9 @@ namespace PawType
         [SerializeField] float settingsSize = 84f;
         [SerializeField] Vector2 settingsFromCorner = new Vector2(28f, 116f);
         [SerializeField] float settingsCaptionSize = 24f;
-        [Tooltip("The Sound and Music rows' icons (Resources/Icons), as on the game's buttons.")]
-        [SerializeField] string soundIcon = "Icons/C_Sound";
+        [Tooltip("The Sound and Music rows' icons (Resources/Icons); Sound has one for on and one for off.")]
+        [SerializeField] string soundIcon = "Icons/PawSoundOn";
+        [SerializeField] string soundOffIcon = "Icons/PawSoundOff";
         [SerializeField] string musicIcon = "Icons/C_NoteON1";
 
         [Header("Settings modal")]
@@ -118,14 +119,14 @@ namespace PawType
 
         static readonly Face PlayFace = new Face
         {
-            Icon = "Icons/PawPlayCat", Label = "Play", Middle = new Vector2(720f, 200f), Width = 1145f,
-            IconHeight = 270f, FontSize = 230f, Gap = 48f,
+            Icon = "Icons/PawPlay", Label = "Play", Middle = new Vector2(720f, 200f), Width = 1145f,
+            IconHeight = 230f, FontSize = 230f, Gap = 48f,
             Text = new Color(0.13f, 0.4f, 0.04f), Outline = new Color(1f, 0.99f, 0.93f), OutlineWidth = 0.12f
         };
         static readonly Face ThemesFace = new Face
         {
-            Icon = "HomeIconThemes", Label = "Themes", Middle = new Vector2(285f, 145f), Width = 465f,
-            IconHeight = 118f, FontSize = 90f, Gap = 14f,
+            Icon = "Icons/PawThemes", Label = "Themes", Middle = new Vector2(285f, 145f), Width = 465f,
+            IconHeight = 140f, FontSize = 90f, Gap = 14f,
             Text = new Color(0.42f, 0.22f, 0.08f), Outline = new Color(1f, 0.97f, 0.9f), OutlineWidth = 0f
         };
         static readonly Face ShopFace = new Face
@@ -136,7 +137,7 @@ namespace PawType
         };
         static readonly Face AdsFace = new Face
         {
-            Icon = "HomeIconAds", Label = "Watch\nAds", Middle = new Vector2(235f, 131f), Width = 445f,
+            Icon = "Icons/PawAds", Label = "Watch\nAds", Middle = new Vector2(235f, 131f), Width = 445f,
             IconHeight = 138f, FontSize = 74f, Gap = 14f, LineSpacing = -22f,
             Text = Color.white, Outline = new Color(0.36f, 0.13f, 0.58f), OutlineWidth = 0.2f
         };
@@ -244,6 +245,7 @@ namespace PawType
             look.button = modalButton;
             look.dim = modalDim;
             look.soundIcon = soundIcon;
+            look.soundOffIcon = soundOffIcon;
             look.musicIcon = musicIcon;
             SettingsModal.Open(_canvas, look);
         }

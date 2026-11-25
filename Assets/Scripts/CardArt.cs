@@ -92,12 +92,15 @@ namespace PawType
         public static readonly Color CoinTextColor = new Color(0.80f, 0.47f, 0.04f, 1f);
 
         /// <summary>
-        /// A gold coin with a paw stamped in it: a darker rim, a raised face, a shine on
-        /// its upper left. The shop's currency, drawn rather than imported.
+        /// A gold coin with a paw stamped in it: the icon pack's Icons/PawCoin, or, without
+        /// it, one drawn here (a darker rim, a raised face, a shine on its upper left).
         /// </summary>
         public static Sprite Coin()
         {
             if (_coin != null) return _coin;
+            // The paw coin from the icon pack, when it is there; else the drawn one below.
+            var art = Resources.Load<Sprite>("Icons/PawCoin");
+            if (art != null) return _coin = art;
             const int n = 96;
             var rim = new Color(0.86f, 0.55f, 0.08f, 1f);
             var face = new Color(1f, 0.80f, 0.22f, 1f);
