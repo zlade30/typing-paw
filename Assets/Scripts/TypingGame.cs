@@ -2048,13 +2048,13 @@ namespace PawType
         }
 
         /// <summary>
-        /// The card offered when the pile reaches the limit and a Save Point is banked: its icon,
-        /// "Keep going?", how many are left, and Continue or No thanks. Shares the game
+        /// The card offered when the pile reaches the limit and a Save Point is banked: KEEP
+        /// GOING? on the ribbon with the crystal on it, how many are left, and Continue or No thanks. Shares the game
         /// over card's dim and body.
         /// </summary>
         void BuildSavePrompt()
         {
-            const float cardW = 640f, cardH = 640f, grassRoom = 110f;
+            const float cardW = 640f, cardH = 520f, grassRoom = 110f;
             _saveRoot = UiFactory.Rect(gameOverPanel, "SavePoint");
             Place(_saveRoot, new Vector2(cardW, cardH), Vector2.zero);
 
@@ -2073,39 +2073,54 @@ namespace PawType
                       new Vector2(0f, -grassRoom * 0.5f));
             }
 
-            // The paw crystal from its shop card; the plain icon if that's missing.
+            // The ribbon across the top, KEEP GOING? bent along it, as the level card's title.
+            const float ribbonW = 600f, ribbonY = cardH * 0.5f - 73f;
+            var ribbon = Art(_saveRoot, "Ribbon", cardRibbonSprite,
+                             new Vector2(ribbonW, Height(cardRibbonSprite, ribbonW, 170f)),
+                             new Vector2(0f, ribbonY));
+            var titleRt = UiFactory.Rect(ribbon != null ? ribbon.rectTransform : _saveRoot, "Title");
+            if (ribbon != null)
+            {
+                titleRt.anchorMin = new Vector2(0f, RibbonMidline);
+                titleRt.anchorMax = new Vector2(1f, RibbonMidline);
+                titleRt.sizeDelta = new Vector2(0f, 100f);
+            }
+            else Place(titleRt, new Vector2(560f, 70f), new Vector2(0f, ribbonY));
+            var title = UiFactory.Label(titleRt, "Label", "KEEP GOING?", 56f, Color.white);
+            UiFactory.ShrinkToFit(title, 28f, 60f);
+            title.fontStyle = FontStyles.Bold;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.outlineWidth = 0.22f;
+            title.outlineColor = cardTitleRimColor;
+            if (ribbon != null) title.gameObject.AddComponent<CurvedText>().radius = RibbonArc * ribbonW;
+
+            // The paw crystal from its shop card, sitting on the ribbon as the level card's
+            // star does; the plain icon if that's missing.
             var crystal = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
             var icon = Art(_saveRoot, "Icon", crystal != null ? crystal : Resources.Load<Sprite>("PowerUps/" + savePointName),
-                           new Vector2(240f, 240f), new Vector2(0f, 190f));
+                           new Vector2(220f, 220f), new Vector2(0f, ribbonY + 150f));
             if (icon != null) icon.preserveAspect = true;
             _saveIcon = icon != null ? icon.rectTransform : UiFactory.Rect(_saveRoot, "Icon");
 
-            var titleRt = UiFactory.Rect(_saveRoot, "Title");
-            Place(titleRt, new Vector2(560f, 70f), new Vector2(0f, 38f));
-            var title = UiFactory.Label(titleRt, "Label", "Keep going?", 56f, cardTextColor);
-            UiFactory.ShrinkToFit(title, 28f);
-            title.fontStyle = FontStyles.Bold;
-            title.textWrappingMode = TextWrappingModes.NoWrap;
-
             var textRt = UiFactory.Rect(_saveRoot, "Text");
-            Place(textRt, new Vector2(520f, 80f), new Vector2(0f, -36f));
+            Place(textRt, new Vector2(520f, 80f), new Vector2(0f, 55f));
             var text = UiFactory.Label(textRt, "Label", "Use a Save Point to carry on with the limit reset.",
                                        30f, cardTextColor);
             text.textWrappingMode = TextWrappingModes.Normal;
             UiFactory.ShrinkToFit(text, 16f);
 
             var haveRt = UiFactory.Rect(_saveRoot, "Have");
-            Place(haveRt, new Vector2(400f, 40f), new Vector2(0f, -100f));
+            Place(haveRt, new Vector2(400f, 40f), new Vector2(0f, -15f));
             _saveHave = UiFactory.Label(haveRt, "Label", "You have 1", 28f, cardValueColor);
             UiFactory.ShrinkToFit(_saveHave, 16f);
             _saveHave.fontStyle = FontStyles.Bold;
 
             var use = UiFactory.PillButton(_saveRoot, "Continue", UiFactory.Pill.Green,
                                            new Vector2(260f, 96f), "Continue", null, UseSavePoint);
-            Place((RectTransform)use.transform, new Vector2(260f, 96f), new Vector2(-138f, -196f));
+            Place((RectTransform)use.transform, new Vector2(260f, 96f), new Vector2(-138f, -105f));
             var no = UiFactory.PillButton(_saveRoot, "NoThanks", UiFactory.Pill.Red,
                                           new Vector2(260f, 96f), "No thanks", null, DeclineSavePoint);
-            Place((RectTransform)no.transform, new Vector2(260f, 96f), new Vector2(138f, -196f));
+            Place((RectTransform)no.transform, new Vector2(260f, 96f), new Vector2(138f, -105f));
 
             _saveRoot.gameObject.SetActive(false);
         }
