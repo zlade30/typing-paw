@@ -8,7 +8,8 @@ namespace PawType
     /// <summary>
     /// The card that walks a first-time player through the power-ups: which one of how
     /// many, its picture, "Type FREEZE" and what it does, with a Skip. It sits at the top
-    /// of the play area, over the falling words. TypingGame decides what it says and when;
+    /// of the play area, behind the falling words: they enter right there, and the player
+    /// has to see them to see what each power-up does. TypingGame decides what it says and when;
     /// this only draws it, pops it in and fades it out, on game time so Settings pauses it.
     /// </summary>
     public class PowerUpCoach
@@ -118,7 +119,7 @@ namespace PawType
             _group.interactable = skippable;
             _showing = true;
             _age = 0f;
-            _root.SetAsLastSibling();
+            _root.SetAsFirstSibling();
             Step(0f);
         }
 
@@ -135,8 +136,8 @@ namespace PawType
         {
             if (_root == null) return;
             _age += dt;
-            // Kept on top: words taken from the pool later are added after it.
-            _root.SetAsLastSibling();
+            // Kept behind everything else on the play area, the words above all.
+            _root.SetAsFirstSibling();
             if (_showing)
             {
                 float t = Mathf.Clamp01(_age / 0.32f);
