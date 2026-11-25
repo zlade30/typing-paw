@@ -296,14 +296,11 @@ namespace PawType
 
         /// <summary>
         /// The home screen's Play button, for anywhere else that wants it (the power-up
-        /// walkthrough's last card, the Settings modal's Close): the same art, icon and word,
-        /// <paramref name="width"/> wide, centred on <paramref name="parent"/>. A
-        /// <paramref name="label"/> or <paramref name="icon"/> (a Resources path) replaces
-        /// Play's own. It is plain; whoever uses it gives it motion — its
-        /// <see cref="PressHold"/> says when it is held down.
+        /// walkthrough's last card): the same art, icon and word, <paramref name="width"/>
+        /// wide, centred on <paramref name="parent"/>. It is plain; whoever uses it gives it
+        /// motion — its <see cref="PressHold"/> says when it is held down.
         /// </summary>
-        public static Button MakePlayButton(RectTransform parent, float width, Action onClick,
-                                            string label = null, string icon = null)
+        public static Button MakePlayButton(RectTransform parent, float width, Action onClick)
         {
             var sprite = Resources.Load<Sprite>("Home/HomePlay");
             if (parent == null || sprite == null) return null;
@@ -326,10 +323,7 @@ namespace PawType
             if (onClick != null) btn.onClick.AddListener(delegate { onClick(); });
             GameAudio.TapOn(btn);
             img.gameObject.AddComponent<PressHold>();
-            var face = PlayFace;
-            if (!string.IsNullOrEmpty(label)) face.Label = label;
-            if (!string.IsNullOrEmpty(icon)) face.Icon = icon;
-            DressFace(rt, PlayArt, face, k);
+            DressFace(rt, PlayArt, PlayFace, k);
             return btn;
         }
 

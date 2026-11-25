@@ -28,7 +28,7 @@ namespace PawType
 
         // Heights: the power-up card has more lines but no button. Both leave the bottom
         // ~170 to the card art's grass, which nothing is written over.
-        const float CardW = 640f, CardH = 600f, CardHNoButton = 690f;
+        const float CardW = 640f, CardH = 690f;
         const float ButtonW = 400f;
         // The home screen's Play motion: a slow breath, a shine now and then, a squash
         // while held.
@@ -154,7 +154,8 @@ namespace PawType
             button.anchorMin = button.anchorMax = new Vector2(0.5f, 0f);
             button.pivot = new Vector2(0.5f, 0.5f);
             button.sizeDelta = new Vector2(ButtonW, 130f);
-            button.anchoredPosition = new Vector2(0f, 112f);
+            // High enough that the button clears the grass in the card's bottom corners.
+            button.anchoredPosition = new Vector2(0f, 232f);
             _button = button.gameObject;
             var play = HomeScreenMenu.MakePlayButton(button, ButtonW, delegate
             {
@@ -197,7 +198,7 @@ namespace PawType
 
             _button.SetActive(play);
             _shineAt = 0.8f;
-            var size = new Vector2(CardW, play ? CardH : CardHNoButton);
+            var size = new Vector2(CardW, CardH);
             _card.sizeDelta = size;
             _cardTop.sizeDelta = size;
 

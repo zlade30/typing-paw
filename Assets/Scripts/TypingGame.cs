@@ -261,8 +261,7 @@ namespace PawType
         [Tooltip("The same over the stat tiles, a little lighter so they still stand off " +
                  "the card.")]
         [SerializeField] Color cardTileTint = new Color(0.98f, 0.95f, 0.91f, 1f);
-        [Tooltip("The paper stack: the Cleared tile's icon, and sitting in the bushes at " +
-                 "the card's bottom corner.")]
+        [Tooltip("The paper stack: the Cleared tiles' icon.")]
         [SerializeField] Sprite cardPaperSprite;
         [Tooltip("The Score tile's icon.")]
         [SerializeField] Sprite cardSmallStarSprite;
@@ -1721,17 +1720,18 @@ namespace PawType
 
             // Everything on one root, so the card can pop in as one piece.
             _cardRoot = UiFactory.Rect(levelCardPanel, "Card");
-            Place(_cardRoot, new Vector2(700f, 870f), new Vector2(0f, -40f));
+            Place(_cardRoot, new Vector2(700f, 870f), Vector2.zero);
 
-            var body = Art(_cardRoot, "Body", cardSprite, new Vector2(700f, 870f), Vector2.zero);
+            // The body runs a little further down than the content, so CONTINUE sits clear
+            // above the bushes in its bottom corners.
+            var body = Art(_cardRoot, "Body", cardSprite, new Vector2(700f, 870f + LevelCardGrassRoom),
+                           new Vector2(0f, -LevelCardGrassRoom * 0.5f));
             if (body != null)
             {
                 body.type = Image.Type.Sliced;
                 body.color = cardTint;
             }
             else UiFactory.Dress(UiFactory.Panel(_cardRoot, "Body", cardColor), cardColor);
-
-            Art(_cardRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f), new Vector2(-272f, -352f));
 
             // The ribbon across the top, the white title bent to follow it.
             const float ribbonW = 640f;
@@ -1913,6 +1913,8 @@ namespace PawType
         }
 
         /// <summary>A piece of card art, or nothing when the sprite is missing.</summary>
+        const float LevelCardGrassRoom = 40f;
+
         Image Art(RectTransform parent, string name, Sprite sprite, Vector2 size, Vector2 at)
         {
             if (sprite == null) return null;
@@ -2076,10 +2078,6 @@ namespace PawType
                       new Vector2(-148f, -282f), Restart);
             ArtButton(_overRoot, "Home", overHomeSprite, "Home", 254f,
                       new Vector2(152f, -282f), GoHome);
-
-            // The paper stack in the bushes, clear of the buttons.
-            Art(_overRoot, "Paper", cardPaperSprite, new Vector2(140f, 104f),
-                new Vector2(-276f, -340f - grassRoom));
 
             BuildSavePrompt();
             gameOverPanel.gameObject.SetActive(false);

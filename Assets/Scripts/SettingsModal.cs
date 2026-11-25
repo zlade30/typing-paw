@@ -12,7 +12,7 @@ namespace PawType
     /// so both look the same.
     ///
     /// The modal is in the level card's dress: the cream card, the green ribbon with
-    /// SETTINGS bent along it, and a Close button made from the home screen's Play. Tapping
+    /// SETTINGS bent along it, and an X under the rows to close it. Tapping
     /// outside the card closes it too. It runs on unscaled time, so it still animates
     /// while the game is paused under it.
     /// </summary>
@@ -34,7 +34,7 @@ namespace PawType
             public string soundOffIcon;     // shown while Sound is off; none keeps soundIcon
             public string musicIcon;
             public string musicOffIcon;     // shown while Music is off; none keeps musicIcon
-            public string closeIcon;        // beside CLOSE on its button; none leaves the word alone
+            public string closeIcon;        // the X that closes it ("Pressed" added: held)
 
             public static Look Default
             {
@@ -64,14 +64,6 @@ namespace PawType
         Look _look;
         RectTransform _card;
 
-        // Close moves as Play does on the home screen: it breathes, shines now and then,
-        // and squashes while held.
-        const float CloseW = 380f;
-        const float Breathe = 0.03f, BreathTime = 1.8f, ShineEvery = 2.6f, PressSquash = 0.07f;
-        RectTransform _close;
-        PressHold _closeHold;
-        UiShine _closeShine;
-        float _squash, _shineAt = 0.8f;
         Image _dim;
         float _age;
         Action _closed;
@@ -215,17 +207,22 @@ namespace PawType
             Row("Music", look.musicIcon, look.musicOffIcon, new Vector2(0f, -52f), GameSound.MusicOn,
                 delegate (bool on) { GameSound.MusicOn = on; });
 
-            // Close: the home screen's Play button, with Close and its X on it.
-            var slot = UiFactory.Rect(_card, "CloseSlot");
-            Centre(slot, new Vector2(CloseW, CloseW * 0.32f), new Vector2(0f, -look.size.y * 0.5f + 112f));
-            var close = HomeScreenMenu.MakePlayButton(slot, CloseW, Close, "Close", look.closeIcon);
-            if (close != null)
+            // Close: the X alone, under the rows, standing just above the low middle of the
+            // grass, clear of the bushes either side. A tap off the card closes it too.
+            var x = string.IsNullOrEmpty(look.closeIcon) ? null : UiFactory.LoadIcon(look.closeIcon);
+            if (x != null)
             {
-                _close = (RectTransform)close.transform;
-                _closeHold = close.GetComponent<PressHold>();
-                _closeShine = UiShine.On(close.targetGraphic);
+                var close = UiFactory.ArtButton(_card, "Close", x, UiFactory.LoadIcon(look.closeIcon + "Pressed"));
+                Centre((RectTransform)close.transform, Vector2.one * CloseSize,
+                       new Vector2(0f, -look.size.y * 0.5f + CloseAbove));
+                close.onClick.AddListener(Close);
+                GameAudio.TapOn(close);
             }
         }
+
+        // The X's size, and how far its middle sits above the card's bottom edge: the grass
+        // there is about 40 high in the middle, and rises to about 150 in the corners.
+        const float CloseSize = 72f, CloseAbove = 95f;
 
         class Switch
         {
@@ -329,24 +326,6 @@ namespace PawType
             var d = _look.dim;
             d.a *= Mathf.Clamp01(_age / 0.2f);
             if (_dim != null) _dim.color = d;
-
-            if (_close != null)
-            {
-                float breath = Mathf.Sin(_age * Mathf.PI * 2f / BreathTime);
-                bool down = _closeHold != null && _closeHold.Down;
-                _squash = Mathf.MoveTowards(_squash, down ? 1f : 0f, dt * 12f);
-                float bs = 1f + Breathe * breath - PressSquash * _squash;
-                _close.localScale = new Vector3(bs + PressSquash * 0.3f * _squash, bs, 1f);
-                if (_closeShine != null)
-                {
-                    _shineAt -= dt;
-                    if (_shineAt <= 0f)
-                    {
-                        _closeShine.Play(0.6f);
-                        _shineAt = ShineEvery;
-                    }
-                }
-            }
 
             // Each switch's knob slides to its side; its colour and words fade across.
             var off = new Color(0.74f, 0.70f, 0.64f, 1f);
