@@ -596,27 +596,43 @@ namespace PawType
         /// button and its icon, so there is no generated background and no tint. Uses
         /// SpriteSwap so the pressed frame is the artist's own, not a darkened copy.
         /// </summary>
-        /// <summary>The card buttons' colours: Resources/Buttons/(colour), with a Pressed and a
-        /// Disabled look of each.</summary>
-        public enum Pill { Green, Yellow, Red }
+        /// <summary>The card buttons' colours, from the palette sheet. Every button is the same
+        /// art (Resources/Buttons/Pill*); only its face's colour changes.</summary>
+        public enum Pill { Lime, Green, Sand, Yellow, Orange, Cream, Rose, Red, Purple }
 
-        /// <summary>The colour of each pill's border, taken from its art: its word is in it.</summary>
-        static Color PillBorder(Pill p)
+        /// <summary>The face colour of each, over the art's grey shading at its bright top.</summary>
+        public static Color PillColour(Pill p)
         {
             switch (p)
             {
-                case Pill.Yellow: return new Color(0.59f, 0.30f, 0.01f, 1f);
-                case Pill.Red: return new Color(0.63f, 0.14f, 0.11f, 1f);
-                default: return new Color(0.18f, 0.39f, 0.01f, 1f);
+                case Pill.Lime: return new Color(0.841f, 0.923f, 0.220f);
+                case Pill.Green: return new Color(0.578f, 0.829f, 0.100f);
+                case Pill.Sand: return new Color(0.964f, 0.857f, 0.740f);
+                case Pill.Yellow: return new Color(0.996f, 0.869f, 0.215f);
+                case Pill.Orange: return new Color(1f, 0.719f, 0.199f);
+                case Pill.Cream: return new Color(0.968f, 0.893f, 0.801f);
+                case Pill.Rose: return new Color(0.996f, 0.597f, 0.562f);
+                case Pill.Red: return new Color(0.996f, 0.398f, 0.375f);
+                default: return new Color(0.881f, 0.717f, 0.904f);
             }
         }
 
+        /// <summary>The word's colour on a pill: a deep shade of the pill's own colour.</summary>
+        public static Color PillText(Pill p)
+        {
+            float h, s, v;
+            Color.RGBToHSV(PillColour(p), out h, out s, out v);
+            return Color.HSVToRGB(h, Mathf.Min(1f, s * 1.1f + 0.15f), 0.4f);
+        }
+
         /// <summary>
-        /// A card button: the glossy pill art in <paramref name="colour"/>, <paramref name="size"/>
-        /// big, with <paramref name="word"/> on it in the colour of its border, and an icon (a Resources path) before
-        /// the word if one is given. The pill's round ends keep their shape at any size: they
-        /// scale with its height and only the plain middle stretches. It swaps to the darker
-        /// art while held, and its <see cref="PressHold"/> says when it is held down.
+        /// A card button: the glossy pill, <paramref name="size"/> big, its face in
+        /// <paramref name="colour"/>, with <paramref name="word"/> on it in a deep shade of that
+        /// colour, and an icon (a Resources path) before the word if one is given. It is one
+        /// art in three layers, all 9-sliced: the cream rim, the face (grey shading, tinted),
+        /// and the white shine on top. The round ends keep their shape at any size: they
+        /// scale with its height and only the plain middle stretches. The face darkens while
+        /// held, and its <see cref="PressHold"/> says when it is held down.
         /// </summary>
         public static Button PillButton(RectTransform parent, string name, Pill colour, Vector2 size,
                                         string word, string icon, System.Action onClick)
@@ -624,59 +640,54 @@ namespace PawType
             var rt = Rect(parent, name);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = size;
-            var img = rt.gameObject.AddComponent<Image>();
-            img.raycastTarget = true;
-            img.color = Color.white;
-            var normal = Resources.Load<Sprite>("Buttons/" + colour);
-            if (normal != null)
+            // The art's pixels-per-unit is its own height, so one unit is the art's height;
+            // this multiplier makes that the button's height.
+            var canvas = parent.GetComponentInParent<Canvas>();
+            float refPpu = canvas != null ? canvas.rootCanvas.referencePixelsPerUnit : 100f;
+            float k = refPpu / size.y;
+
+            var rimArt = Resources.Load<Sprite>("Buttons/PillRim");
+            var faceArt = Resources.Load<Sprite>("Buttons/PillFace");
+            var shineArt = Resources.Load<Sprite>("Buttons/PillShine");
+            bool hasArt = rimArt != null && faceArt != null;
+
+            var rim = rt.gameObject.AddComponent<Image>();
+            rim.raycastTarget = true;
+            Image face;
+            if (hasArt)
             {
-                // Each piece's pixels-per-unit is its own height, so one unit is the art's
-                // height whichever piece is showing; this makes that the button's height.
-                img.sprite = normal;
-                img.type = Image.Type.Sliced;
-                var canvas = parent.GetComponentInParent<Canvas>();
-                float refPpu = canvas != null ? canvas.rootCanvas.referencePixelsPerUnit : 100f;
-                img.pixelsPerUnitMultiplier = refPpu / size.y;
+                rim.sprite = rimArt;
+                rim.type = Image.Type.Sliced;
+                rim.pixelsPerUnitMultiplier = k;
+                rim.color = Color.white;
+                face = Layer(rt, "Face", faceArt, k, PillColour(colour));
+                if (shineArt != null) Layer(rt, "Shine", shineArt, k, Color.white);
             }
             else
             {
-                img.sprite = RoundedRect();
-                img.type = Image.Type.Sliced;
-                img.color = PillBorder(colour);
+                rim.sprite = RoundedRect();
+                rim.type = Image.Type.Sliced;
+                rim.color = PillColour(colour);
+                face = rim;
             }
 
             var btn = rt.gameObject.AddComponent<Button>();
-            btn.targetGraphic = img;
+            btn.targetGraphic = face;
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            var pressed = Resources.Load<Sprite>("Buttons/" + colour + "Pressed");
-            if (normal != null && pressed != null)
-            {
-                // Made where taps are off (the walkthrough's card between showings), the
-                // button has already taken the default tint's faded "disabled" colour; the
-                // sprite swap would never clear it.
-                var colors = btn.colors;
-                colors.disabledColor = Color.white;
-                btn.colors = colors;
-                img.canvasRenderer.SetColor(Color.white);
-                btn.transition = Selectable.Transition.SpriteSwap;
-                var st = btn.spriteState;
-                st.pressedSprite = pressed;
-                st.disabledSprite = Resources.Load<Sprite>("Buttons/" + colour + "Disabled");
-                btn.spriteState = st;
-            }
-            else
-            {
-                var colors = btn.colors;
-                colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-                btn.colors = colors;
-            }
+            var colors = btn.colors;
+            colors.highlightedColor = colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            // Opaque, so a button made where taps are off (the walkthrough's card between
+            // showings) is never left half see-through.
+            colors.disabledColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            btn.colors = colors;
             if (onClick != null) btn.onClick.AddListener(delegate { onClick(); });
             GameAudio.TapOn(btn);
             rt.gameObject.AddComponent<PressHold>();
 
             // The word, and the icon before it, centred together on the face: a little above
             // the middle, as the pill's darker lip is along its bottom.
-            var t = Label(rt, "Label", word, size.y * 0.42f, normal != null ? PillBorder(colour) : Color.white);
+            var t = Label(rt, "Label", word, size.y * 0.42f, hasArt ? PillText(colour) : Color.white);
             t.fontStyle = FontStyles.Bold;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.raycastTarget = false;
@@ -709,6 +720,20 @@ namespace PawType
                 irt.anchoredPosition = new Vector2(-total * 0.5f + iconSize * 0.5f, y);
             }
             return btn;
+        }
+
+        /// <summary>One of a pill button's layers: filling it, 9-sliced at its scale, not hit.</summary>
+        static Image Layer(RectTransform parent, string name, Sprite sprite, float k, Color colour)
+        {
+            var img = Panel(parent, name, colour, sprite);
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = k;
+            img.raycastTarget = false;
+            var r = img.rectTransform;
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = r.offsetMax = Vector2.zero;
+            return img;
         }
 
         public static Button ArtButton(RectTransform parent, string name, Sprite normal, Sprite pressed)
