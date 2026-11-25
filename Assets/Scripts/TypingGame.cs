@@ -177,6 +177,11 @@ namespace PawType
                  "each power-up's word (all but the Save Point) before level 1 begins. " +
                  "Uses are free and score nothing; it cannot be skipped.")]
         [SerializeField] bool powerUpDemo = true;
+        [Tooltip("During the walkthrough: seconds a word takes to fall the whole way. Every " +
+                 "word is a slow one too, so it is gentler still. Level 1 is 7.")]
+        [SerializeField] float demoFallSeconds = 12f;
+        [Tooltip("During the walkthrough: seconds between words. Level 1 is 2.4.")]
+        [SerializeField] float demoSpawnSeconds = 2.8f;
 
         [Header("Look")]
         [Tooltip("The LVL and SCORE numbers: light text with a heavy dark rim, on a box.")]
@@ -709,6 +714,11 @@ namespace PawType
             _demoAreaIndex = area.GetSiblingIndex();
             area.SetAsLastSibling();
             _coach.TopLayer.SetAsLastSibling();
+            // Level 1's words, falling gently: the player is reading cards, not racing.
+            // Restart at the end puts level 1's own pace back.
+            var t = SetupFor(1);
+            spawner.ApplyDifficulty(demoFallSeconds, demoSpawnSeconds, t.maxWords, t.minTier, t.maxTier,
+                                    t.caseStyle, t.caseChance, 1f, 0f, 0f);
             _demoStep = 0;
             _demoDue = true;
             _demoWait = 0f;

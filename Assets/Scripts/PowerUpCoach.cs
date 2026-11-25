@@ -25,7 +25,9 @@ namespace PawType
         /// <summary>PLAY was pressed.</summary>
         public event Action ButtonPressed;
 
-        const float CardW = 640f, CardH = 600f, CardHNoButton = 520f;
+        // Heights: the power-up card has more lines but no button. Both leave the bottom
+        // ~170 to the card art's grass, which nothing is written over.
+        const float CardW = 640f, CardH = 600f, CardHNoButton = 690f;
 
         SettingsModal.Look _look;
         RectTransform _root, _top, _keepClear, _card, _cardTop;
@@ -114,24 +116,24 @@ namespace PawType
 
             var muted = look.textColor;
             muted.a = 0.7f;
-            _counter = Text(content, "Counter", 28f, muted, new Vector2(0f, 112f), new Vector2(400f, 40f));
+            _counter = Text(content, "Counter", 28f, muted, new Vector2(0f, Y(205f)), new Vector2(400f, 40f));
 
             var iconRt = UiFactory.Rect(content, "Icon");
-            Centre(iconRt, new Vector2(160f, 160f), new Vector2(-170f, 14f));
+            Centre(iconRt, new Vector2(160f, 160f), new Vector2(-170f, Y(325f)));
             _icon = iconRt.gameObject.AddComponent<Image>();
             _icon.preserveAspect = true;
             _icon.raycastTarget = false;
 
-            _type = Text(content, "Type", 34f, look.textColor, new Vector2(80f, 54f), new Vector2(360f, 46f));
+            _type = Text(content, "Type", 34f, look.textColor, new Vector2(80f, Y(284f)), new Vector2(360f, 46f));
             _type.text = "Type";
-            _word = Text(content, "Word", 80f, Color.white, new Vector2(80f, -8f), new Vector2(370f, 96f));
+            _word = Text(content, "Word", 80f, Color.white, new Vector2(80f, Y(350f)), new Vector2(370f, 96f));
             _word.fontStyle = FontStyles.Bold;
             _word.characterSpacing = 4f;
             _word.outlineWidth = 0.22f;
             _word.outlineColor = UiFactory.PackOutline;
             UiFactory.ShrinkToFit(_word, 36f);
 
-            _text = Text(content, "Text", 30f, look.textColor, new Vector2(0f, -96f), new Vector2(CardW - 90f, 80f));
+            _text = Text(content, "Text", 30f, look.textColor, new Vector2(0f, Y(470f)), new Vector2(CardW - 90f, 80f));
             _text.textWrappingMode = TextWrappingModes.Normal;
             UiFactory.ShrinkToFit(_text, 18f);
 
@@ -193,7 +195,7 @@ namespace PawType
             _word.color = wordColor;
             // A plain message sits in the middle of the card, a little bigger.
             var trt = (RectTransform)_text.rectTransform.parent;
-            trt.anchoredPosition = new Vector2(0f, card ? -96f : 30f);
+            trt.anchoredPosition = new Vector2(0f, card ? Y(470f) : Y(280f));
             trt.sizeDelta = new Vector2(CardW - 90f, card ? 80f : 200f);
             _text.fontSize = card ? 30f : 36f;
             _text.fontSizeMax = _text.fontSize;
@@ -295,6 +297,10 @@ namespace PawType
             group.blocksRaycasts = false;
             return rt;
         }
+
+        /// <summary>A spot <paramref name="belowTop"/> under the card's top edge, in the
+        /// content's centred coordinates.</summary>
+        static float Y(float belowTop) { return CardH * 0.5f - belowTop; }
 
         static float BackOut(float t)
         {
