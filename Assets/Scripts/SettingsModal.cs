@@ -12,7 +12,7 @@ namespace PawType
     /// so both look the same.
     ///
     /// The modal is in the level card's dress: the cream card, the green ribbon with
-    /// SETTINGS bent along it, and a green CLOSE button in CONTINUE's style. Tapping
+    /// SETTINGS bent along it, and a Close button made from the home screen's Play. Tapping
     /// outside the card closes it too. It runs on unscaled time, so it still animates
     /// while the game is paused under it.
     /// </summary>
@@ -63,6 +63,15 @@ namespace PawType
 
         Look _look;
         RectTransform _card;
+
+        // Close moves as Play does on the home screen: it breathes, shines now and then,
+        // and squashes while held.
+        const float CloseW = 380f;
+        const float Breathe = 0.03f, BreathTime = 1.8f, ShineEvery = 2.6f, PressSquash = 0.07f;
+        RectTransform _close;
+        PressHold _closeHold;
+        UiShine _closeShine;
+        float _squash, _shineAt = 0.8f;
         Image _dim;
         float _age;
         Action _closed;
@@ -206,47 +215,15 @@ namespace PawType
             Row("Music", look.musicIcon, look.musicOffIcon, new Vector2(0f, -52f), GameSound.MusicOn,
                 delegate (bool on) { GameSound.MusicOn = on; });
 
-            // CLOSE: a green pill on a darker lip, inside a paler rim, as CONTINUE is.
-            float by = -look.size.y * 0.5f + 110f;
-            var lip = UiFactory.Panel(_card, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
-            lip.pixelsPerUnitMultiplier = 20f / 52f;
-            Centre(lip.rectTransform, new Vector2(340f, 104f), new Vector2(0f, by - 8f));
-            var rim = UiFactory.Panel(_card, "ButtonRim", new Color(0.70f, 0.87f, 0.45f, 1f));
-            rim.pixelsPerUnitMultiplier = 20f / 56f;
-            Centre(rim.rectTransform, new Vector2(340f, 104f), new Vector2(0f, by));
-            var face = UiFactory.Panel(_card, "Close", look.button);
-            face.pixelsPerUnitMultiplier = 20f / 44f;
-            Centre(face.rectTransform, new Vector2(324f, 88f), new Vector2(0f, by));
-            face.raycastTarget = true;
-            var btn = face.gameObject.AddComponent<Button>();
-            btn.targetGraphic = face;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(Close);
-            GameAudio.TapOn(btn);
-            var label = UiFactory.Label(face.rectTransform, "Label", "CLOSE", 42f, Color.white);
-            UiFactory.ShrinkToFit(label, 22f, 24f);
-            label.fontStyle = FontStyles.Bold;
-            label.characterSpacing = 4f;
-
-            // The X after the word, the two centred together, as CONTINUE has its Play.
-            var x = string.IsNullOrEmpty(look.closeIcon) ? null : UiFactory.LoadIcon(look.closeIcon);
-            if (x != null)
+            // Close: the home screen's Play button, with Close and its X on it.
+            var slot = UiFactory.Rect(_card, "CloseSlot");
+            Centre(slot, new Vector2(CloseW, CloseW * 0.32f), new Vector2(0f, -look.size.y * 0.5f + 112f));
+            var close = HomeScreenMenu.MakePlayButton(slot, CloseW, Close, "Close", look.closeIcon);
+            if (close != null)
             {
-                float textW = label.GetPreferredValues("CLOSE").x;
-                const float xSize = 48f, gap = 12f;
-                float total = textW + gap + xSize;
-                var lrt = label.rectTransform;
-                lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
-                lrt.sizeDelta = new Vector2(textW + 4f, 88f);
-                lrt.anchoredPosition = new Vector2(-total * 0.5f + textW * 0.5f, 2f);
-                var xi = UiFactory.Panel(face.rectTransform, "X", Color.white, x);
-                xi.type = Image.Type.Simple;
-                xi.preserveAspect = true;
-                xi.raycastTarget = false;
-                Centre(xi.rectTransform, Vector2.one * xSize, new Vector2(total * 0.5f - xSize * 0.5f, 0f));
+                _close = (RectTransform)close.transform;
+                _closeHold = close.GetComponent<PressHold>();
+                _closeShine = UiShine.On(close.targetGraphic);
             }
         }
 
@@ -352,6 +329,24 @@ namespace PawType
             var d = _look.dim;
             d.a *= Mathf.Clamp01(_age / 0.2f);
             if (_dim != null) _dim.color = d;
+
+            if (_close != null)
+            {
+                float breath = Mathf.Sin(_age * Mathf.PI * 2f / BreathTime);
+                bool down = _closeHold != null && _closeHold.Down;
+                _squash = Mathf.MoveTowards(_squash, down ? 1f : 0f, dt * 12f);
+                float bs = 1f + Breathe * breath - PressSquash * _squash;
+                _close.localScale = new Vector3(bs + PressSquash * 0.3f * _squash, bs, 1f);
+                if (_closeShine != null)
+                {
+                    _shineAt -= dt;
+                    if (_shineAt <= 0f)
+                    {
+                        _closeShine.Play(0.6f);
+                        _shineAt = ShineEvery;
+                    }
+                }
+            }
 
             // Each switch's knob slides to its side; its colour and words fade across.
             var off = new Color(0.74f, 0.70f, 0.64f, 1f);
