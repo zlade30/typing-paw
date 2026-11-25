@@ -663,6 +663,7 @@ namespace PawType
         bool _demoAwaiting;     // a card is up, waiting for its word
         bool _demoDue;          // the card for _demoStep has yet to be shown
         float _demoWait;        // after a use, until the next card
+        int _demoAreaIndex = -1; // where the play area sat among its siblings before the demo
 
         bool DemoActive { get { return _demoStep >= 0; } }
 
@@ -692,9 +693,20 @@ namespace PawType
         void BeginDemo()
         {
             if (spawner == null) return;
-            _coach = PowerUpCoach.Create((RectTransform)spawner.transform, cardColor, cardTextColor,
+            var area = spawner.transform;
+            var canvasRoot = area.parent as RectTransform;
+            if (canvasRoot == null) return;
+            var look = SettingsModal.Look.Default;
+            look.card = cardSprite;
+            look.ribbon = cardRibbonSprite;
+            _coach = PowerUpCoach.Create(canvasRoot, look,
+                                         buffer != null ? (RectTransform)buffer.transform : null,
                                          saveDeclineColor);
-            _coach.SkipPressed += EndDemo;
+            _coach.ButtonPressed += EndDemo;
+            // The modal goes over the whole game screen, and the falling words over it:
+            // they are what the player is meant to be watching.
+            _demoAreaIndex = area.GetSiblingIndex();
+            area.SetAsLastSibling();
             _demoStep = 0;
             _demoDue = true;
             _demoWait = 0f;
@@ -706,10 +718,9 @@ namespace PawType
             if (_demoStep >= order.Length)
             {
                 _demoAwaiting = false;
-                _demoWait = 2.6f;
-                _coach.Show("All set!", "Let's play!", cardValueColor, null,
+                _coach.Show("ALL SET!", "", null, "", Color.white,
                             "Type a power-up's word whenever you need it. The pills at the top " +
-                            "show how many you have.", false);
+                            "show how many you have.", "PLAY", true);
                 return;
             }
 
@@ -723,9 +734,9 @@ namespace PawType
             var icon = PowerUpColors.Icon(name);
             if (icon == null && name == slashPowerUpName) icon = UiFactory.ClawSlash();
             _demoAwaiting = true;
-            _coach.Show("Power-up " + (_demoStep + 1) + " of " + order.Length,
-                        (Word(name) ?? name).ToUpperInvariant(), PowerUpColors.For(name), icon,
-                        DemoText(name), true);
+            _coach.Show("POWER-UPS", (_demoStep + 1) + " of " + order.Length, icon,
+                        (Word(name) ?? name).ToUpperInvariant(), PowerUpColors.For(name),
+                        DemoText(name), "SKIP", false);
         }
 
         string DemoText(string powerUp)
@@ -754,7 +765,7 @@ namespace PawType
             if (_demoAwaiting) return;
             _demoWait -= dt;
             if (_demoWait > 0f) return;
-            if (!_demoDue) { EndDemo(); return; }       // the "all set" card has had its time
+            if (!_demoDue) return;      // the "all set" card waits for PLAY
             // Freeze, Slow and Slash need words on screen to show what they do; Flame
             // works on the pile, so it does not wait.
             var order = DemoOrder;
@@ -764,7 +775,7 @@ namespace PawType
             ShowDemoStep();
         }
 
-        /// <summary>Finished or skipped: never shown again, and the real run starts.</summary>
+        /// <summary>PLAY or SKIP: never shown again, and the real run starts.</summary>
         void EndDemo()
         {
             if (!DemoActive) return;
@@ -773,6 +784,8 @@ namespace PawType
             _demoStep = -1;
             _demoAwaiting = false;
             if (_coach != null) { _coach.Destroy(); _coach = null; }
+            if (spawner != null && _demoAreaIndex >= 0) spawner.transform.SetSiblingIndex(_demoAreaIndex);
+            _demoAreaIndex = -1;
             if (_powerFx != null) _powerFx.Clear();
             Restart();
         }
