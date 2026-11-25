@@ -600,19 +600,20 @@ namespace PawType
         /// Disabled look of each.</summary>
         public enum Pill { Green, Yellow, Red }
 
-        static Color PillOutline(Pill p)
+        /// <summary>The colour of each pill's border, taken from its art: its word is in it.</summary>
+        static Color PillBorder(Pill p)
         {
             switch (p)
             {
-                case Pill.Yellow: return new Color(0.56f, 0.31f, 0.05f, 1f);
-                case Pill.Red: return new Color(0.58f, 0.13f, 0.11f, 1f);
-                default: return new Color(0.19f, 0.41f, 0.06f, 1f);
+                case Pill.Yellow: return new Color(0.59f, 0.30f, 0.01f, 1f);
+                case Pill.Red: return new Color(0.63f, 0.14f, 0.11f, 1f);
+                default: return new Color(0.18f, 0.39f, 0.01f, 1f);
             }
         }
 
         /// <summary>
         /// A card button: the glossy pill art in <paramref name="colour"/>, <paramref name="size"/>
-        /// big, with <paramref name="word"/> on it in white, and an icon (a Resources path) before
+        /// big, with <paramref name="word"/> on it in the colour of its border, and an icon (a Resources path) before
         /// the word if one is given. The pill's round ends keep their shape at any size: they
         /// scale with its height and only the plain middle stretches. It swaps to the darker
         /// art while held, and its <see cref="PressHold"/> says when it is held down.
@@ -641,7 +642,7 @@ namespace PawType
             {
                 img.sprite = RoundedRect();
                 img.type = Image.Type.Sliced;
-                img.color = PillOutline(colour);
+                img.color = PillBorder(colour);
             }
 
             var btn = rt.gameObject.AddComponent<Button>();
@@ -675,11 +676,9 @@ namespace PawType
 
             // The word, and the icon before it, centred together on the face: a little above
             // the middle, as the pill's darker lip is along its bottom.
-            var t = Label(rt, "Label", word, size.y * 0.42f, Color.white);
+            var t = Label(rt, "Label", word, size.y * 0.42f, normal != null ? PillBorder(colour) : Color.white);
             t.fontStyle = FontStyles.Bold;
             t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.outlineWidth = 0.22f;
-            t.outlineColor = PillOutline(colour);
             t.raycastTarget = false;
             var art = string.IsNullOrEmpty(icon) ? null : Resources.Load<Sprite>(icon);
             float iconSize = art != null ? size.y * 0.62f : 0f;
