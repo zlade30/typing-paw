@@ -10,7 +10,7 @@ namespace PawType
     /// (<see cref="SettingsModal.Look"/>): the dim, the cream card, the green ribbon with
     /// its title bent along it. A power-up card shows which one of how many, its picture,
     /// "Type FREEZE" and what it does; it has no button, and nothing closes it but typing
-    /// the word. The last card says the player is set, with the home screen's Play.
+    /// the word. The last card says the player is set, with a green Play button.
     ///
     /// It is in two layers. The modal itself goes over every other part of the game
     /// screen, and TypingGame lifts the falling words over it while the walkthrough runs,
@@ -29,7 +29,7 @@ namespace PawType
         // Heights: the power-up card has more lines but no button. Both leave the bottom
         // ~170 to the card art's grass, which nothing is written over.
         const float CardW = 640f, CardH = 690f;
-        const float ButtonW = 400f;
+        const float ButtonW = 360f;
         // The home screen's Play motion: a slow breath, a shine now and then, a squash
         // while held.
         const float Breathe = 0.03f, BreathTime = 1.8f, ShineEvery = 2.6f, PressSquash = 0.07f;
@@ -147,7 +147,7 @@ namespace PawType
             UiFactory.ShrinkToFit(_text, 18f);
 
             // The button's layer: a twin of the card, kept on it every frame, holding only
-            // the button: the home screen's own Play.
+            // the button: the green card button, as on the game's other cards.
             _top = Layer(canvasRoot, "PowerUpCoachButton", out _topGroup);
             _cardTop = UiFactory.Rect(_top, "Card");
             var button = UiFactory.Rect(_cardTop, "Button");
@@ -157,7 +157,8 @@ namespace PawType
             // High enough that the button clears the grass in the card's bottom corners.
             button.anchoredPosition = new Vector2(0f, 232f);
             _button = button.gameObject;
-            var play = HomeScreenMenu.MakePlayButton(button, ButtonW, delegate
+            var play = UiFactory.PillButton(button, "Play", UiFactory.Pill.Green, new Vector2(ButtonW, 116f),
+                                            "Play", null, delegate
             {
                 if (!_showing) return;
                 var h = ButtonPressed;

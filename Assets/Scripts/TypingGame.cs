@@ -282,7 +282,6 @@ namespace PawType
         [SerializeField, Range(0, 100)] int accuracyFairAt = 60;
         [SerializeField] Color accuracyFairColor = new Color(0.93f, 0.55f, 0.08f, 1f);
         [SerializeField] Color accuracyPoorColor = new Color(0.86f, 0.27f, 0.30f, 1f);
-        [SerializeField] Color cardButtonColor = new Color(0.43f, 0.71f, 0.25f, 1f);
 
         [Header("Game over card")]
         [Tooltip("Shares the level card's body, tiles, banner and colours; these are its own.")]
@@ -291,9 +290,6 @@ namespace PawType
         [SerializeField] Sprite overHeartSprite;
         [SerializeField] Sprite overRaysLeftSprite;
         [SerializeField] Sprite overRaysRightSprite;
-        [Tooltip("Button art with its words painted in.")]
-        [SerializeField] Sprite overPlayAgainSprite;
-        [SerializeField] Sprite overHomeSprite;
         [Tooltip("The dark rim round the white GAME OVER! on the red ribbon.")]
         [SerializeField] Color overTitleRimColor = new Color(0.55f, 0.10f, 0.14f, 1f);
         [Tooltip("Scene the Home button loads. Must be in Build Settings.")]
@@ -1796,45 +1792,11 @@ namespace PawType
             _cardNote = UiFactory.Label(noteRt, "Label", "", 24f, cardTextColor);
             UiFactory.ShrinkToFit(_cardNote, 16f);
 
-            // CONTINUE: a green pill on a darker lip, inside a paler rim, with a play mark.
-            var lip = UiFactory.Panel(_cardRoot, "ButtonLip", new Color(0.30f, 0.53f, 0.15f, 1f));
-            Rounded(lip, 52f);
-            Place(lip.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -256f));
-            var rim = UiFactory.Panel(_cardRoot, "ButtonRim", new Color(0.70f, 0.87f, 0.45f, 1f));
-            Rounded(rim, 56f);
-            Place(rim.rectTransform, new Vector2(400f, 112f), new Vector2(0f, -248f));
-            var face = UiFactory.Panel(_cardRoot, "Continue", cardButtonColor);
-            Rounded(face, 48f);
-            _cardButton = face.rectTransform;
-            Place(_cardButton, new Vector2(384f, 96f), new Vector2(0f, -248f));
-            face.raycastTarget = true;
-            var btn = face.gameObject.AddComponent<Button>();
-            btn.targetGraphic = face;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(NextLevel);
-            GameAudio.TapOn(btn);
-
-            var label = UiFactory.Label(_cardButton, "Label", "CONTINUE", 44f, Color.white);
-            UiFactory.ShrinkToFit(label, 22f, 24f);
-            label.fontStyle = FontStyles.Bold;
-            label.characterSpacing = 4f;
-            float textW = label.GetPreferredValues("CONTINUE").x;
-            const float playSize = 64f, gap = 14f;
-            float total = textW + gap + playSize;
-            var lrt = label.rectTransform;
-            lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
-            lrt.sizeDelta = new Vector2(textW + 4f, 96f);
-            lrt.anchoredPosition = new Vector2(-total * 0.5f + textW * 0.5f, 2f);
-            var play = UiFactory.Panel(_cardButton, "Play", Color.white,
-                                       UiFactory.LoadIcon("Icons/PawPlay", CardArt.Triangle()));
-            play.preserveAspect = true;
-            play.type = Image.Type.Simple;
-            play.raycastTarget = false;
-            Place(play.rectTransform, Vector2.one * playSize,
-                  new Vector2(total * 0.5f - playSize * 0.5f, 0f));
+            // Continue: the green card button.
+            var cont = UiFactory.PillButton(_cardRoot, "Continue", UiFactory.Pill.Green,
+                                            new Vector2(400f, 120f), "Continue", null, NextLevel);
+            _cardButton = (RectTransform)cont.transform;
+            Place(_cardButton, new Vector2(400f, 120f), new Vector2(0f, -248f));
 
             levelCardPanel.gameObject.SetActive(false);
         }
@@ -2073,11 +2035,13 @@ namespace PawType
             UiFactory.ShrinkToFit(tabText, 16f, 14f);
             tabText.fontStyle = FontStyles.Bold;
 
-            // The two buttons, drawn with their words in.
-            ArtButton(_overRoot, "PlayAgain", overPlayAgainSprite, "Play Again", 282f,
-                      new Vector2(-148f, -282f), Restart);
-            ArtButton(_overRoot, "Home", overHomeSprite, "Home", 254f,
-                      new Vector2(152f, -282f), GoHome);
+            // The two buttons: Play Again in green, Home in yellow.
+            var again = UiFactory.PillButton(_overRoot, "PlayAgain", UiFactory.Pill.Green,
+                                             new Vector2(300f, 100f), "Play Again", "Icons/PawReplay", Restart);
+            Place((RectTransform)again.transform, new Vector2(300f, 100f), new Vector2(-152f, -282f));
+            var home = UiFactory.PillButton(_overRoot, "Home", UiFactory.Pill.Yellow,
+                                            new Vector2(250f, 100f), "Home", "Icons/PawHome", GoHome);
+            Place((RectTransform)home.transform, new Vector2(250f, 100f), new Vector2(160f, -282f));
 
             BuildSavePrompt();
             gameOverPanel.gameObject.SetActive(false);
@@ -2136,41 +2100,16 @@ namespace PawType
             UiFactory.ShrinkToFit(_saveHave, 16f);
             _saveHave.fontStyle = FontStyles.Bold;
 
-            PillButton(_saveRoot, "Continue", "Continue", cardButtonColor, new Vector2(-138f, -196f), UseSavePoint);
-            PillButton(_saveRoot, "NoThanks", "No thanks", saveDeclineColor, new Vector2(138f, -196f), DeclineSavePoint);
+            var use = UiFactory.PillButton(_saveRoot, "Continue", UiFactory.Pill.Green,
+                                           new Vector2(260f, 96f), "Continue", null, UseSavePoint);
+            Place((RectTransform)use.transform, new Vector2(260f, 96f), new Vector2(-138f, -196f));
+            var no = UiFactory.PillButton(_saveRoot, "NoThanks", UiFactory.Pill.Red,
+                                          new Vector2(260f, 96f), "No thanks", null, DeclineSavePoint);
+            Place((RectTransform)no.transform, new Vector2(260f, 96f), new Vector2(138f, -196f));
 
             _saveRoot.gameObject.SetActive(false);
         }
 
-        [Tooltip("The Save Point card's No thanks button.")]
-        [SerializeField] Color saveDeclineColor = new Color(0.74f, 0.58f, 0.46f, 1f);
-
-        void PillButton(RectTransform parent, string name, string word, Color color, Vector2 at,
-                        UnityEngine.Events.UnityAction onClick)
-        {
-            var img = UiFactory.Panel(parent, name, color);
-            Rounded(img, 44f);
-            Place(img.rectTransform, new Vector2(250f, 88f), at);
-            var shine = UiFactory.Panel(img.rectTransform, "Shine", new Color(1f, 1f, 1f, 0.22f));
-            Rounded(shine, 36f);
-            shine.raycastTarget = false;
-            shine.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-            shine.rectTransform.offsetMin = new Vector2(10f, 0f);
-            shine.rectTransform.offsetMax = new Vector2(-10f, -6f);
-            var l = UiFactory.Label(img.rectTransform, "Label", word, 36f, Color.white);
-            UiFactory.ShrinkToFit(l, 18f, 20f);
-            l.fontStyle = FontStyles.Bold;
-            l.textWrappingMode = TextWrappingModes.NoWrap;
-            img.raycastTarget = true;
-            var btn = img.gameObject.AddComponent<Button>();
-            btn.targetGraphic = img;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(onClick);
-            GameAudio.TapOn(btn);
-        }
 
         /// <summary>The Save Point card pops in and its icon bobs gently while it waits.</summary>
         void StepSavePrompt(float dt)
@@ -2183,41 +2122,6 @@ namespace PawType
             float bob = Pop(Mathf.Clamp01(t / 0.35f), 0f);
             _saveIcon.localScale = new Vector3(bob, bob, 1f);
             _saveIcon.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 2.4f) * 4f);
-        }
-
-        /// <summary>
-        /// A button that is its art: the sprite at its own shape, darkened while pressed.
-        /// Without the sprite, a plain pill with the word on it so the action still exists.
-        /// </summary>
-        void ArtButton(RectTransform parent, string name, Sprite sprite, string word, float width,
-                       Vector2 at, UnityEngine.Events.UnityAction onClick)
-        {
-            Image img;
-            if (sprite != null)
-            {
-                img = UiFactory.Panel(parent, name, Color.white, sprite);
-                img.type = Image.Type.Simple;
-                img.preserveAspect = true;
-                Place(img.rectTransform, new Vector2(width, Height(sprite, width, 96f)), at);
-            }
-            else
-            {
-                img = UiFactory.Panel(parent, name, cardButtonColor);
-                Rounded(img, 44f);
-                Place(img.rectTransform, new Vector2(width, 88f), at);
-                var l = UiFactory.Label(img.rectTransform, "Label", word, 36f, Color.white);
-                UiFactory.ShrinkToFit(l, 18f, 20f);
-                l.fontStyle = FontStyles.Bold;
-            }
-            img.raycastTarget = true;
-            var btn = img.gameObject.AddComponent<Button>();
-            btn.targetGraphic = img;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(onClick);
-            GameAudio.TapOn(btn);
         }
 
         /// <summary>

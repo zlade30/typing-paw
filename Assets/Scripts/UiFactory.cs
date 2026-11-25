@@ -596,6 +596,122 @@ namespace PawType
         /// button and its icon, so there is no generated background and no tint. Uses
         /// SpriteSwap so the pressed frame is the artist's own, not a darkened copy.
         /// </summary>
+        /// <summary>The card buttons' colours: Resources/Buttons/(colour), with a Pressed and a
+        /// Disabled look of each.</summary>
+        public enum Pill { Green, Yellow, Red }
+
+        static Color PillOutline(Pill p)
+        {
+            switch (p)
+            {
+                case Pill.Yellow: return new Color(0.56f, 0.31f, 0.05f, 1f);
+                case Pill.Red: return new Color(0.58f, 0.13f, 0.11f, 1f);
+                default: return new Color(0.19f, 0.41f, 0.06f, 1f);
+            }
+        }
+
+        /// <summary>
+        /// A card button: the glossy pill art in <paramref name="colour"/>, <paramref name="size"/>
+        /// big, with <paramref name="word"/> on it in white, and an icon (a Resources path) before
+        /// the word if one is given. The pill's round ends keep their shape at any size: they
+        /// scale with its height and only the plain middle stretches. It swaps to the darker
+        /// art while held, and its <see cref="PressHold"/> says when it is held down.
+        /// </summary>
+        public static Button PillButton(RectTransform parent, string name, Pill colour, Vector2 size,
+                                        string word, string icon, System.Action onClick)
+        {
+            var rt = Rect(parent, name);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            var img = rt.gameObject.AddComponent<Image>();
+            img.raycastTarget = true;
+            img.color = Color.white;
+            var normal = Resources.Load<Sprite>("Buttons/" + colour);
+            if (normal != null)
+            {
+                // Each piece's pixels-per-unit is its own height, so one unit is the art's
+                // height whichever piece is showing; this makes that the button's height.
+                img.sprite = normal;
+                img.type = Image.Type.Sliced;
+                var canvas = parent.GetComponentInParent<Canvas>();
+                float refPpu = canvas != null ? canvas.rootCanvas.referencePixelsPerUnit : 100f;
+                img.pixelsPerUnitMultiplier = refPpu / size.y;
+            }
+            else
+            {
+                img.sprite = RoundedRect();
+                img.type = Image.Type.Sliced;
+                img.color = PillOutline(colour);
+            }
+
+            var btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            var pressed = Resources.Load<Sprite>("Buttons/" + colour + "Pressed");
+            if (normal != null && pressed != null)
+            {
+                // Made where taps are off (the walkthrough's card between showings), the
+                // button has already taken the default tint's faded "disabled" colour; the
+                // sprite swap would never clear it.
+                var colors = btn.colors;
+                colors.disabledColor = Color.white;
+                btn.colors = colors;
+                img.canvasRenderer.SetColor(Color.white);
+                btn.transition = Selectable.Transition.SpriteSwap;
+                var st = btn.spriteState;
+                st.pressedSprite = pressed;
+                st.disabledSprite = Resources.Load<Sprite>("Buttons/" + colour + "Disabled");
+                btn.spriteState = st;
+            }
+            else
+            {
+                var colors = btn.colors;
+                colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+                btn.colors = colors;
+            }
+            if (onClick != null) btn.onClick.AddListener(delegate { onClick(); });
+            GameAudio.TapOn(btn);
+            rt.gameObject.AddComponent<PressHold>();
+
+            // The word, and the icon before it, centred together on the face: a little above
+            // the middle, as the pill's darker lip is along its bottom.
+            var t = Label(rt, "Label", word, size.y * 0.42f, Color.white);
+            t.fontStyle = FontStyles.Bold;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.outlineWidth = 0.22f;
+            t.outlineColor = PillOutline(colour);
+            t.raycastTarget = false;
+            var art = string.IsNullOrEmpty(icon) ? null : Resources.Load<Sprite>(icon);
+            float iconSize = art != null ? size.y * 0.62f : 0f;
+            float gap = art != null ? size.y * 0.1f : 0f;
+            // Too wide for the face (its round ends kept clear): the word gets smaller.
+            float room = size.x - size.y * 0.8f - iconSize - gap;
+            float textW = t.GetPreferredValues(word).x;
+            if (textW > room)
+            {
+                t.fontSize *= room / textW;
+                textW = t.GetPreferredValues(word).x;
+            }
+            float total = iconSize + gap + textW;
+            float y = size.y * 0.04f;
+            var trt = t.rectTransform;
+            trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
+            trt.sizeDelta = new Vector2(textW + 8f, size.y);
+            trt.anchoredPosition = new Vector2(-total * 0.5f + iconSize + gap + textW * 0.5f, y);
+            if (art != null)
+            {
+                var i = Panel(rt, "Icon", Color.white, art);
+                i.type = Image.Type.Simple;
+                i.preserveAspect = true;
+                i.raycastTarget = false;
+                var irt = i.rectTransform;
+                irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0.5f, 0.5f);
+                irt.sizeDelta = Vector2.one * iconSize;
+                irt.anchoredPosition = new Vector2(-total * 0.5f + iconSize * 0.5f, y);
+            }
+            return btn;
+        }
+
         public static Button ArtButton(RectTransform parent, string name, Sprite normal, Sprite pressed)
         {
             var rt = Rect(parent, name);
