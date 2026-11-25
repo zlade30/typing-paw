@@ -172,6 +172,12 @@ namespace PawType
         [SerializeField] string iceWord = "freeze";
         [SerializeField] int startingIceCharges = 10;
 
+        [Header("First-time power-up demo")]
+        [Tooltip("The first time a player starts a game, a card walks them through typing " +
+                 "each power-up's word (all but the Save Point) before level 1 begins. " +
+                 "Uses are free and score nothing; Skip ends it.")]
+        [SerializeField] bool powerUpDemo = true;
+
         [Header("Look")]
         [Tooltip("The LVL and SCORE numbers: light text with a heavy dark rim, on a box.")]
         [SerializeField] Color hudFigureColor = Color.white;
@@ -429,6 +435,7 @@ namespace PawType
 
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             StartRun();
+            if (powerUpDemo && PlayerPrefs.GetInt(DemoDoneKey, 0) == 0) BeginDemo();
         }
 
         void Update()
@@ -455,6 +462,8 @@ namespace PawType
             if (_state == State.SavePrompt && _saveRoot != null) StepSavePrompt(Time.unscaledDeltaTime);
             if (_state != State.Playing) return;
 
+            if (DemoActive) StepDemo(Time.deltaTime);
+
             if (_startCountdown > 0f)
             {
                 _startCountdown -= Time.deltaTime;
@@ -468,17 +477,27 @@ namespace PawType
         /// <summary>Single entry point for the power-up keys.</summary>
         public void HandlePowerUp(string powerUp)
         {
-            if (_state != State.Playing || spawner == null || SettingsModal.IsOpen) return;
+            UsePowerUp(powerUp);
+        }
+
+        /// <summary>
+        /// Uses a power-up; false when it could not (no charge, nothing to burn, already
+        /// frozen or slowed), with the "no" sound. During the demo a use is free.
+        /// </summary>
+        bool UsePowerUp(string powerUp)
+        {
+            if (_state != State.Playing || spawner == null || SettingsModal.IsOpen) return false;
+            bool free = DemoActive;
 
             if (string.Equals(powerUp, firePowerUpName, StringComparison.Ordinal))
             {
-                if (_fireCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
+                if (_fireCharges <= 0 && !free) { GameAudio.Play(Sfx.Denied); return false; }
 
                 // Fire is the mistake pile's power-up and nothing else. It no longer
                 // touches the falling parchments — Slash cuts those — so an empty pile
                 // means there is genuinely nothing to do and the charge is kept. The
                 // player can see the pile, so this gives nothing away.
-                if (meter == null || !meter.BurnAway()) { GameAudio.Play(Sfx.Denied); return; }
+                if (meter == null || !meter.BurnAway()) { GameAudio.Play(Sfx.Denied); return false; }
                 GameAudio.Play(Sfx.Fire);
                 PowerUpMoment(PowerUpFx.Kind.Fire, firePowerUpName);
 
@@ -486,24 +505,24 @@ namespace PawType
                 // moves now; the display catches up when the burn finishes, since
                 // SetRoom deliberately ignores pushes while it is animating.
                 _room = Mathf.Max(1, pileLimit);
-                SetFireCharges(_fireCharges - 1);
-                return;
+                if (!free) SetFireCharges(_fireCharges - 1);
+                return true;
             }
 
             if (string.Equals(powerUp, icePowerUpName, StringComparison.Ordinal))
             {
-                if (_iceCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
+                if (_iceCharges <= 0 && !free) { GameAudio.Play(Sfx.Denied); return false; }
                 // Also free, for the same reason as Slash: freezing stops the danger
                 // line advancing without adding to the pile or costing the combo.
-                if (!spawner.FreezeAll()) { GameAudio.Play(Sfx.Denied); return; }   // already frozen; keep the charge
+                if (!spawner.FreezeAll()) { GameAudio.Play(Sfx.Denied); return false; }   // already frozen; keep the charge
                 GameAudio.Play(Sfx.Ice);
                 PowerUpMoment(PowerUpFx.Kind.Ice, icePowerUpName, () => spawner != null && spawner.Frozen);
-                SetIceCharges(_iceCharges - 1);
-                return;
+                if (!free) SetIceCharges(_iceCharges - 1);
+                return true;
             }
             if (string.Equals(powerUp, slashPowerUpName, StringComparison.Ordinal))
             {
-                if (_slashCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
+                if (_slashCharges <= 0 && !free) { GameAudio.Play(Sfx.Denied); return false; }
                 GameAudio.Play(Sfx.Slash);
                 PowerUpMoment(PowerUpFx.Kind.Slash, slashPowerUpName);
 
@@ -519,9 +538,9 @@ namespace PawType
                 // balance change, not a bug fix.
                 int cut = spawner.SlashAll(_cuts);
                 if (slash != null) slash.Play(_cuts);
-                SetSlashCharges(_slashCharges - 1);
+                if (!free) SetSlashCharges(_slashCharges - 1);
 
-                if (cut <= 0) return;
+                if (cut <= 0) return true;
                 // Each cut word pays what typing it there and then would have: its
                 // height bonus at the streak's current multiplier. It is a cleared word,
                 // so it counts as one, but it neither builds nor breaks the streak.
@@ -536,17 +555,18 @@ namespace PawType
                     if (comboFx != null) comboFx.Points(_cuts[i].World, points);
                 }
                 AddScore(total);
-                return;
+                return true;
             }
             if (string.Equals(powerUp, turtlePowerUpName, StringComparison.Ordinal))
             {
-                if (_turtleCharges <= 0) { GameAudio.Play(Sfx.Denied); return; }
-                if (!spawner.SlowAll()) { GameAudio.Play(Sfx.Denied); return; }      // already slowed; keep the charge
+                if (_turtleCharges <= 0 && !free) { GameAudio.Play(Sfx.Denied); return false; }
+                if (!spawner.SlowAll()) { GameAudio.Play(Sfx.Denied); return false; }      // already slowed; keep the charge
                 GameAudio.Play(Sfx.Turtle);
                 PowerUpMoment(PowerUpFx.Kind.Turtle, turtlePowerUpName, () => spawner != null && spawner.Slowed);
-                SetTurtleCharges(_turtleCharges - 1);
-                return;
+                if (!free) SetTurtleCharges(_turtleCharges - 1);
+                return true;
             }
+            return false;
         }
 
 
@@ -592,7 +612,7 @@ namespace PawType
             if (string.IsNullOrEmpty(typed)) return null;
             if (spawner != null && spawner.AnyActiveWordStartsWith(typed)) return null;
             foreach (var name in PowerUpNames())
-                if (Charges(name) > 0 && string.Equals(typed, Word(name), StringComparison.OrdinalIgnoreCase))
+                if (Offered(name) && string.Equals(typed, Word(name), StringComparison.OrdinalIgnoreCase))
                     return name;
             return null;
         }
@@ -602,7 +622,7 @@ namespace PawType
         {
             if (string.IsNullOrEmpty(typed)) return false;
             foreach (var name in PowerUpNames())
-                if (Charges(name) > 0 && !string.IsNullOrEmpty(Word(name))
+                if (Offered(name) && !string.IsNullOrEmpty(Word(name))
                     && Word(name).StartsWith(typed, StringComparison.OrdinalIgnoreCase))
                     return true;
             return false;
@@ -633,6 +653,128 @@ namespace PawType
             if (powerUp == slashPowerUpName) return _slashCharges;
             if (powerUp == turtlePowerUpName) return _turtleCharges;
             return 0;
+        }
+
+        // ------------------------------------------------------------------ power-up demo
+
+        const string DemoDoneKey = "PowerUpDemoDone";
+        PowerUpCoach _coach;
+        int _demoStep = -1;     // into DemoOrder; DemoOrder.Length is the "all set" card; -1 is off
+        bool _demoAwaiting;     // a card is up, waiting for its word
+        bool _demoDue;          // the card for _demoStep has yet to be shown
+        float _demoWait;        // after a use, until the next card
+
+        bool DemoActive { get { return _demoStep >= 0; } }
+
+        /// <summary>The four the demo walks through, in order. Flame last: it needs a pile.</summary>
+        string[] DemoOrder
+        {
+            get { return new[] { icePowerUpName, turtlePowerUpName, slashPowerUpName, firePowerUpName }; }
+        }
+
+        /// <summary>
+        /// Whether typing this power-up's word would use it: it has a charge, or, during
+        /// the demo, it is the one the card is asking for (and only that one).
+        /// </summary>
+        bool Offered(string powerUp)
+        {
+            if (!DemoActive) return Charges(powerUp) > 0;
+            var order = DemoOrder;
+            return _demoAwaiting && _demoStep < order.Length && powerUp == order[_demoStep];
+        }
+
+        /// <summary>
+        /// The first game only: before level 1 counts, a card asks for each power-up's
+        /// word in turn, so the player sees what each one does. Words fall at level 1's
+        /// pace; missing them costs nothing, uses are free and nothing is scored. When it
+        /// ends, or is skipped, the run starts afresh.
+        /// </summary>
+        void BeginDemo()
+        {
+            if (spawner == null) return;
+            _coach = PowerUpCoach.Create((RectTransform)spawner.transform, cardColor, cardTextColor,
+                                         saveDeclineColor);
+            _coach.SkipPressed += EndDemo;
+            _demoStep = 0;
+            _demoDue = true;
+            _demoWait = 0f;
+        }
+
+        void ShowDemoStep()
+        {
+            var order = DemoOrder;
+            if (_demoStep >= order.Length)
+            {
+                _demoAwaiting = false;
+                _demoWait = 2.6f;
+                _coach.Show("All set!", "Let's play!", cardValueColor, null,
+                            "Type a power-up's word whenever you need it. The pills at the top " +
+                            "show how many you have.", false);
+                return;
+            }
+
+            string name = order[_demoStep];
+            // Flame burns the pile of missed words, so it is given a few to burn.
+            if (name == firePowerUpName)
+            {
+                _room = Mathf.Max(1, pileLimit - 3);
+                PushPile();
+            }
+            var icon = PowerUpColors.Icon(name);
+            if (icon == null && name == slashPowerUpName) icon = UiFactory.ClawSlash();
+            _demoAwaiting = true;
+            _coach.Show("Power-up " + (_demoStep + 1) + " of " + order.Length,
+                        (Word(name) ?? name).ToUpperInvariant(), PowerUpColors.For(name), icon,
+                        DemoText(name), true);
+        }
+
+        string DemoText(string powerUp)
+        {
+            if (powerUp == icePowerUpName) return "Freezes every falling word for a few seconds.";
+            if (powerUp == turtlePowerUpName) return "Makes the words fall slowly for a while.";
+            if (powerUp == slashPowerUpName) return "Cuts every word on screen at once.";
+            if (powerUp == firePowerUpName) return "Burns away your pile of missed words.";
+            return "";
+        }
+
+        /// <summary>The card's word was typed and the power-up fired.</summary>
+        void DemoUsed()
+        {
+            _demoAwaiting = false;
+            _coach.Hide();
+            // Long enough to watch its moment play out before the next card.
+            _demoWait = 2.4f;
+            _demoStep++;
+            _demoDue = true;
+        }
+
+        void StepDemo(float dt)
+        {
+            if (_coach != null) _coach.Step(dt);
+            if (_demoAwaiting) return;
+            _demoWait -= dt;
+            if (_demoWait > 0f) return;
+            if (!_demoDue) { EndDemo(); return; }       // the "all set" card has had its time
+            // Freeze, Slow and Slash need words on screen to show what they do; Flame
+            // works on the pile, so it does not wait.
+            var order = DemoOrder;
+            bool wantsWords = _demoStep < order.Length && order[_demoStep] != firePowerUpName;
+            if (wantsWords && spawner != null && !spawner.AnyTypeable) return;
+            _demoDue = false;
+            ShowDemoStep();
+        }
+
+        /// <summary>Finished or skipped: never shown again, and the real run starts.</summary>
+        void EndDemo()
+        {
+            if (!DemoActive) return;
+            PlayerPrefs.SetInt(DemoDoneKey, 1);
+            PlayerPrefs.Save();
+            _demoStep = -1;
+            _demoAwaiting = false;
+            if (_coach != null) { _coach.Destroy(); _coach = null; }
+            if (_powerFx != null) _powerFx.Clear();
+            Restart();
         }
 
         void StartRun()
@@ -670,7 +812,7 @@ namespace PawType
                 // A power-up's word typed in full uses it, the way its key used to.
                 string powerUp = TypedPowerUp(buffer.Value);
                 buffer.Clear();
-                HandlePowerUp(powerUp);
+                if (UsePowerUp(powerUp) && DemoActive) DemoUsed();
             }
             else
             {
@@ -870,7 +1012,8 @@ namespace PawType
         /// </summary>
         void AddScore(int points)
         {
-            if (points <= 0) return;
+            // Nothing scored in the demo: no coins, and no level ending half way through it.
+            if (points <= 0 || DemoActive) return;
             _score += points;
             _levelScore += points;
             PayCoins();
@@ -979,6 +1122,8 @@ namespace PawType
         void OnWordReachedFloor(FallingWord w)
         {
             if (_state != State.Playing || meter == null) return;
+            // The demo cannot be lost: a missed word just falls away.
+            if (DemoActive) { GameAudio.Play(Sfx.Drop); return; }
             _dropped++;
             GameAudio.Play(Sfx.Drop);
             BreakCombo();        // the whole point of a combo is that a drop costs it
