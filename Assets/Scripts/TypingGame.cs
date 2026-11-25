@@ -668,7 +668,8 @@ namespace PawType
         bool _demoAwaiting;     // a card is up, waiting for its word
         bool _demoDue;          // the card for _demoStep has yet to be shown
         float _demoWait;        // after a use, until the next card
-        int _demoAreaIndex = -1; // where the play area sat among its siblings before the demo
+        // The game screen's layers as they were before the walkthrough moved some up.
+        readonly List<Transform> _demoOrder = new List<Transform>();
 
         bool DemoActive { get { return _demoStep >= 0; } }
 
@@ -708,10 +709,25 @@ namespace PawType
             _coach = PowerUpCoach.Create(canvasRoot, look,
                                          buffer != null ? (RectTransform)buffer.transform : null);
             _coach.ButtonPressed += EndDemo;
-            // The modal goes over the whole game screen, the falling words over it (they
-            // are what the player is meant to be watching), and its button over them. Only
-            // for the walkthrough: EndDemo puts the words back under everything else.
-            _demoAreaIndex = area.GetSiblingIndex();
+            // The modal's dim covers the whole game screen. Over it: the keyboard and the
+            // typed letters (the player types on them), the falling words (what they are
+            // meant to be watching) and the modal's button. Only for the walkthrough:
+            // EndDemo puts every layer back where it was.
+            _demoOrder.Clear();
+            for (int i = 0; i < canvasRoot.childCount; i++)
+            {
+                var child = canvasRoot.GetChild(i);
+                if (child != _coach.Root && child != _coach.TopLayer) _demoOrder.Add(child);
+            }
+            _coach.Root.SetAsLastSibling();
+            if (buffer != null && buffer.transform.parent == canvasRoot) buffer.transform.SetAsLastSibling();
+            if (keyboard != null && keyboard.transform.parent == canvasRoot)
+            {
+                keyboard.transform.SetAsLastSibling();
+                // The key-press effects stay over the keys.
+                var keyFx = canvasRoot.Find("KeyFxLayer");
+                if (keyFx != null) keyFx.SetAsLastSibling();
+            }
             area.SetAsLastSibling();
             _coach.TopLayer.SetAsLastSibling();
             // Level 1's words, falling gently: the player is reading cards, not racing.
@@ -796,8 +812,9 @@ namespace PawType
             _demoStep = -1;
             _demoAwaiting = false;
             if (_coach != null) { _coach.Destroy(); _coach = null; }
-            if (spawner != null && _demoAreaIndex >= 0) spawner.transform.SetSiblingIndex(_demoAreaIndex);
-            _demoAreaIndex = -1;
+            for (int i = 0; i < _demoOrder.Count; i++)
+                if (_demoOrder[i] != null) _demoOrder[i].SetSiblingIndex(i);
+            _demoOrder.Clear();
             if (_powerFx != null) _powerFx.Clear();
             Restart();
         }

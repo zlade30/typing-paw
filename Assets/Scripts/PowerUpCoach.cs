@@ -15,8 +15,9 @@ namespace PawType
     /// It is in two layers. The modal itself goes over every other part of the game
     /// screen, and TypingGame lifts the falling words over it while the walkthrough runs,
     /// since they are what the player is meant to watch. The button is on a layer of its
-    /// own over the words, so a word can never cover it. The dim stops above the typed
-    /// letters, so the keyboard stays lit and takes taps. TypingGame decides what it says
+    /// own over the words, so a word can never cover it. The dim covers the whole screen;
+    /// TypingGame lifts the keyboard and typed letters over it too, so they stay lit and
+    /// take taps, and the card sits in the room above them. TypingGame decides what it says
     /// and when; this draws it, pops it in and fades it out, on game time so Settings
     /// pauses it.
     /// </summary>
@@ -54,8 +55,8 @@ namespace PawType
         public RectTransform TopLayer { get { return _top; } }
 
         /// <param name="canvasRoot">The game's canvas; both layers are its children.</param>
-        /// <param name="keepClear">What must stay lit and tappable under it: the typed
-        /// letters, and with them the keyboard below.</param>
+        /// <param name="keepClear">What the card must stay above: the typed letters, and
+        /// with them the keyboard below.</param>
         public static PowerUpCoach Create(RectTransform canvasRoot, SettingsModal.Look look,
                                           RectTransform keepClear)
         {
@@ -273,8 +274,8 @@ namespace PawType
         }
 
         /// <summary>
-        /// The dim runs from the top of the screen down to the top of the typed letters,
-        /// and the card sits in the middle of it, its button's twin on top of it. Fitted
+        /// The dim covers the whole screen. The card sits in the middle of the room between
+        /// the top of the typed letters and the top of the screen, its button's twin on it. Fitted
         /// every frame it shows, so a change of screen size or a keyboard that grows for
         /// its theme cannot leave it adrift.
         /// </summary>
@@ -291,8 +292,7 @@ namespace PawType
             var d = _dim.rectTransform;
             d.anchorMin = Vector2.zero;
             d.anchorMax = Vector2.one;
-            d.offsetMin = new Vector2(0f, bottom);
-            d.offsetMax = Vector2.zero;
+            d.offsetMin = d.offsetMax = Vector2.zero;
             var at = new Vector2(0f, bottom + (parent.rect.height - bottom) * 0.5f);
             foreach (var c in new[] { _card, _cardTop })
             {
