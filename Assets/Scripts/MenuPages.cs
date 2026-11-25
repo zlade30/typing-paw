@@ -191,15 +191,28 @@ namespace PawType
 
             if (onPlus != null)
             {
-                // A round green + on the pill's right end, for more coins.
+                // A green + on the pill's right end, for more coins: the icon pack's
+                // Icons/PawAdd, or a round green key with a + on it without it.
                 rt.sizeDelta = new Vector2(rt.sizeDelta.x + 60f, rt.sizeDelta.y);
                 pill.raycastTarget = false;
-                var plus = CapButton(rt, "More", "+", 44f, new Vector2(56f, 56f), Vector2.zero, Green, onPlus);
+                var addIcon = UiFactory.LoadIcon("Icons/PawAdd");
+                Button plus;
+                if (addIcon != null)
+                {
+                    plus = UiFactory.ArtButton(rt, "More", addIcon, UiFactory.LoadIcon("Icons/PawAddPressed"));
+                    ((RectTransform)plus.transform).sizeDelta = new Vector2(52f, 52f);
+                    plus.onClick.AddListener(delegate { onPlus(); });
+                    GameAudio.TapOn(plus);
+                }
+                else
+                {
+                    plus = CapButton(rt, "More", "+", 44f, new Vector2(56f, 56f), Vector2.zero, Green, onPlus);
+                    plus.image.sprite = KeyArt.KeyCap(Green.Top, Green.Face, Green.Lip, ButtonLip, 25f);
+                }
                 var prt = (RectTransform)plus.transform;
                 prt.anchorMin = prt.anchorMax = new Vector2(1f, 0.5f);
                 prt.pivot = new Vector2(1f, 0.5f);
-                prt.anchoredPosition = new Vector2(-6f, 0f);
-                plus.image.sprite = KeyArt.KeyCap(Green.Top, Green.Face, Green.Lip, ButtonLip, 25f);
+                prt.anchoredPosition = new Vector2(-8f, 0f);
             }
             return rt;
         }

@@ -33,6 +33,8 @@ namespace PawType
             public string soundIcon;
             public string soundOffIcon;     // shown while Sound is off; none keeps soundIcon
             public string musicIcon;
+            public string musicOffIcon;     // shown while Music is off; none keeps musicIcon
+            public string closeIcon;        // beside CLOSE on its button; none leaves the word alone
 
             public static Look Default
             {
@@ -48,7 +50,9 @@ namespace PawType
                         dim = new Color(0f, 0f, 0f, 0.6f),
                         soundIcon = "Icons/PawSoundOn",
                         soundOffIcon = "Icons/PawSoundOff",
-                        musicIcon = "Icons/C_NoteON1",
+                        musicIcon = "Icons/PawMusicOn",
+                        musicOffIcon = "Icons/PawMusicOff",
+                        closeIcon = "Icons/PawClose",
                     };
                 }
             }
@@ -199,7 +203,7 @@ namespace PawType
             // Sound and Music, each a row with its icon, its name and an on/off switch.
             Row("Sound", look.soundIcon, look.soundOffIcon, new Vector2(0f, 62f), GameSound.SoundOn,
                 delegate (bool on) { GameSound.SoundOn = on; });
-            Row("Music", look.musicIcon, null, new Vector2(0f, -52f), GameSound.MusicOn,
+            Row("Music", look.musicIcon, look.musicOffIcon, new Vector2(0f, -52f), GameSound.MusicOn,
                 delegate (bool on) { GameSound.MusicOn = on; });
 
             // CLOSE: a green pill on a darker lip, inside a paler rim, as CONTINUE is.
@@ -226,6 +230,24 @@ namespace PawType
             UiFactory.ShrinkToFit(label, 22f, 24f);
             label.fontStyle = FontStyles.Bold;
             label.characterSpacing = 4f;
+
+            // The X after the word, the two centred together, as CONTINUE has its Play.
+            var x = string.IsNullOrEmpty(look.closeIcon) ? null : UiFactory.LoadIcon(look.closeIcon);
+            if (x != null)
+            {
+                float textW = label.GetPreferredValues("CLOSE").x;
+                const float xSize = 48f, gap = 12f;
+                float total = textW + gap + xSize;
+                var lrt = label.rectTransform;
+                lrt.anchorMin = lrt.anchorMax = new Vector2(0.5f, 0.5f);
+                lrt.sizeDelta = new Vector2(textW + 4f, 88f);
+                lrt.anchoredPosition = new Vector2(-total * 0.5f + textW * 0.5f, 2f);
+                var xi = UiFactory.Panel(face.rectTransform, "X", Color.white, x);
+                xi.type = Image.Type.Simple;
+                xi.preserveAspect = true;
+                xi.raycastTarget = false;
+                Centre(xi.rectTransform, Vector2.one * xSize, new Vector2(total * 0.5f - xSize * 0.5f, 0f));
+            }
         }
 
         class Switch

@@ -63,10 +63,11 @@ namespace PawType
         [SerializeField] float settingsSize = 84f;
         [SerializeField] Vector2 settingsFromCorner = new Vector2(28f, 116f);
         [SerializeField] float settingsCaptionSize = 24f;
-        [Tooltip("The Sound and Music rows' icons (Resources/Icons); Sound has one for on and one for off.")]
+        [Tooltip("The Sound and Music rows' icons (Resources/Icons): each has one for on and one for off.")]
         [SerializeField] string soundIcon = "Icons/PawSoundOn";
         [SerializeField] string soundOffIcon = "Icons/PawSoundOff";
-        [SerializeField] string musicIcon = "Icons/C_NoteON1";
+        [SerializeField] string musicIcon = "Icons/PawMusicOn";
+        [SerializeField] string musicOffIcon = "Icons/PawMusicOff";
 
         [Header("Settings modal")]
         [Tooltip("The level card's art, so the modal matches the game's cards.")]
@@ -247,6 +248,7 @@ namespace PawType
             look.soundIcon = soundIcon;
             look.soundOffIcon = soundOffIcon;
             look.musicIcon = musicIcon;
+            look.musicOffIcon = musicOffIcon;
             SettingsModal.Open(_canvas, look);
         }
 
