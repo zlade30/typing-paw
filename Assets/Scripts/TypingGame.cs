@@ -694,7 +694,7 @@ namespace PawType
         /// word in turn, so the player sees what each one does. Words fall at level 1's
         /// pace; missing them costs nothing, uses are free and nothing is scored. It cannot
         /// be skipped or closed: each card goes only when its word is typed, and the last
-        /// one with PLAY, after which the run starts afresh.
+        /// one with Play, after which the run starts afresh.
         /// </summary>
         void BeginDemo()
         {
@@ -732,7 +732,7 @@ namespace PawType
                 _demoAwaiting = false;
                 _coach.Show("ALL SET!", "", null, "", Color.white,
                             "Type a power-up's word whenever you need it. The pills at the top " +
-                            "show how many you have.", "PLAY");
+                            "show how many you have.", true);
                 return;
             }
 
@@ -748,7 +748,7 @@ namespace PawType
             _demoAwaiting = true;
             _coach.Show("POWER-UPS", (_demoStep + 1) + " of " + order.Length, icon,
                         (Word(name) ?? name).ToUpperInvariant(), PowerUpColors.For(name),
-                        DemoText(name), null);
+                        DemoText(name), false);
         }
 
         string DemoText(string powerUp)
@@ -777,7 +777,7 @@ namespace PawType
             if (_demoAwaiting) return;
             _demoWait -= dt;
             if (_demoWait > 0f) return;
-            if (!_demoDue) return;      // the "all set" card waits for PLAY
+            if (!_demoDue) return;      // the "all set" card waits for Play
             // Freeze, Slow and Slash need words on screen to show what they do; Flame
             // works on the pile, so it does not wait.
             var order = DemoOrder;
@@ -787,7 +787,7 @@ namespace PawType
             ShowDemoStep();
         }
 
-        /// <summary>PLAY on the last card: never shown again, and the real run starts.</summary>
+        /// <summary>Play on the last card: never shown again, and the real run starts.</summary>
         void EndDemo()
         {
             if (!DemoActive) return;

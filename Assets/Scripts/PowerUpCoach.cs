@@ -10,7 +10,7 @@ namespace PawType
     /// (<see cref="SettingsModal.Look"/>): the dim, the cream card, the green ribbon with
     /// its title bent along it. A power-up card shows which one of how many, its picture,
     /// "Type FREEZE" and what it does; it has no button, and nothing closes it but typing
-    /// the word. The last card says the player is set, with PLAY in CLOSE's style.
+    /// the word. The last card says the player is set, with the home screen's Play.
     ///
     /// It is in two layers. The modal itself goes over every other part of the game
     /// screen, and TypingGame lifts the falling words over it while the walkthrough runs,
@@ -22,19 +22,27 @@ namespace PawType
     /// </summary>
     public class PowerUpCoach
     {
-        /// <summary>PLAY was pressed.</summary>
+        /// <summary>Play was pressed.</summary>
         public event Action ButtonPressed;
 
         // Heights: the power-up card has more lines but no button. Both leave the bottom
         // ~170 to the card art's grass, which nothing is written over.
         const float CardW = 640f, CardH = 600f, CardHNoButton = 690f;
+        const float ButtonW = 400f;
+        // The home screen's Play motion: a slow breath, a shine now and then, a squash
+        // while held.
+        const float Breathe = 0.03f, BreathTime = 1.8f, ShineEvery = 2.6f, PressSquash = 0.07f;
 
         SettingsModal.Look _look;
         RectTransform _root, _top, _keepClear, _card, _cardTop;
         Image _dim;
         CanvasGroup _group, _topGroup;
         GameObject _button;
-        TMP_Text _title, _counter, _type, _word, _text, _buttonLabel;
+        RectTransform _play;
+        PressHold _hold;
+        UiShine _shine;
+        float _squash, _shineAt;
+        TMP_Text _title, _counter, _type, _word, _text;
         Image _icon;
         float _age;
         bool _showing;
@@ -138,51 +146,36 @@ namespace PawType
             UiFactory.ShrinkToFit(_text, 18f);
 
             // The button's layer: a twin of the card, kept on it every frame, holding only
-            // the button, a pill on a darker lip inside a paler rim, as CLOSE is.
+            // the button: the home screen's own Play.
             _top = Layer(canvasRoot, "PowerUpCoachButton", out _topGroup);
             _cardTop = UiFactory.Rect(_top, "Card");
             var button = UiFactory.Rect(_cardTop, "Button");
             button.anchorMin = button.anchorMax = new Vector2(0.5f, 0f);
             button.pivot = new Vector2(0.5f, 0.5f);
-            button.sizeDelta = new Vector2(340f, 104f);
-            button.anchoredPosition = new Vector2(0f, 110f);
+            button.sizeDelta = new Vector2(ButtonW, 130f);
+            button.anchoredPosition = new Vector2(0f, 112f);
             _button = button.gameObject;
-            var lip = UiFactory.Panel(button, "Lip", new Color(0.30f, 0.53f, 0.15f, 1f));
-            lip.pixelsPerUnitMultiplier = 20f / 52f;
-            Centre(lip.rectTransform, new Vector2(340f, 104f), new Vector2(0f, -8f));
-            var rim = UiFactory.Panel(button, "Rim", new Color(0.70f, 0.87f, 0.45f, 1f));
-            rim.pixelsPerUnitMultiplier = 20f / 56f;
-            Centre(rim.rectTransform, new Vector2(340f, 104f), Vector2.zero);
-            var face = UiFactory.Panel(button, "Face", look.button);
-            face.pixelsPerUnitMultiplier = 20f / 44f;
-            Centre(face.rectTransform, new Vector2(324f, 88f), Vector2.zero);
-            face.raycastTarget = true;
-            var btn = face.gameObject.AddComponent<Button>();
-            btn.targetGraphic = face;
-            var colors = btn.colors;
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            btn.colors = colors;
-            btn.navigation = new Navigation { mode = Navigation.Mode.None };
-            btn.onClick.AddListener(delegate
+            var play = HomeScreenMenu.MakePlayButton(button, ButtonW, delegate
             {
                 if (!_showing) return;
                 var h = ButtonPressed;
                 if (h != null) h();
             });
-            GameAudio.TapOn(btn);
-            _buttonLabel = UiFactory.Label(face.rectTransform, "Label", "", 42f, Color.white);
-            UiFactory.ShrinkToFit(_buttonLabel, 22f, 24f);
-            _buttonLabel.fontStyle = FontStyles.Bold;
-            _buttonLabel.characterSpacing = 4f;
+            if (play != null)
+            {
+                _play = (RectTransform)play.transform;
+                _hold = play.GetComponent<PressHold>();
+                _shine = UiShine.On(play.targetGraphic);
+            }
         }
 
         /// <summary>
         /// Pops the modal in. With a picture it is a power-up card ("Type" and the word,
-        /// in the power-up's colour); without one, a plain message. A null
-        /// <paramref name="button"/> leaves the card without one, and shorter.
+        /// in the power-up's colour); without one, a plain message. <paramref name="play"/>
+        /// gives it the Play button; without it the card is shorter.
         /// </summary>
         public void Show(string title, string counter, Sprite icon, string word, Color wordColor,
-                         string text, string button)
+                         string text, bool play)
         {
             _title.text = title;
             _counter.text = counter;
@@ -201,10 +194,9 @@ namespace PawType
             _text.fontSizeMax = _text.fontSize;
             _text.text = text;
 
-            bool hasButton = !string.IsNullOrEmpty(button);
-            _button.SetActive(hasButton);
-            _buttonLabel.text = hasButton ? button : "";
-            var size = new Vector2(CardW, hasButton ? CardH : CardHNoButton);
+            _button.SetActive(play);
+            _shineAt = 0.8f;
+            var size = new Vector2(CardW, play ? CardH : CardHNoButton);
             _card.sizeDelta = size;
             _cardTop.sizeDelta = size;
 
@@ -243,6 +235,7 @@ namespace PawType
             _group.alpha = _topGroup.alpha = alpha;
             _card.localScale = _cardTop.localScale = new Vector3(s, s, 1f);
             if (alpha > 0f) Fit();
+            StepPlay(dt);
         }
 
         public void Destroy()
@@ -250,6 +243,27 @@ namespace PawType
             if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
             if (_top != null) UnityEngine.Object.Destroy(_top.gameObject);
             _root = _top = null;
+        }
+
+        /// <summary>Play moves as it does on the home screen.</summary>
+        void StepPlay(float dt)
+        {
+            if (_play == null || !_button.activeInHierarchy) return;
+            float breath = Mathf.Sin(_age * Mathf.PI * 2f / BreathTime);
+            bool down = _hold != null && _hold.Down;
+            _squash = Mathf.MoveTowards(_squash, down ? 1f : 0f, dt * 12f);
+            float s = 1f + Breathe * breath - PressSquash * _squash;
+            // Squeezed, it flattens a little more than it narrows.
+            _play.localScale = new Vector3(s + PressSquash * 0.3f * _squash, s, 1f);
+            if (_shine != null && _showing)
+            {
+                _shineAt -= dt;
+                if (_shineAt <= 0f)
+                {
+                    _shine.Play(0.6f);
+                    _shineAt = ShineEvery;
+                }
+            }
         }
 
         void SetTaps(bool on)

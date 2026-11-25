@@ -287,7 +287,46 @@ namespace PawType
         /// <summary>The button's icon and word, side by side, centred on its face.</summary>
         void Dress(RectTransform button, Rect at, Face face)
         {
-            float k = artScale;
+            DressFace(button, at, face, artScale);
+        }
+
+        /// <summary>
+        /// The home screen's Play button, for anywhere else that wants it (the power-up
+        /// walkthrough's last card): the same art, icon and word, <paramref name="width"/>
+        /// wide, centred on <paramref name="parent"/>. It is plain; whoever uses it gives it
+        /// motion — its <see cref="PressHold"/> says when it is held down.
+        /// </summary>
+        public static Button MakePlayButton(RectTransform parent, float width, Action onClick)
+        {
+            var sprite = Resources.Load<Sprite>("Home/HomePlay");
+            if (parent == null || sprite == null) return null;
+            var img = UiFactory.Panel(parent, "PlayButton", Color.white, sprite);
+            img.type = Image.Type.Simple;
+            img.raycastTarget = true;
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            float k = width / PlayArt.width;
+            rt.sizeDelta = PlayArt.size * k;
+            rt.anchoredPosition = Vector2.zero;
+
+            var btn = img.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+            colors.fadeDuration = 0.06f;
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            if (onClick != null) btn.onClick.AddListener(delegate { onClick(); });
+            GameAudio.TapOn(btn);
+            img.gameObject.AddComponent<PressHold>();
+            DressFace(rt, PlayArt, PlayFace, k);
+            return btn;
+        }
+
+        /// <summary>An art button's icon and word, centred together on its face; <paramref name="k"/>
+        /// takes the art's pixels to canvas units.</summary>
+        static void DressFace(RectTransform button, Rect at, Face face, float k)
+        {
             var icon = Resources.Load<Sprite>("Home/" + face.Icon);
             float iconH = face.IconHeight * k;
             float iconW = icon != null ? iconH * icon.rect.width / Mathf.Max(1f, icon.rect.height) : 0f;
