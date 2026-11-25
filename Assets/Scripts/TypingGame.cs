@@ -175,7 +175,7 @@ namespace PawType
         [Header("First-time power-up demo")]
         [Tooltip("The first time a player starts a game, a card walks them through typing " +
                  "each power-up's word (all but the Save Point) before level 1 begins. " +
-                 "Uses are free and score nothing; Skip ends it.")]
+                 "Uses are free and score nothing; it cannot be skipped.")]
         [SerializeField] bool powerUpDemo = true;
 
         [Header("Look")]
@@ -687,8 +687,9 @@ namespace PawType
         /// <summary>
         /// The first game only: before level 1 counts, a card asks for each power-up's
         /// word in turn, so the player sees what each one does. Words fall at level 1's
-        /// pace; missing them costs nothing, uses are free and nothing is scored. When it
-        /// ends, or is skipped, the run starts afresh.
+        /// pace; missing them costs nothing, uses are free and nothing is scored. It cannot
+        /// be skipped or closed: each card goes only when its word is typed, and the last
+        /// one with PLAY, after which the run starts afresh.
         /// </summary>
         void BeginDemo()
         {
@@ -700,13 +701,14 @@ namespace PawType
             look.card = cardSprite;
             look.ribbon = cardRibbonSprite;
             _coach = PowerUpCoach.Create(canvasRoot, look,
-                                         buffer != null ? (RectTransform)buffer.transform : null,
-                                         saveDeclineColor);
+                                         buffer != null ? (RectTransform)buffer.transform : null);
             _coach.ButtonPressed += EndDemo;
-            // The modal goes over the whole game screen, and the falling words over it:
-            // they are what the player is meant to be watching.
+            // The modal goes over the whole game screen, the falling words over it (they
+            // are what the player is meant to be watching), and its button over them. Only
+            // for the walkthrough: EndDemo puts the words back under everything else.
             _demoAreaIndex = area.GetSiblingIndex();
             area.SetAsLastSibling();
+            _coach.TopLayer.SetAsLastSibling();
             _demoStep = 0;
             _demoDue = true;
             _demoWait = 0f;
@@ -720,7 +722,7 @@ namespace PawType
                 _demoAwaiting = false;
                 _coach.Show("ALL SET!", "", null, "", Color.white,
                             "Type a power-up's word whenever you need it. The pills at the top " +
-                            "show how many you have.", "PLAY", true);
+                            "show how many you have.", "PLAY");
                 return;
             }
 
@@ -736,7 +738,7 @@ namespace PawType
             _demoAwaiting = true;
             _coach.Show("POWER-UPS", (_demoStep + 1) + " of " + order.Length, icon,
                         (Word(name) ?? name).ToUpperInvariant(), PowerUpColors.For(name),
-                        DemoText(name), "SKIP", false);
+                        DemoText(name), null);
         }
 
         string DemoText(string powerUp)
@@ -775,7 +777,7 @@ namespace PawType
             ShowDemoStep();
         }
 
-        /// <summary>PLAY or SKIP: never shown again, and the real run starts.</summary>
+        /// <summary>PLAY on the last card: never shown again, and the real run starts.</summary>
         void EndDemo()
         {
             if (!DemoActive) return;
