@@ -105,9 +105,12 @@ namespace PawType
         [SerializeField, Range(0.2f, 1f)] float nonPriorityDim = 0.55f;
 
         [Header("Danger line")]
-        [Tooltip("Draws the line a word must not cross. It is placed from the same " +
-                 "measurement the miss test uses, so the two cannot drift apart.")]
-        [SerializeField] bool showDangerLine = true;
+        [Tooltip("Draws the red line a word must not cross. Off: the line is not drawn, " +
+                 "though words are still missed at the same place. When drawn, it is placed " +
+                 "from the same measurement the miss test uses, so the two cannot drift apart.")]
+        // A new name on purpose: the old showDangerLine was saved as on in the scene, and
+        // the line is now hidden unless someone turns it back on here.
+        [SerializeField] bool drawDangerLine = false;
         [SerializeField] Color dangerLineColor = new Color(0.86f, 0.26f, 0.22f, 0.75f);
         [SerializeField] float dangerLineThickness = 5f;
         [SerializeField] float spawnInterval = 2f;
@@ -347,7 +350,7 @@ namespace PawType
                 _free.Push(w);
             }
 
-            if (showDangerLine)
+            if (drawDangerLine)
             {
                 // First child, so it draws behind every word rather than across them.
                 var img = UiFactory.Panel(_area, "DangerLine", dangerLineColor,
