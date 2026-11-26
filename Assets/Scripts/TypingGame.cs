@@ -100,6 +100,13 @@ namespace PawType
             new LevelSetup { goal = 2900, fallSeconds = 4.6f, spawnInterval = 1.44f, maxWords = 5, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed  , caseChance = 1.0f, slowWeight = 0.20f, normalWeight = 0.35f, fastWeight = 0.45f },  // L25
         };
 
+        [Header("Words")]
+        [Tooltip("Each level's own words, one per line: Resources/(this)01, 02 and on. A level " +
+                 "with no list draws from the spawner's tier banks.")]
+        [SerializeField] string levelWordsPath = "Words/Level";
+        [Tooltip("Past the last list, the levels go round the lists from this one on again.")]
+        [SerializeField] int levelWordsLoopFrom = 16;
+
         [Header("Scoring")]
         [SerializeField] int scorePerWord = 100;
         [Tooltip("Words cleared in a row per step up the multiplier.")]
@@ -642,6 +649,36 @@ namespace PawType
         }
 
         /// <summary>The word typed to use a power-up.</summary>
+        IEnumerable<string> PowerUpWords()
+        {
+            foreach (var name in PowerUpNames())
+            {
+                var w = Word(name);
+                if (!string.IsNullOrEmpty(w)) yield return w;
+            }
+        }
+
+        /// <summary>
+        /// The words for a level, one per line in Resources/(levelWordsPath)NN, 01 being
+        /// level 1. Past the last list, the game goes round the lists from
+        /// <c>levelWordsLoopFrom</c> on again. Null if there is no list for it.
+        /// </summary>
+        string[] LevelWords(int level)
+        {
+            if (string.IsNullOrEmpty(levelWordsPath)) return null;
+            int count = 0;
+            while (Resources.Load<TextAsset>(levelWordsPath + (count + 1).ToString("00")) != null) count++;
+            if (count == 0) return null;
+            int n = level;
+            if (n > count)
+            {
+                int from = Mathf.Clamp(levelWordsLoopFrom, 1, count);
+                n = from + (level - count - 1) % (count - from + 1);
+            }
+            var asset = Resources.Load<TextAsset>(levelWordsPath + n.ToString("00"));
+            return asset != null ? asset.text.Split('\n') : null;
+        }
+
         string Word(string powerUp)
         {
             if (powerUp == firePowerUpName) return fireWord;
@@ -1300,9 +1337,15 @@ namespace PawType
             _cleared = _dropped = _keystrokes = _wrongKeys = 0;
 
             if (spawner != null)
+            {
                 spawner.ApplyDifficulty(t.fallSeconds, t.spawnInterval, t.maxWords,
                                         t.minTier, t.maxTier, t.caseStyle, t.caseChance,
                                         t.slowWeight, t.normalWeight, t.fastWeight);
+                // The level's own words, if it has a list; the tier banks otherwise.
+                spawner.SetReserved(PowerUpWords());
+                var words = LevelWords(_level);
+                if (words != null) spawner.SetWords(words);
+            }
             // Completing a level resets the pile, and so does starting one.
             _room = Mathf.Max(1, pileLimit);
             if (meter != null) meter.ResetMeter();

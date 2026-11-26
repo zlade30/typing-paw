@@ -282,7 +282,10 @@ namespace PawType
             }
         }
 
-        readonly List<string> _pool = new List<string>();   // the tiers this level draws from
+        readonly List<string> _pool = new List<string>();   // the words this level draws from
+        readonly List<string> _reserved = new List<string>(); // the power-up words: never falling words
+        bool _shuffled;                                       // the pool is reshuffled each time round
+        readonly System.Random _rng = new System.Random();
         CaseStyle _caseStyle = CaseStyle.Lower;
         float _caseChance;
         float _slowW = 0.7f, _normalW = 0.3f, _fastW;
@@ -505,10 +508,81 @@ namespace PawType
             RebuildPool(minTier, maxTier);
         }
 
+        /// <summary>
+        /// The words the player types to use a power-up. No falling word may be one of them,
+        /// start with one, be the start of one, or share its first four letters: typing it
+        /// would set the power-up off, or the power-up would be typed through it.
+        /// </summary>
+        public void SetReserved(IEnumerable<string> words)
+        {
+            _reserved.Clear();
+            if (words == null) return;
+            foreach (var w in words)
+                if (!string.IsNullOrEmpty(w)) _reserved.Add(w.Trim().ToLowerInvariant());
+        }
+
+        public bool IsReserved(string word)
+        {
+            word = word.ToLowerInvariant();
+            foreach (var r in _reserved)
+            {
+                if (word.StartsWith(r, StringComparison.Ordinal) || r.StartsWith(word, StringComparison.Ordinal))
+                    return true;
+                int n = Mathf.Min(4, Mathf.Min(word.Length, r.Length));
+                if (n == 4 && string.CompareOrdinal(word, 0, r, 0, 4) == 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The level's own list of words, in place of the tier banks: a fresh shuffle, then
+        /// every word once before any comes round again (reshuffled). Blank lines, repeats,
+        /// reserved words and any word that is the start of another are left out, the last
+        /// with a warning, as typing the short one would leave the long one untypable.
+        /// </summary>
+        public void SetWords(IList<string> words)
+        {
+            _pool.Clear();
+            _next = 0;
+            if (words != null)
+                foreach (var raw in words)
+                {
+                    if (string.IsNullOrEmpty(raw)) continue;
+                    string w = raw.Trim().ToLowerInvariant();
+                    if (w.Length == 0 || _pool.Contains(w)) continue;
+                    if (IsReserved(w))
+                    {
+                        Debug.LogWarning("[PawType] Word list: \"" + w + "\" clashes with a power-up word; left out.", this);
+                        continue;
+                    }
+                    string clash = null;
+                    foreach (var p in _pool)
+                        if (p.StartsWith(w, StringComparison.Ordinal) || w.StartsWith(p, StringComparison.Ordinal)) { clash = p; break; }
+                    if (clash != null)
+                    {
+                        Debug.LogWarning("[PawType] Word list: \"" + w + "\" and \"" + clash + "\" start the same way; \"" + w + "\" left out.", this);
+                        continue;
+                    }
+                    _pool.Add(w);
+                }
+            _shuffled = true;
+            Shuffle();
+        }
+
+        void Shuffle()
+        {
+            for (int i = _pool.Count - 1; i > 0; i--)
+            {
+                int j = _rng.Next(i + 1);
+                var t = _pool[i]; _pool[i] = _pool[j]; _pool[j] = t;
+            }
+        }
+
         void RebuildPool(int minTier, int maxTier)
         {
             _pool.Clear();
             _next = 0;
+            _shuffled = false;
             if (banks == null || banks.Length == 0) return;
 
             int lo = Mathf.Clamp(minTier, 0, banks.Length - 1);
@@ -520,7 +594,7 @@ namespace PawType
                 {
                     string word = banks[t].words[i];
                     // Banked lowercase; the case a word is shown in is decided per spawn.
-                    if (!string.IsNullOrEmpty(word)) _pool.Add(word.ToLowerInvariant());
+                    if (!string.IsNullOrEmpty(word) && !IsReserved(word)) _pool.Add(word.ToLowerInvariant());
                 }
             }
         }
@@ -757,7 +831,8 @@ namespace PawType
         }
 
         /// <summary>Round-robins the list, skipping anything already on screen so a typed
-        /// buffer never matches two pills at once.</summary>
+        /// buffer never matches two pills at once. A level's own list is reshuffled each
+        /// time it comes back round to the start.</summary>
         string NextWord()
         {
             if (_pool.Count == 0) return null;
@@ -765,6 +840,7 @@ namespace PawType
             {
                 string candidate = _pool[_next];
                 _next = (_next + 1) % _pool.Count;
+                if (_next == 0 && _shuffled) Shuffle();
                 if (IsActive(candidate)) continue;
                 return Cased(candidate);
             }
