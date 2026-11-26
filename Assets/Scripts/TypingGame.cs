@@ -453,6 +453,7 @@ namespace PawType
         void Update()
         {
             StepCoinPop(Time.unscaledDeltaTime);
+            StepTimerBars();
             // Polled rather than pushed. The meter moves from several places — a word
             // landing, Fire burning the pile down over a second and a half, a level reset,
             // Retry — and a flag read once a frame catches all of them without every one
@@ -1423,6 +1424,7 @@ namespace PawType
             public RectTransform Box;
             public TMP_Text Label;
             public float Height, Wants;
+            public RectTransform Timer, TimerFill;   // a power-up that lasts: how long is left
         }
 
         RectTransform PillParent
@@ -1472,7 +1474,64 @@ namespace PawType
                                PowerUpColors.For(powerUp), hudColumnHeight);
             _column.Add(pill);
             _powerPills[powerUp] = pill;
+            // Freeze and Slow last a while: a bar in their colour behind the icon and count,
+            // full when used and draining as they run out, so the player can see one is on
+            // (and why typing it again does nothing until it ends).
+            if (powerUp == icePowerUpName || powerUp == turtlePowerUpName) TimerBar(pill, PowerUpColors.For(powerUp));
             ShowCharges(powerUp, charges);
+        }
+
+        [Tooltip("How strongly a running power-up's bar shows in its pill.")]
+        [SerializeField, Range(0f, 1f)] float hudTimerAlpha = 0.6f;
+        const float TimerInset = 3f;
+
+        /// <summary>
+        /// The bar: a pill of the power-up's colour, the pill's shape inside its rim, cut off
+        /// on the right by a mask that shrinks as the time runs out.
+        /// </summary>
+        void TimerBar(Pill pill, Color colour)
+        {
+            var mask = UiFactory.Rect(pill.Box, "Timer");
+            mask.SetAsFirstSibling();
+            mask.anchorMin = new Vector2(0f, 0f);
+            mask.anchorMax = new Vector2(0f, 1f);
+            mask.pivot = new Vector2(0f, 0.5f);
+            mask.offsetMin = new Vector2(TimerInset, TimerInset);
+            mask.offsetMax = new Vector2(TimerInset, -TimerInset);
+            mask.gameObject.AddComponent<RectMask2D>();
+            colour.a = hudTimerAlpha;
+            var fill = UiFactory.Panel(mask, "Fill", colour);
+            fill.type = Image.Type.Sliced;
+            fill.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, (pill.Height - 2f * TimerInset) * 0.5f);
+            fill.raycastTarget = false;
+            var f = fill.rectTransform;
+            f.anchorMin = new Vector2(0f, 0f);
+            f.anchorMax = new Vector2(0f, 1f);
+            f.pivot = new Vector2(0f, 0.5f);
+            f.offsetMin = f.offsetMax = Vector2.zero;
+            pill.Timer = mask;
+            pill.TimerFill = f;
+            mask.gameObject.SetActive(false);
+        }
+
+        /// <summary>Each running power-up's bar, as long as the time it has left.</summary>
+        void StepTimerBars()
+        {
+            if (spawner == null) return;
+            ShowTimer(icePowerUpName, spawner.FreezeLeft);
+            ShowTimer(turtlePowerUpName, spawner.SlowLeft);
+        }
+
+        void ShowTimer(string powerUp, float left)
+        {
+            Pill pill;
+            if (!_powerPills.TryGetValue(powerUp, out pill) || pill == null || pill.Timer == null) return;
+            bool on = left > 0f;
+            if (pill.Timer.gameObject.activeSelf != on) pill.Timer.gameObject.SetActive(on);
+            if (!on) return;
+            float full = Mathf.Max(0f, pill.Box.rect.width - 2f * TimerInset);
+            pill.TimerFill.sizeDelta = new Vector2(full, pill.TimerFill.sizeDelta.y);
+            pill.Timer.sizeDelta = new Vector2(full * left, pill.Timer.sizeDelta.y);
         }
 
         /// <summary>A power-up's pill shows its charges, the same count as its key.</summary>

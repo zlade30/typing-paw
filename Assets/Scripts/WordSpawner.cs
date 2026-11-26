@@ -220,6 +220,12 @@ namespace PawType
         /// <summary>True while the Turtle power-up is holding the fall back.</summary>
         public bool Slowed { get { return _slowTimer > 0f; } }
 
+        /// <summary>How much of the slow is still to run: 1 just used, 0 when not slowed.</summary>
+        public float SlowLeft { get { return slowDuration > 0f ? Mathf.Clamp01(_slowTimer / slowDuration) : 0f; } }
+
+        /// <summary>How much of the freeze is still to run: 1 just used, 0 when not frozen.</summary>
+        public float FreezeLeft { get { return freezeDuration > 0f ? Mathf.Clamp01(_freezeTimer / freezeDuration) : 0f; } }
+
         /// <summary>Slows every falling word. False if a slow is already running.</summary>
         public bool SlowAll()
         {
