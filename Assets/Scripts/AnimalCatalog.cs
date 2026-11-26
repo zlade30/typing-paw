@@ -37,7 +37,8 @@ namespace PawType
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.AnimalKind, id); } }
 
-            /// <summary>What it costs in the shop: nothing if free, else the shared price.</summary>
+            /// <summary>What it costs in the shop: nothing if free; else the shared price if one
+            /// is set, or its own.</summary>
             public int Price
             {
                 get
@@ -51,8 +52,8 @@ namespace PawType
 
         [Tooltip("Used until the player picks one, and if their pick is no longer listed.")]
         public string defaultId = "Hedgehog";
-        [Tooltip("What every animal for sale costs, in coins. One price for all, so no animal " +
-                 "is a better buy than another; tune it against the shop's points per coin.")]
+        [Tooltip("One price, in coins, for every animal for sale. 0 lets each animal have its " +
+                 "own price (cheap, standard and rare).")]
         public int animalPrice = 1000;
         public Animal[] animals = new Animal[0];
 

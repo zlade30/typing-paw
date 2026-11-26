@@ -18,6 +18,9 @@ namespace PawType
         const string BankPrefix = "PawType.Bank.";
         const string PickPrefix = "PawType.Pick.";
         const string AdsKey = "PawType.AdsTowardSavePoint";
+        const string MilestoneKey = "PawType.MilestonePaid";
+        const string DailyDayKey = "PawType.DailyDay";
+        const string DailyStreakKey = "PawType.DailyStreak";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
@@ -84,6 +87,27 @@ namespace PawType
         public static void SetAdsTowardSavePoint(int ads)
         {
             PlayerPrefs.SetInt(AdsKey, Mathf.Max(0, ads));
+            Save();
+        }
+
+        /// <summary>The highest level whose one-time clearing bonus has been paid; 0 if none.</summary>
+        public static int MilestonePaid { get { return Mathf.Max(0, PlayerPrefs.GetInt(MilestoneKey, 0)); } }
+
+        public static void SetMilestonePaid(int level)
+        {
+            PlayerPrefs.SetInt(MilestoneKey, Mathf.Max(0, level));
+            Save();
+        }
+
+        /// <summary>The day (yyyyMMdd, the device's own date) the daily reward was last
+        /// collected, and how many days in a row that has been. Empty and 0 if never.</summary>
+        public static string DailyDay { get { return PlayerPrefs.GetString(DailyDayKey, ""); } }
+        public static int DailyStreak { get { return Mathf.Max(0, PlayerPrefs.GetInt(DailyStreakKey, 0)); } }
+
+        public static void SetDaily(string day, int streak)
+        {
+            PlayerPrefs.SetString(DailyDayKey, day);
+            PlayerPrefs.SetInt(DailyStreakKey, Mathf.Max(0, streak));
             Save();
         }
 

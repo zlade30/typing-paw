@@ -100,6 +100,15 @@ namespace PawType
             new LevelSetup { goal = 2900, fallSeconds = 4.6f, spawnInterval = 1.44f, maxWords = 5, minTier = 1, maxTier = 1, caseStyle = CaseStyle.Mixed  , caseChance = 1.0f, slowWeight = 0.20f, normalWeight = 0.35f, fastWeight = 0.45f },  // L25
         };
 
+        [Header("Coin rewards")]
+        [Tooltip("Coins for clearing a level: this many times the level's number.")]
+        [SerializeField, Min(0)] int levelBonusPerLevel = 5;
+        [Tooltip("A one-time bonus the first time a player ever clears every this-many-th level, " +
+                 "up to the last one named here.")]
+        [SerializeField, Min(0)] int milestoneEvery = 5;
+        [SerializeField, Min(0)] int milestoneLast = 25;
+        [SerializeField, Min(0)] int milestoneCoins = 200;
+
         [Header("Words")]
         [Tooltip("Each level's own words, one per line: Resources/(this)01, 02 and on. A level " +
                  "with no list draws from the spawner's tier banks.")]
@@ -334,6 +343,10 @@ namespace PawType
         readonly List<Pill> _column = new List<Pill>();
         readonly Dictionary<string, Pill> _powerPills = new Dictionary<string, Pill>();
         int _coinsPaid;             // coins already paid out for this run's score
+        int _runCoins;              // every coin this run has earned: score, level and milestone bonuses
+        bool _runCoinsDoubled;      // the game over card's ad has doubled them
+        TMP_Text _overCoins;
+        UnityEngine.UI.Button _overDouble;
         float _coinPop = 99f;
         RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
         float _overAge;
@@ -1114,6 +1127,7 @@ namespace PawType
             int earned = _score / perCoin;
             if (earned <= _coinsPaid) return;
             Progress.AddCoins(earned - _coinsPaid);
+            _runCoins += earned - _coinsPaid;
             GameAudio.Play(Sfx.Coin, 0.8f);
             _coinsPaid = earned;
             UpdateCoins();
@@ -1229,12 +1243,47 @@ namespace PawType
             }
             if (_overScore != null) _overScore.text = _score.ToString("N0") + Unit("pts");
             if (_overBest != null) _overBest.text = "Level " + BestLevel();
+            ShowRunCoins();
 
             if (_saveRoot != null) _saveRoot.gameObject.SetActive(false);
             if (_overRoot != null) _overRoot.gameObject.SetActive(true);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
             _overAge = 0f;
             if (_overRoot != null) StepGameOver(0f);
+        }
+
+        /// <summary>The game over card's coin row, and its ad button while the coins can be doubled.</summary>
+        void ShowRunCoins()
+        {
+            if (_overCoins != null)
+                _overCoins.text = "+" + _runCoins.ToString("N0") + (_runCoins == 1 ? " coin" : " coins") + " this game";
+            if (_overDouble != null)
+            {
+                // Once used it stays, greyed, saying so, rather than leaving a gap.
+                _overDouble.gameObject.SetActive(RewardedAds.Available && _runCoins > 0);
+                _overDouble.interactable = !_runCoinsDoubled;
+                var label = _overDouble.GetComponentInChildren<TMP_Text>();
+                if (label != null) label.text = _runCoinsDoubled ? "Doubled!" : "Double coins";
+            }
+        }
+
+        /// <summary>Plays an ad; watched to the end, the coins this game earned are paid again.</summary>
+        void DoubleRunCoins()
+        {
+            if (_runCoinsDoubled || _runCoins <= 0) return;
+            var canvas = gameOverPanel != null ? gameOverPanel.GetComponentInParent<Canvas>() : null;
+            if (canvas == null) return;
+            RewardedAds.Show((RectTransform)canvas.rootCanvas.transform, delegate (bool watched)
+            {
+                if (!watched || _runCoinsDoubled) return;
+                Progress.AddCoins(_runCoins);
+                _runCoins *= 2;
+                _runCoinsDoubled = true;
+                GameAudio.Play(Sfx.Coin);
+                UpdateCoins();
+                _coinPop = 0f;
+                ShowRunCoins();
+            });
         }
 
         void ResetRunTallies()
@@ -1280,6 +1329,8 @@ namespace PawType
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             _coinsPaid = 0;
+            _runCoins = 0;
+            _runCoinsDoubled = false;
             ResetRunTallies();
             BeginLevel(1);
             StartRun();
@@ -1377,15 +1428,41 @@ namespace PawType
             }
             if (_statScore != null) _statScore.text = _levelScore.ToString("N0") + Unit("pts");
             if (_nextLevel != null) _nextLevel.text = "Level " + (_level + 1);
+
+            // Clearing a level pays: its number times the bonus, and the first time a
+            // milestone level is ever cleared, the milestone's coins on top.
+            int bonus = Mathf.Max(0, levelBonusPerLevel) * _level;
+            int milestone = 0;
+            if (milestoneEvery > 0 && _level % milestoneEvery == 0 && _level <= milestoneLast
+                && _level > Progress.MilestonePaid)
+            {
+                milestone = milestoneCoins;
+                Progress.SetMilestonePaid(_level);
+            }
+            if (bonus + milestone > 0)
+            {
+                Progress.AddCoins(bonus + milestone);
+                _runCoins += bonus + milestone;
+                GameAudio.Play(Sfx.Coin, 0.8f);
+                UpdateCoins();
+                _coinPop = 0f;
+            }
+
             if (_cardNote != null)
             {
+                string coins = bonus > 0
+                    ? "<color=#" + ColorUtility.ToHtmlStringRGB(CardArt.CoinTextColor) + "><b>+" + bonus.ToString("N0") + " coins</b></color>"
+                    : "";
+                if (milestone > 0)
+                    coins += (coins.Length > 0 ? "  \u00b7  " : "") + "<b>+" + milestone.ToString("N0") +
+                             " for clearing level " + _level + "!</b>";
                 // The one change the player cannot see coming by looking at the board.
                 string note = "";
                 if (next.caseStyle != SetupFor(_level).caseStyle && next.caseChance > 0f)
                     note = next.caseStyle == CaseStyle.Capital
                         ? "Some words now start with a capital."
                         : "Some words now mix upper and lower case.";
-                _cardNote.text = note;
+                _cardNote.text = coins + (coins.Length > 0 && note.Length > 0 ? "\n" : "") + note;
             }
             _cardAge = 0f;
             if (_cardRoot != null) StepLevelCard(0f);
@@ -1889,16 +1966,19 @@ namespace PawType
             tabText.fontStyle = FontStyles.Bold;
             tabText.characterSpacing = 4f;
 
+            // The coins the level paid, and a note on what the next level changes.
             var noteRt = UiFactory.Rect(_cardRoot, "Note");
-            Place(noteRt, new Vector2(620f, 40f), new Vector2(0f, -180f));
-            _cardNote = UiFactory.Label(noteRt, "Label", "", 24f, cardTextColor);
+            Place(noteRt, new Vector2(620f, 52f), new Vector2(0f, -183f));
+            _cardNote = UiFactory.Label(noteRt, "Label", "", 26f, cardTextColor);
+            _cardNote.richText = true;
+            _cardNote.lineSpacing = -8f;
             UiFactory.ShrinkToFit(_cardNote, 16f);
 
             // Continue: the green card button.
             var cont = UiFactory.PillButton(_cardRoot, "Continue", UiFactory.Pill.Green,
                                             new Vector2(400f, 120f), "Continue", null, NextLevel);
             _cardButton = (RectTransform)cont.transform;
-            Place(_cardButton, new Vector2(400f, 120f), new Vector2(0f, -248f));
+            Place(_cardButton, new Vector2(400f, 120f), new Vector2(0f, -266f));
 
             levelCardPanel.gameObject.SetActive(false);
         }
@@ -2050,10 +2130,12 @@ namespace PawType
                 dim.raycastTarget = true;   // swallows clicks on the keyboard underneath
             }
 
-            const float cardW = 700f, cardH = 800f;
+            const float cardW = 700f, cardH = 920f;
             // The body runs this much further down than the content, so the bushes in
             // its bottom corners sit below the buttons rather than behind them.
-            const float grassRoom = 110f;
+            const float grassRoom = 130f;
+            // Everything over the coin row sits this much higher than it did on the 800 card.
+            const float lift = 60f;
             _overRoot = UiFactory.Rect(gameOverPanel, "Card");
             Place(_overRoot, new Vector2(cardW, cardH), Vector2.zero);
 
@@ -2076,7 +2158,7 @@ namespace PawType
             const float ribbonW = 600f;
             var ribbon = Art(_overRoot, "Ribbon", overRibbonSprite,
                              new Vector2(ribbonW, Height(overRibbonSprite, ribbonW, 170f)),
-                             new Vector2(0f, 300f));
+                             new Vector2(0f, 300f + lift));
             var titleRt = UiFactory.Rect(ribbon != null ? ribbon.rectTransform : _overRoot, "Title");
             titleRt.anchorMin = new Vector2(0f, RibbonMidline);
             titleRt.anchorMax = new Vector2(1f, RibbonMidline);
@@ -2091,27 +2173,27 @@ namespace PawType
 
             // The broken heart over the ribbon, a burst of strokes either side.
             var heart = Art(_overRoot, "Heart", overHeartSprite,
-                            new Vector2(190f, Height(overHeartSprite, 190f, 143f)), new Vector2(0f, 425f));
+                            new Vector2(190f, Height(overHeartSprite, 190f, 143f)), new Vector2(0f, 425f + lift));
             _overHeart = heart != null ? heart.rectTransform : UiFactory.Rect(_overRoot, "Heart");
             var raysL = Art(_overRoot, "RaysLeft", overRaysLeftSprite,
-                            new Vector2(50f, Height(overRaysLeftSprite, 50f, 80f)), new Vector2(-140f, 432f));
+                            new Vector2(50f, Height(overRaysLeftSprite, 50f, 80f)), new Vector2(-140f, 432f + lift));
             var raysR = Art(_overRoot, "RaysRight", overRaysRightSprite,
-                            new Vector2(52f, Height(overRaysRightSprite, 52f, 80f)), new Vector2(140f, 432f));
+                            new Vector2(52f, Height(overRaysRightSprite, 52f, 80f)), new Vector2(140f, 432f + lift));
             _overRaysL = raysL != null ? raysL.rectTransform : null;
             _overRaysR = raysR != null ? raysR.rectTransform : null;
 
             // The run's stats, on the level card's tiles.
-            _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f), "Cleared", cardValueColor,
+            _overCleared = StatTile(_overRoot, new Vector2(-215f, 78f + lift), "Cleared", cardValueColor,
                                     Icon(cardPaperSprite, new Vector2(110f, 82f)));
-            _overAccuracy = StatTile(_overRoot, new Vector2(0f, 78f), "Accuracy", cardValueColor,
+            _overAccuracy = StatTile(_overRoot, new Vector2(0f, 78f + lift), "Accuracy", cardValueColor,
                                      Icon(CardArt.Target(), new Vector2(88f, 88f)));
-            _overScore = StatTile(_overRoot, new Vector2(215f, 78f), "Score", cardValueColor,
+            _overScore = StatTile(_overRoot, new Vector2(215f, 78f + lift), "Score", cardValueColor,
                                   Icon(cardSmallStarSprite, new Vector2(86f, 82f)));
 
             // Best level: the hills banner, an orange tab over it.
             const float bestW = 590f;
             float bestH = Height(cardNextSprite, bestW, 166f);
-            const float bestTop = -54f;
+            const float bestTop = -54f + lift;
             var best = Art(_overRoot, "Best", cardNextSprite, new Vector2(bestW, bestH),
                            new Vector2(0f, bestTop - bestH * 0.5f));
             var bestParent = best != null ? best.rectTransform : _overRoot;
@@ -2137,13 +2219,25 @@ namespace PawType
             UiFactory.ShrinkToFit(tabText, 16f, 14f);
             tabText.fontStyle = FontStyles.Bold;
 
+            // The coins this game earned, and an ad to double them.
+            float coinsY = bestTop - bestH - 34f;
+            var coinsRt = UiFactory.Rect(_overRoot, "Coins");
+            Place(coinsRt, new Vector2(600f, 48f), new Vector2(0f, coinsY));
+            _overCoins = UiFactory.Label(coinsRt, "Label", "", 34f, CardArt.CoinTextColor);
+            _overCoins.fontStyle = FontStyles.Bold;
+            UiFactory.ShrinkToFit(_overCoins, 18f);
+            _overDouble = UiFactory.PillButton(_overRoot, "DoubleCoins", UiFactory.Pill.Orange,
+                                               new Vector2(400f, 88f), "Double coins", "Icons/PawAds", DoubleRunCoins);
+            Place((RectTransform)_overDouble.transform, new Vector2(400f, 88f), new Vector2(0f, coinsY - 80f));
+
             // The two buttons: Play Again in green, Home in yellow.
+            const float buttonsY = -362f;
             var again = UiFactory.PillButton(_overRoot, "PlayAgain", UiFactory.Pill.Green,
                                              new Vector2(300f, 100f), "Play Again", "Icons/PawReplay", Restart);
-            Place((RectTransform)again.transform, new Vector2(300f, 100f), new Vector2(-152f, -282f));
+            Place((RectTransform)again.transform, new Vector2(300f, 100f), new Vector2(-152f, buttonsY));
             var home = UiFactory.PillButton(_overRoot, "Home", UiFactory.Pill.Yellow,
                                             new Vector2(250f, 100f), "Home", "Icons/PawHome", GoHome);
-            Place((RectTransform)home.transform, new Vector2(250f, 100f), new Vector2(160f, -282f));
+            Place((RectTransform)home.transform, new Vector2(250f, 100f), new Vector2(160f, buttonsY));
 
             BuildSavePrompt();
             gameOverPanel.gameObject.SetActive(false);

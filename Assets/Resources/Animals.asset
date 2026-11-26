@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Animals
   m_EditorClassIdentifier: Assembly-CSharp::PawType.AnimalCatalog
   defaultId: Hedgehog
-  animalPrice: 1000
+  animalPrice: 0
   animals:
   - id: Hedgehog
     displayName: Hedgehog
@@ -37,7 +37,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: acd314b5b6a94d388e40cd76d610bd19, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: 0f97ea58741343eebf48ce0f6238b78c, type: 3}
-    price: 1000
+    price: 400
     cardColor: {r: 1, g: 0.84, b: 0.86, a: 1}
   - id: Cat
     displayName: Cat
@@ -45,7 +45,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: faafbdc71306446dab8f08808b98ce6a, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: f501de6c65594a208f1c56674fda103c, type: 3}
-    price: 1000
+    price: 400
     cardColor: {r: 1, g: 0.9, b: 0.76, a: 1}
   - id: Fox
     displayName: Fox
@@ -61,7 +61,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: 49210fa9f5e54692a02c8ad5ae67517f, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: b23c76d9013c492db4b52464b2ccddda, type: 3}
-    price: 1000
+    price: 400
     cardColor: {r: 0.82, g: 0.9, b: 1, a: 1}
   - id: Hamster
     displayName: Hamster
@@ -69,7 +69,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: 82cd05a7a3eb45bfa1e8c807e41f130a, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: deea6c4bca994b2da9fa73b8bb9956f2, type: 3}
-    price: 1000
+    price: 400
     cardColor: {r: 1, g: 0.88, b: 0.74, a: 1}
   - id: Pig
     displayName: Pig
@@ -93,7 +93,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: 5a138c7c51df4cc38fefd4f570236488, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: 502d542658704f598635a8921bb398eb, type: 3}
-    price: 1000
+    price: 400
     cardColor: {r: 1, g: 0.94, b: 0.72, a: 1}
   - id: Sheep
     displayName: Sheep
@@ -125,7 +125,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: 42d28b9b421744c49e51239bc1a50748, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: 82d22a00165249fda46368495a5cd2c1, type: 3}
-    price: 1000
+    price: 2000
     cardColor: {r: 1, g: 0.82, b: 0.74, a: 1}
   - id: Raccoon
     displayName: Raccoon
@@ -133,7 +133,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: 1ec6fe628738476a86c184264ffe8def, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: 1c4b006367834513b4eb48e1a20b07d6, type: 3}
-    price: 1000
+    price: 2000
     cardColor: {r: 0.84, g: 0.9, b: 1, a: 1}
   - id: Owl
     displayName: Owl
@@ -141,7 +141,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: 3f18d67f5b7f4f279374249f54de035d, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: 449c5aebfbac4e3e995665a6e3835fce, type: 3}
-    price: 1000
+    price: 2000
     cardColor: {r: 1, g: 0.86, b: 0.8, a: 1}
   - id: Koala
     displayName: Koala
@@ -149,7 +149,7 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: b05c70a16730499b965a1d29f88210cc, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: a243dfa13842457d9f4fbd4160d2ee23, type: 3}
-    price: 1000
+    price: 2000
     cardColor: {r: 0.86, g: 0.95, b: 0.84, a: 1}
   - id: Turtle
     displayName: Turtle
@@ -173,5 +173,5 @@ MonoBehaviour:
     sad: {fileID: 21300000, guid: c405829417c148a7ae12692aea688a36, type: 3}
     background: {fileID: 0}
     room: {fileID: 21300000, guid: e6be9afac86340e5be8ff643f71e3a4e, type: 3}
-    price: 1000
+    price: 2000
     cardColor: {r: 1, g: 0.85, b: 0.84, a: 1}

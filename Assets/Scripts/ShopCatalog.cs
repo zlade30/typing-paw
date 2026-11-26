@@ -65,7 +65,8 @@ namespace PawType
 
             public bool Owned { get { return price <= 0 || Progress.Owns(Progress.KeyboardKind, id); } }
 
-            /// <summary>What it costs: nothing if free, else the shop's one keyboard price.</summary>
+            /// <summary>What it costs: nothing if free; else the shop's one keyboard price if
+            /// one is set, or its own.</summary>
             public int Price
             {
                 get
@@ -150,7 +151,8 @@ namespace PawType
         [Tooltip("Points of score per coin earned at the end of a run.")]
         public int pointsPerCoin = 84;
         public string defaultKeyboard = "Classic";
-        [Tooltip("What every keyboard for sale costs, in coins.")]
+        [Tooltip("One price, in coins, for every keyboard for sale. 0 lets each keyboard have " +
+                 "its own price (cheap, standard and rare).")]
         public int keyboardPrice = 1000;
         public KeyboardTheme[] keyboards = new KeyboardTheme[0];
         public PowerUpPack[] powerUps = new PowerUpPack[0];

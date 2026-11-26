@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -32,6 +33,12 @@ namespace PawType
         [Tooltip("What Themes opens: where the player chooses their animal, keyboard and key sound.")]
         [SerializeField] string themesScene = "Theme";
         [SerializeField] string shopScene = "Shop";
+
+        [Header("Daily reward")]
+        [Tooltip("Coins for the first visit each day; each day in a row adds the step, up to the last day.")]
+        [SerializeField, Min(0)] int dailyCoins = 50;
+        [SerializeField, Min(0)] int dailyStreakStep = 10;
+        [SerializeField, Min(1)] int dailyStreakDays = 7;
 
         [Header("Watch Ads")]
         [Tooltip("Ads to watch for one Save Point.")]
@@ -158,6 +165,9 @@ namespace PawType
         float _time, _shineAt = 0.8f;
         TMP_Text _toast;
         float _toastAge = 99f;
+        RectTransform _daily;
+        CanvasGroup _dailyGroup;
+        float _dailyAge = 99f;
         Vector2 _bubbleAt, _logoAt;
         RectTransform _logo;
 
@@ -192,6 +202,101 @@ namespace PawType
                 _pages.BuildHome(shopScene);
                 BuildSettings();
             }
+            ClaimDaily();
+        }
+
+        /// <summary>
+        /// The first time the home screen opens on a day, coins: <see cref="dailyCoins"/>, and
+        /// <see cref="dailyStreakStep"/> more for each day in a row before it, up to day
+        /// <see cref="dailyStreakDays"/>. A missed day starts the streak again.
+        /// </summary>
+        void ClaimDaily()
+        {
+            var today = DateTime.Now.Date;
+            string key = today.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            string last = Progress.DailyDay;
+            if (last == key) return;
+            DateTime lastDay;
+            bool inARow = DateTime.TryParseExact(last, "yyyyMMdd", CultureInfo.InvariantCulture,
+                                                 DateTimeStyles.None, out lastDay)
+                          && lastDay == today.AddDays(-1);
+            int streak = inARow ? Progress.DailyStreak + 1 : 1;
+            int day = Mathf.Min(streak, dailyStreakDays);
+            int coins = dailyCoins + dailyStreakStep * (day - 1);
+            Progress.SetDaily(key, streak);
+            if (coins <= 0) return;
+            Progress.AddCoins(coins);
+            GameAudio.Play(Sfx.Coin);
+            DailyBanner(coins, streak);
+        }
+
+        /// <summary>
+        /// The daily reward's banner: a cream card with a coin, under the logo, saying what was
+        /// paid and the streak. It pops in, stays a few seconds and fades.
+        /// </summary>
+        void DailyBanner(int coins, int streak)
+        {
+            if (_canvas == null) return;
+            var card = UiFactory.Panel(_canvas, "DailyReward", new Color(1f, 0.97f, 0.91f, 0.97f));
+            card.pixelsPerUnitMultiplier = 20f / 40f;
+            card.raycastTarget = false;
+            _daily = card.rectTransform;
+            _daily.anchorMin = _daily.anchorMax = new Vector2(0.5f, 1f);
+            _daily.pivot = new Vector2(0.5f, 0.5f);
+            _daily.sizeDelta = new Vector2(560f, 116f);
+            _daily.anchoredPosition = new Vector2(0f, -dailyBannerFromTop);
+            _dailyGroup = card.gameObject.AddComponent<CanvasGroup>();
+            _dailyGroup.blocksRaycasts = false;
+
+            var coin = UiFactory.Panel(_daily, "Coin", Color.white, CardArt.Coin());
+            coin.type = Image.Type.Simple;
+            coin.preserveAspect = true;
+            coin.raycastTarget = false;
+            var crt = coin.rectTransform;
+            crt.anchorMin = crt.anchorMax = new Vector2(0f, 0.5f);
+            crt.sizeDelta = new Vector2(78f, 78f);
+            crt.anchoredPosition = new Vector2(64f, 0f);
+
+            var words = UiFactory.Rect(_daily, "Words");
+            words.anchorMin = Vector2.zero;
+            words.anchorMax = Vector2.one;
+            words.offsetMin = new Vector2(112f, 8f);
+            words.offsetMax = new Vector2(-24f, -8f);
+            string brown = ColorUtility.ToHtmlStringRGB(modalTextColor);
+            string gold = ColorUtility.ToHtmlStringRGB(CardArt.CoinTextColor);
+            var t = UiFactory.Label(words, "Label",
+                "<color=#" + brown + ">Daily reward: </color><color=#" + gold + ">+" + coins.ToString("N0") + " coins</color>\n" +
+                "<size=70%><color=#" + brown + ">" + (streak > 1 ? "Day " + streak + " in a row!" : "Come back tomorrow for more!") + "</color></size>",
+                36f, Color.white);
+            t.fontStyle = FontStyles.Bold;
+            t.richText = true;
+            t.alignment = TextAlignmentOptions.Left;
+            t.lineSpacing = -6f;
+            UiFactory.ShrinkToFit(t, 18f);
+            _dailyAge = 0f;
+            StepDaily(0f);
+        }
+
+        [Tooltip("How far below the top of the screen the daily reward's banner sits.")]
+        [SerializeField] float dailyBannerFromTop = 330f;
+
+        void StepDaily(float dt)
+        {
+            if (_daily == null) return;
+            _dailyAge += dt;
+            const float pop = 0.35f, stay = 3.2f, fade = 0.5f;
+            if (_dailyAge >= pop + stay + fade)
+            {
+                Destroy(_daily.gameObject);
+                _daily = null;
+                return;
+            }
+            float t = Mathf.Clamp01(_dailyAge / pop);
+            const float c = 1.6f;
+            float k = t - 1f;
+            float s = Mathf.LerpUnclamped(0.6f, 1f, 1f + (c + 1f) * k * k * k + c * k * k);
+            _daily.localScale = new Vector3(s, s, 1f);
+            _dailyGroup.alpha = Mathf.Clamp01(_dailyAge / 0.15f) * (1f - Mathf.Clamp01((_dailyAge - pop - stay) / fade));
         }
 
         /// <summary>
@@ -433,6 +538,7 @@ namespace PawType
         {
             float dt = Time.unscaledDeltaTime;
             if (_pages != null) _pages.Tick(dt);
+            StepDaily(dt);
             _time += dt;
             float breath = Mathf.Sin(_time * Mathf.PI * 2f / Mathf.Max(0.2f, breathTime));
 
