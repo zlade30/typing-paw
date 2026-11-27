@@ -155,6 +155,9 @@ namespace PawType
         [Tooltip("Name of the shop pack that lets a run carry on once the pile reaches the limit. " +
                  "Its icon is Resources/PowerUps/<name>.")]
         [SerializeField] string savePointName = "SavePoint";
+        [Tooltip("Times a game may carry on by watching an ad on the Keep going? card, " +
+                 "without a Save Point.")]
+        [SerializeField, Min(0)] int adContinuesPerGame = 1;
 
         [Header("Fire power-up")]
         [Tooltip("Name of the power-up key that burns the mistake pile away.")]
@@ -354,7 +357,9 @@ namespace PawType
         RectTransform _overRoot, _overHeart, _overRaysL, _overRaysR;
         float _overAge;
         RectTransform _saveRoot, _saveIcon;
-        TMP_Text _saveHave;
+        TMP_Text _saveHave, _saveText;
+        Button _saveUse, _saveAd, _saveAdInstead;
+        int _adContinues;           // ads watched this game to carry on
         float _saveAge;
         const string BestLevelKey = "PawType.BestLevel";
 
@@ -999,7 +1004,8 @@ namespace PawType
             PushPile();
             if (_room > 0) return;
             // A Save Point in the bank: offer it before the run ends.
-            if (_saveRoot != null && (Progress.UnlimitedSavePoints || Progress.Banked(savePointName) > 0)) OfferSavePoint();
+            if (_saveRoot != null && (Progress.UnlimitedSavePoints || Progress.Banked(savePointName) > 0 || AdContinue))
+                OfferSavePoint();
             else GameOver();
         }
 
@@ -1013,8 +1019,17 @@ namespace PawType
             if (buffer != null) buffer.Clear();
             BreakCombo();
             int have = Progress.Banked(savePointName);
+            bool unlimited = Progress.UnlimitedSavePoints;
             if (_saveHave != null)
-                _saveHave.text = Progress.UnlimitedSavePoints ? "You have \u221e" : "You have " + have.ToString("N0");
+                _saveHave.text = unlimited ? "You have \u221e" : "You have " + have.ToString("N0");
+            if (_saveText != null)
+                _saveText.text = unlimited || have > 0 ? "Use a Save Point to carry on with the limit reset."
+                                                       : "Watch a short ad to carry on with the limit reset.";
+            // Continue when there is a Save Point, the ad under it; with none, the ad in its place.
+            bool canUse = unlimited || have > 0;
+            if (_saveUse != null) _saveUse.gameObject.SetActive(canUse);
+            if (_saveAd != null) _saveAd.gameObject.SetActive(canUse && AdContinue);
+            if (_saveAdInstead != null) _saveAdInstead.gameObject.SetActive(!canUse && AdContinue);
             if (_overRoot != null) _overRoot.gameObject.SetActive(false);
             _saveRoot.gameObject.SetActive(true);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
@@ -1033,10 +1048,40 @@ namespace PawType
             if (!Progress.UnlimitedSavePoints)
             {
                 int have = Progress.Banked(savePointName);
-                if (have <= 0) { DeclineSavePoint(); return; }
+                if (have <= 0) return;
                 Progress.SetBanked(savePointName, have - 1);
             }
             UpdateSavePoints();
+            ContinueRun();
+        }
+
+        /// <summary>
+        /// Whether the Keep going? card offers an ad: none is needed with unlimited Save
+        /// Points, one must be there to show, and only so many are allowed a game.
+        /// </summary>
+        bool AdContinue
+        {
+            get { return !Progress.UnlimitedSavePoints && RewardedAds.Available && _adContinues < adContinuesPerGame; }
+        }
+
+        /// <summary>An ad; watched to the end, the run carries on as a Save Point would carry it.</summary>
+        void WatchAdToContinue()
+        {
+            if (_state != State.SavePrompt || !AdContinue) return;
+            var canvas = gameOverPanel != null ? gameOverPanel.GetComponentInParent<Canvas>() : null;
+            if (canvas == null) return;
+            RewardedAds.Show((RectTransform)canvas.rootCanvas.transform, delegate (bool watched)
+            {
+                if (!watched || _state != State.SavePrompt) return;
+                _adContinues++;
+                ContinueRun();
+            });
+        }
+
+        /// <summary>The run carries on where it stopped: same level, same score, the screen
+        /// cleared of words and the pile reset.</summary>
+        void ContinueRun()
+        {
             GameAudio.Play(Sfx.SavePoint);
 
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
@@ -1337,6 +1382,7 @@ namespace PawType
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
             _score = 0;
             _coinsPaid = 0;
+            _adContinues = 0;
             _runCoins = 0;
             _runCoinsDoubled = false;
             ResetRunTallies();
@@ -2258,7 +2304,7 @@ namespace PawType
         /// </summary>
         void BuildSavePrompt()
         {
-            const float cardW = 640f, cardH = 700f, grassRoom = 110f;
+            const float cardW = 640f, cardH = 800f, grassRoom = 110f;
             _saveRoot = UiFactory.Rect(gameOverPanel, "SavePoint");
             Place(_saveRoot, new Vector2(cardW, cardH), Vector2.zero);
 
@@ -2310,7 +2356,7 @@ namespace PawType
 
             var textRt = UiFactory.Rect(_saveRoot, "Text");
             Place(textRt, new Vector2(520f, 80f), new Vector2(0f, textY));
-            var text = UiFactory.Label(textRt, "Label", "Use a Save Point to carry on with the limit reset.",
+            var text = _saveText = UiFactory.Label(textRt, "Label", "Use a Save Point to carry on with the limit reset.",
                                        30f, cardTextColor);
             text.textWrappingMode = TextWrappingModes.Normal;
             UiFactory.ShrinkToFit(text, 16f);
@@ -2321,12 +2367,21 @@ namespace PawType
             UiFactory.ShrinkToFit(_saveHave, 16f);
             _saveHave.fontStyle = FontStyles.Bold;
 
-            var use = UiFactory.PillButton(_saveRoot, "Continue", UiFactory.Pill.Green,
+            var use = _saveUse = UiFactory.PillButton(_saveRoot, "Continue", UiFactory.Pill.Green,
                                            new Vector2(260f, 96f), "Continue", null, UseSavePoint);
             Place((RectTransform)use.transform, new Vector2(260f, 96f), new Vector2(-138f, buttonsY));
             var no = UiFactory.PillButton(_saveRoot, "NoThanks", UiFactory.Pill.Red,
                                           new Vector2(260f, 96f), "No thanks", null, DeclineSavePoint);
             Place((RectTransform)no.transform, new Vector2(260f, 96f), new Vector2(138f, buttonsY));
+
+            // Or an ad: watched to the end, the game carries on without a Save Point.
+            _saveAd = UiFactory.PillButton(_saveRoot, "WatchAd", UiFactory.Pill.Orange,
+                                           new Vector2(400f, 88f), "Watch an ad", "Icons/PawAds", WatchAdToContinue);
+            Place((RectTransform)_saveAd.transform, new Vector2(400f, 88f), new Vector2(0f, buttonsY - 100f));
+            // With no Save Point to use, the ad takes Continue's place beside No thanks.
+            _saveAdInstead = UiFactory.PillButton(_saveRoot, "WatchAdInstead", UiFactory.Pill.Orange,
+                                                  new Vector2(260f, 96f), "Watch ad", "Icons/PawAds", WatchAdToContinue);
+            Place((RectTransform)_saveAdInstead.transform, new Vector2(260f, 96f), new Vector2(-138f, buttonsY));
 
             _saveRoot.gameObject.SetActive(false);
         }

@@ -9,18 +9,14 @@ using UnityEngine.UI;
 namespace PawType
 {
     /// <summary>
-    /// The home screen's buttons: a big Play in the middle, and Themes, Shop and Watch Ads
-    /// in a row under it, with a bubble over Watch Ads saying what the ads earn. The coin
-    /// count sits top right with a + for the shop.
+    /// The home screen's buttons: a big Play in the middle, and Themes, Shop and Settings
+    /// in a row under it. The coin count sits top right with a + for the Get Coins card.
     ///
     /// The buttons are drawn art (Resources/Home), all cut from one sheet, so they are laid
     /// out as they sit on that sheet, scaled by <see cref="artScale"/>, around Play's middle,
     /// which is the play slot's middle. The art is blank; each button's icon (cut from the
     /// mock-up) and word are put on its face here, so the words can change. Every button squashes when pressed; Play also
     /// breathes and a shine sweeps across it now and then.
-    ///
-    /// Watch Ads plays a rewarded ad (see <see cref="RewardedAds"/>); every
-    /// <see cref="adsPerSavePoint"/> ads watched bank one Save Point.
     /// </summary>
     public class HomeScreenMenu : MonoBehaviour
     {
@@ -47,36 +43,19 @@ namespace PawType
         [Tooltip("The dark over the home screen behind the Get Coins card.")]
         [SerializeField] Color getCoinsDim = new Color(0f, 0f, 0f, 0.95f);
 
-        [Header("Watch Ads")]
-        [Tooltip("Ads to watch for one Save Point.")]
-        [SerializeField, Min(1)] int adsPerSavePoint = 2;
-        [SerializeField] string savePointName = "SavePoint";
-        [SerializeField] Color bubbleText = new Color(0.45f, 0.23f, 0.07f, 1f);
-        [Tooltip("The bubble's words; the bubble widens to fit them.")]
-        [SerializeField] float bubbleWordsSize = 28f;
-
         [Header("Layout")]
         [Tooltip("Canvas units per pixel of the button art.")]
         [SerializeField] float artScale = 0.49f;
-        [Tooltip("The Watch Ads bubble, bigger than the rest so its words read.")]
-        [SerializeField] float bubbleScale = 1.2f;
 
         [Header("Logo")]
         [Tooltip("How much of the screen's width the logo may take.")]
         [SerializeField, Range(0.4f, 1f)] float logoWidth = 0.86f;
         [Tooltip("The gap between the logo and Play, in canvas units.")]
         [SerializeField] float logoClearance = 110f;
-        [Tooltip("Room kept clear at the top of the screen, for the coin count and Settings.")]
+        [Tooltip("Room kept clear at the top of the screen, for the coin count.")]
         [SerializeField] float logoHeadroom = 240f;
 
         [Header("Settings")]
-        [Tooltip("The Settings button under the coin count: its art, normal and pressed " +
-                 "(Resources/Icons), size, and where it sits from the top right corner.")]
-        [SerializeField] string settingsIcon = "Icons/PawSettings";
-        [SerializeField] string settingsIconPressed = "Icons/PawSettingsPressed";
-        [SerializeField] float settingsSize = 84f;
-        [SerializeField] Vector2 settingsFromCorner = new Vector2(28f, 116f);
-        [SerializeField] float settingsCaptionSize = 24f;
         [Tooltip("The Sound and Music rows' icons (Resources/Icons): each has one for on and one for off.")]
         [SerializeField] string soundIcon = "Icons/PawSoundOn";
         [SerializeField] string soundOffIcon = "Icons/PawSoundOff";
@@ -108,17 +87,9 @@ namespace PawType
         static readonly Rect PlayArt = new Rect(52f, 49f, 1434f, 458f);
         static readonly Rect ThemesArt = new Rect(2f, 645f, 538f, 267f);
         static readonly Rect ShopArt = new Rect(541f, 632f, 487f, 280f);
-        static readonly Rect AdsArt = new Rect(1021f, 664f, 514f, 255f);
-        static readonly Rect BubbleArt = new Rect(1123f, 500f, 407f, 192f);
-        static readonly Vector2 BubbleTail = new Vector2(1188f, 688f);     // its tail's tip
+        // Settings sits where the sheet's Watch Ads button was; its art is HomeSettings.
+        static readonly Rect SettingsArt = new Rect(1021f, 664f, 514f, 255f);
         static readonly Vector2 PlayMiddle = new Vector2(769f, 278f);
-        // In the bubble's art (pixels): the icon's size and middle, where the words start and
-        // how tall their box is, and the room from where they end to the art's right edge
-        // (padding, the round end, the rays).
-        const float BubbleIcon = 80f, BubbleWordsLeft = 130f, BubbleWordsTop = 28f,
-                    BubbleWordsHeight = 124f, BubbleWordsRight = 103f;
-        static readonly Vector2 BubbleIconAt = new Vector2(78f, 92f);
-
         /// <summary>
         /// What a button shows on its face: an icon and a word beside it, centred together
         /// on the face's middle. Sizes are in the art's pixels.
@@ -150,10 +121,10 @@ namespace PawType
             IconHeight = 165f, FontSize = 96f, Gap = 16f,
             Text = Color.white, Outline = new Color(0.62f, 0.29f, 0.03f), OutlineWidth = 0.2f
         };
-        static readonly Face AdsFace = new Face
+        static readonly Face SettingsFace = new Face
         {
-            Icon = "Icons/PawAds", Label = "Watch\nAds", Middle = new Vector2(235f, 131f), Width = 445f,
-            IconHeight = 138f, FontSize = 74f, Gap = 14f, LineSpacing = -22f,
+            Icon = "Icons/PawSettings", Label = "Settings", Middle = new Vector2(242f, 138f), Width = 440f,
+            IconHeight = 128f, FontSize = 80f, Gap = 14f,
             Text = Color.white, Outline = new Color(0.36f, 0.13f, 0.58f), OutlineWidth = 0.2f
         };
 
@@ -166,16 +137,14 @@ namespace PawType
         }
 
         MenuPages _pages;
-        RectTransform _canvas, _bubble, _adsButton;
+        RectTransform _canvas;
         UiShine _shine;
         readonly List<Pressable> _pressables = new List<Pressable>();
         float _time, _shineAt = 0.8f;
-        TMP_Text _toast;
-        float _toastAge = 99f;
         RectTransform _daily;
         CanvasGroup _dailyGroup;
         float _dailyAge = 99f;
-        Vector2 _bubbleAt, _logoAt;
+        Vector2 _logoAt;
         RectTransform _logo;
 
         void Start()
@@ -195,32 +164,16 @@ namespace PawType
                 _pressables[_pressables.Count - 1].Breathes = true;
                 _shine = UiShine.On(play.targetGraphic);
             }
-            var themes = ArtButton("ThemesButton", "HomeThemes", ThemesArt, ThemesFace, delegate { Load(themesScene); });
-            var shop = ArtButton("ShopButton", "HomeShop", ShopArt, ShopFace, delegate { Load(shopScene); });
-            if (Progress.UnlimitedSavePoints)
-            {
-                // Watch Ads only earns Save Points, which are unlimited here: no button, and
-                // Themes and Shop slide over to sit centred where the row of three was.
-                float rowMiddle = (ThemesArt.center.x + AdsArt.center.x) * 0.5f;
-                float pairMiddle = (ThemesArt.center.x + ShopArt.center.x) * 0.5f;
-                var by = new Vector2((rowMiddle - pairMiddle) * artScale, 0f);
-                if (themes != null) ((RectTransform)themes.transform).anchoredPosition += by;
-                if (shop != null) ((RectTransform)shop.transform).anchoredPosition += by;
-            }
-            else
-            {
-                var ads = ArtButton("WatchAdsButton", "HomeWatchAds", AdsArt, AdsFace, WatchAd);
-                if (ads != null) _adsButton = (RectTransform)ads.transform;
-            }
-            BuildBubble();
+            ArtButton("ThemesButton", "HomeThemes", ThemesArt, ThemesFace, delegate { Load(themesScene); });
+            ArtButton("ShopButton", "HomeShop", ShopArt, ShopFace, delegate { Load(shopScene); });
+            ArtButton("SettingsButton", "HomeSettings", SettingsArt, SettingsFace, OpenSettings);
             BuildLogo();
 
-            // The coin count, top right, with its + for the shop, and Settings under it.
+            // The coin count, top right, with its + for the Get Coins card.
             if (canvas != null)
             {
                 _pages = new MenuPages(_canvas);
                 _pages.BuildHome(OpenGetCoins);
-                BuildSettings();
             }
             ClaimDaily();
         }
@@ -346,16 +299,6 @@ namespace PawType
             _logoAt = new Vector2(0f, bottom);
             _logo.anchoredPosition = _logoAt;
             _logo.SetAsFirstSibling();
-        }
-
-        /// <summary>
-        /// The Settings button, under the coin count, with its name under it. It opens the
-        /// Settings modal (shared with the game: <see cref="SettingsModal"/>).
-        /// </summary>
-        void BuildSettings()
-        {
-            SettingsModal.MakeButton(_canvas, settingsIcon, settingsIconPressed, settingsSize,
-                                     settingsCaptionSize, settingsFromCorner, modalTextColor, OpenSettings);
         }
 
         /// <summary>The Get Coins card, dressed as the Settings modal.</summary>
@@ -495,83 +438,6 @@ namespace PawType
             t.transform.SetAsLastSibling();
         }
 
-        /// <summary>
-        /// The bubble over Watch Ads: a Save Point and what the ads earn. As wide as its
-        /// words need: only its plain middle stretches (the art's borders keep the tail,
-        /// the round ends and the rays as drawn), so longer words never crowd its edge.
-        /// </summary>
-        void BuildBubble()
-        {
-            // With unlimited Save Points, ads towards one would earn nothing.
-            if (Progress.UnlimitedSavePoints) return;
-            var sprite = Resources.Load<Sprite>("Home/HomeAdsBubble");
-            if (sprite == null) return;
-            float k = artScale * bubbleScale;
-            var img = UiFactory.Panel(playSlot, "AdsBubble", Color.white, sprite);
-            img.type = Image.Type.Sliced;
-            // The borders are in the art's pixels; draw them at the bubble's scale.
-            img.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.01f, k);
-            img.raycastTarget = false;
-            _bubble = img.rectTransform;
-            _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 0.5f);
-
-            var icon = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
-            if (icon != null)
-            {
-                var i = UiFactory.Panel(_bubble, "SavePoint", Color.white, icon);
-                i.type = Image.Type.Simple;
-                i.preserveAspect = true;
-                i.raycastTarget = false;
-                var irt = i.rectTransform;
-                irt.anchorMin = irt.anchorMax = new Vector2(0f, 1f);
-                irt.pivot = new Vector2(0.5f, 0.5f);
-                irt.sizeDelta = new Vector2(BubbleIcon, BubbleIcon) * k;
-                irt.anchoredPosition = new Vector2(BubbleIconAt.x, -BubbleIconAt.y) * k;
-            }
-
-            var area = UiFactory.Rect(_bubble, "Words");
-            area.anchorMin = area.anchorMax = new Vector2(0f, 1f);
-            area.pivot = new Vector2(0f, 1f);
-            var t = UiFactory.Label(area, "Label", "+1 Save Point\n<size=88%>per " + adsPerSavePoint +
-                                    (adsPerSavePoint == 1 ? " Ad" : " Ads") + "</size>", bubbleWordsSize, bubbleText);
-            t.fontStyle = FontStyles.Bold;
-            t.alignment = TextAlignmentOptions.Center;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.enableAutoSizing = false;
-            t.lineSpacing = -8f;
-            var trt = t.rectTransform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = trt.offsetMax = Vector2.zero;
-
-            // The words' width, in the art's pixels, decides the bubble's: the words start
-            // after the icon and end a little short of the body's right end, past which
-            // only the rays are drawn. It grows to the right of its tail; near the screen's
-            // edge it slides left instead, its tail still over Watch Ads, and only if even
-            // that is not room enough do the words get smaller.
-            float half = Mathf.Max(300f, _canvas.rect.width * 0.5f) - 12f;
-            float tailOffset = (BubbleTail.x - BubbleArt.x) * k;
-            float wantTail = Place(BubbleTail).x;
-            float minTail = Place(new Vector2(AdsArt.x + 60f, 0f)).x;
-            float words = 0f, width = 0f, left = 0f;
-            for (int pass = 0; pass < 2; pass++)
-            {
-                words = t.GetPreferredValues(t.text).x / k;
-                width = Mathf.Max(BubbleArt.width, BubbleWordsLeft + words + BubbleWordsRight) * k;
-                left = Mathf.Min(wantTail - tailOffset, half - width);
-                left = Mathf.Max(left, minTail - tailOffset);
-                float over = left + width - half;
-                if (over <= 0.5f) break;
-                t.fontSize *= Mathf.Max(0.5f, 1f - over / Mathf.Max(1f, words * k));
-            }
-            area.anchoredPosition = new Vector2(BubbleWordsLeft, -BubbleWordsTop) * k;
-            area.sizeDelta = new Vector2(words, BubbleWordsHeight) * k;
-            _bubble.pivot = Vector2.zero;
-            _bubble.sizeDelta = new Vector2(width, BubbleArt.height * k);
-            _bubbleAt = new Vector2(left, Place(BubbleTail).y);
-            _bubble.anchoredPosition = _bubbleAt;
-        }
-
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
@@ -596,10 +462,6 @@ namespace PawType
                 _logo.localRotation = Quaternion.Euler(0f, 0f, 0.8f * Mathf.Sin(_time * 0.9f));
             }
 
-            // The bubble bobs gently, a beat behind Play's breath.
-            if (_bubble != null)
-                _bubble.anchoredPosition = _bubbleAt + new Vector2(0f, 4f * Mathf.Sin(_time * 2.4f));
-
             if (_shine != null && shineEvery > 0f)
             {
                 _shineAt -= dt;
@@ -610,75 +472,6 @@ namespace PawType
                 }
             }
 
-            StepToast(dt);
-        }
-
-        // ------------------------------------------------------------------ watch ads
-
-        void WatchAd()
-        {
-            if (!RewardedAds.Available)
-            {
-                Toast("No ads right now. Try later!");
-                return;
-            }
-            RewardedAds.Show(_canvas, delegate (bool watched)
-            {
-                if (!watched) return;
-                int ads = Progress.AdsTowardSavePoint + 1;
-                if (ads >= adsPerSavePoint)
-                {
-                    Progress.SetAdsTowardSavePoint(0);
-                    Progress.SetBanked(savePointName, Progress.Banked(savePointName) + 1);
-                    Toast("+1 Save Point!");
-                    GameAudio.Play(Sfx.SavePoint);
-                }
-                else
-                {
-                    Progress.SetAdsTowardSavePoint(ads);
-                    int left = adsPerSavePoint - ads;
-                    Toast(left + (left == 1 ? " more ad" : " more ads") + " for a Save Point");
-                    GameAudio.Play(Sfx.Orb);
-                }
-            });
-        }
-
-        /// <summary>A line that floats up from Watch Ads and fades.</summary>
-        void Toast(string text)
-        {
-            if (_toast == null)
-            {
-                _toast = UiFactory.Label(playSlot, "Toast", "", 34f, Color.white);
-                _toast.fontStyle = FontStyles.Bold;
-                _toast.alignment = TextAlignmentOptions.Center;
-                _toast.textWrappingMode = TextWrappingModes.NoWrap;
-                _toast.outlineWidth = 0.25f;
-                _toast.outlineColor = new Color(0.35f, 0.16f, 0.45f, 1f);
-                _toast.raycastTarget = false;
-                var rt = _toast.rectTransform;
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(800f, 60f);
-            }
-            _toast.text = text;
-            _toast.rectTransform.SetAsLastSibling();
-            _toastAge = 0f;
-            StepToast(0f);
-        }
-
-        void StepToast(float dt)
-        {
-            if (_toast == null) return;
-            _toastAge += dt;
-            const float life = 1.8f;
-            float k = Mathf.Clamp01(_toastAge / life);
-            _toast.gameObject.SetActive(k < 1f);
-            if (k >= 1f) return;
-            var from = _adsButton != null ? _adsButton.anchoredPosition : Vector2.zero;
-            // Centred on the screen's width, so a long line never runs off its edge.
-            _toast.rectTransform.anchoredPosition = new Vector2(0f, from.y + 110f + 70f * (1f - (1f - k) * (1f - k)));
-            var c = _toast.color;
-            c.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, k));
-            _toast.color = c;
         }
 
         void OnDestroy()
