@@ -195,10 +195,23 @@ namespace PawType
                 _pressables[_pressables.Count - 1].Breathes = true;
                 _shine = UiShine.On(play.targetGraphic);
             }
-            ArtButton("ThemesButton", "HomeThemes", ThemesArt, ThemesFace, delegate { Load(themesScene); });
-            ArtButton("ShopButton", "HomeShop", ShopArt, ShopFace, delegate { Load(shopScene); });
-            var ads = ArtButton("WatchAdsButton", "HomeWatchAds", AdsArt, AdsFace, WatchAd);
-            if (ads != null) _adsButton = (RectTransform)ads.transform;
+            var themes = ArtButton("ThemesButton", "HomeThemes", ThemesArt, ThemesFace, delegate { Load(themesScene); });
+            var shop = ArtButton("ShopButton", "HomeShop", ShopArt, ShopFace, delegate { Load(shopScene); });
+            if (Progress.UnlimitedSavePoints)
+            {
+                // Watch Ads only earns Save Points, which are unlimited here: no button, and
+                // Themes and Shop slide over to sit centred where the row of three was.
+                float rowMiddle = (ThemesArt.center.x + AdsArt.center.x) * 0.5f;
+                float pairMiddle = (ThemesArt.center.x + ShopArt.center.x) * 0.5f;
+                var by = new Vector2((rowMiddle - pairMiddle) * artScale, 0f);
+                if (themes != null) ((RectTransform)themes.transform).anchoredPosition += by;
+                if (shop != null) ((RectTransform)shop.transform).anchoredPosition += by;
+            }
+            else
+            {
+                var ads = ArtButton("WatchAdsButton", "HomeWatchAds", AdsArt, AdsFace, WatchAd);
+                if (ads != null) _adsButton = (RectTransform)ads.transform;
+            }
             BuildBubble();
             BuildLogo();
 
