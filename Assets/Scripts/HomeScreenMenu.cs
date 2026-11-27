@@ -489,6 +489,8 @@ namespace PawType
         /// </summary>
         void BuildBubble()
         {
+            // With unlimited Save Points, ads towards one would earn nothing.
+            if (Progress.UnlimitedSavePoints) return;
             var sprite = Resources.Load<Sprite>("Home/HomeAdsBubble");
             if (sprite == null) return;
             float k = artScale * bubbleScale;
