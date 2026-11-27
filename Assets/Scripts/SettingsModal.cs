@@ -47,7 +47,7 @@ namespace PawType
                         titleRim = new Color(0.20f, 0.42f, 0.08f, 1f),
                         textColor = new Color(0.36f, 0.22f, 0.12f, 1f),
                         button = new Color(0.43f, 0.71f, 0.25f, 1f),
-                        dim = new Color(0f, 0f, 0f, 0.6f),
+                        dim = new Color(0f, 0f, 0f, 0.95f),
                         soundIcon = "Icons/PawSoundOn",
                         soundOffIcon = "Icons/PawSoundOff",
                         musicIcon = "Icons/PawMusicOn",

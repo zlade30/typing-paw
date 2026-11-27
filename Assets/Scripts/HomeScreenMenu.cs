@@ -92,7 +92,7 @@ namespace PawType
         [SerializeField] Color modalTitleRim = new Color(0.20f, 0.42f, 0.08f, 1f);
         [SerializeField] Color modalTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [SerializeField] Color modalButton = new Color(0.43f, 0.71f, 0.25f, 1f);
-        [SerializeField] Color modalDim = new Color(0f, 0f, 0f, 0.6f);
+        [SerializeField] Color modalDim = new Color(0f, 0f, 0f, 0.95f);
 
         [Header("Play button motion")]
         [Tooltip("How much it grows and shrinks as it breathes.")]

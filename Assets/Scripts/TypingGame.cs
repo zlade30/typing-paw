@@ -258,7 +258,10 @@ namespace PawType
         [SerializeField] string hudBackIcon = "Icons/PawBack";
         [Tooltip("Room between the Back pill and the LVL box under it.")]
         [SerializeField] float hudBackGap = 12f;
-        [SerializeField] Color dimColor = new Color(0f, 0f, 0f, 0.6f);
+        [Tooltip("The dark behind the level card, the Save Point card and the game over card. " +
+                 "The project renders in linear colour, where a black overlay reads much lighter " +
+                 "than its number: 0.95 darkens the game behind to about a quarter.")]
+        [SerializeField] Color overlayDim = new Color(0f, 0f, 0f, 0.95f);
         [SerializeField] Color cardColor = new Color(0.98f, 0.94f, 0.86f, 1f);
 
         [Header("Level card")]
@@ -1889,7 +1892,7 @@ namespace PawType
             var dim = levelCardPanel.GetComponent<Image>();
             if (dim != null)
             {
-                UiFactory.Dress(dim, dimColor);
+                UiFactory.Dress(dim, overlayDim);
                 dim.raycastTarget = true;   // swallows clicks on the keyboard underneath
             }
 
@@ -2126,7 +2129,7 @@ namespace PawType
             var dim = gameOverPanel.GetComponent<Image>();
             if (dim != null)
             {
-                UiFactory.Dress(dim, dimColor);
+                UiFactory.Dress(dim, overlayDim);
                 dim.raycastTarget = true;   // swallows clicks on the keyboard underneath
             }
 
