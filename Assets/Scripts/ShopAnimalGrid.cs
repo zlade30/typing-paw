@@ -162,6 +162,8 @@ namespace PawType
         [SerializeField] Color toGoPlate = new Color(1f, 0.97f, 0.90f, 0.92f);
         [Tooltip("How wide the big card is when an item is tapped to look at before buying.")]
         [SerializeField] float previewWidth = 520f;
+        [Tooltip("The dark over the shop behind the big card.")]
+        [SerializeField] Color previewDim = new Color(0f, 0f, 0f, 0.95f);
 #pragma warning restore 0414
 
         const string PowerUpArt = "PowerUps/";
@@ -1152,7 +1154,7 @@ namespace PawType
             var canvas = GetComponentInParent<Canvas>();
             if (canvas == null) return;
             var croot = (RectTransform)canvas.rootCanvas.transform;
-            var dim = UiFactory.Panel(croot, "ItemPreview", new Color(0f, 0f, 0f, 0.6f), UiFactory.SolidRect());
+            var dim = UiFactory.Panel(croot, "ItemPreview", previewDim, UiFactory.SolidRect());
             dim.raycastTarget = true;
             var drt = dim.rectTransform;
             drt.anchorMin = Vector2.zero;

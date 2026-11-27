@@ -44,6 +44,8 @@ namespace PawType
         [Tooltip("The coin count's + opens a card: an ad for this many coins, this many times a day.")]
         [SerializeField, Min(0)] int adCoins = 50;
         [SerializeField, Min(0)] int adCoinsPerDay = 3;
+        [Tooltip("The dark over the home screen behind the Get Coins card.")]
+        [SerializeField] Color getCoinsDim = new Color(0f, 0f, 0f, 0.95f);
 
         [Header("Watch Ads")]
         [Tooltip("Ads to watch for one Save Point.")]
@@ -355,7 +357,7 @@ namespace PawType
             look.titleRim = modalTitleRim;
             look.textColor = modalTextColor;
             look.button = modalButton;
-            look.dim = modalDim;
+            look.dim = getCoinsDim;
             GetCoinsModal.Open(_canvas, look, adCoins, adCoinsPerDay, delegate { Load(shopScene); });
         }
 
