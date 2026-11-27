@@ -154,6 +154,14 @@ namespace PawType
         [Tooltip("In the Unity editor only: tapping a real-money deal gives it as if bought, to " +
                  "try the flow before the stores are set up. Never in a build.")]
         [SerializeField] bool testPurchasesInEditor = true;
+
+        [Header("Daily pick and preview")]
+        [Tooltip("The Deals tab's daily pick, an animal or keyboard not owned yet: this share off its price.")]
+        [SerializeField, Range(0f, 0.9f)] float dailyPickDiscount = 0.3f;
+        [Tooltip("The plate over a price the player cannot afford yet, saying how many coins to go.")]
+        [SerializeField] Color toGoPlate = new Color(1f, 0.97f, 0.90f, 0.92f);
+        [Tooltip("How wide the big card is when an item is tapped to look at before buying.")]
+        [SerializeField] float previewWidth = 520f;
 #pragma warning restore 0414
 
         const string PowerUpArt = "PowerUps/";
@@ -284,6 +292,7 @@ namespace PawType
             if ((size - _laidOutFor).sqrMagnitude > 1f) Relayout();
             StepShake(Time.unscaledDeltaTime);
             StepPreview(Time.unscaledDeltaTime);
+            StepItem(Time.unscaledDeltaTime);
         }
 
         void Turn(int by)
@@ -372,6 +381,12 @@ namespace PawType
                                      midY + totalH * 0.5f - ch * 0.5f - row * (ch + gap));
                 var item = items[first + k];
                 if (item is KeySound) SoundCard((KeySound)item, (KeySound)item == currentSound, at, shop);
+                else if (item is DailyPick)
+                {
+                    var p = (DailyPick)item;
+                    if (p.Animal != null) AnimalCard(p.Animal, false, at, p.Price, p.Tag);
+                    else KeyboardCard(p.Keyboard, false, at, p.Price, p.Tag);
+                }
                 else if (item is ShopCatalog.Deal) DealCard((ShopCatalog.Deal)item, at);
                 else if (item is ShopCatalog.PowerUpPack) PowerUpCard((ShopCatalog.PowerUpPack)item, at);
                 else if (item is ShopCatalog.KeyboardTheme)
@@ -385,7 +400,10 @@ namespace PawType
                     AnimalCard(a, a == current, at);
                 }
             }
-            if (count == 0 && _shelf == Shelf.Deals) EmptyShelf("New deals are on their way!", new Vector2(0f, midY));
+            if (count == 0 && _shelf == Shelf.Deals)
+                EmptyShelf(string.IsNullOrEmpty(Progress.PickToday) ? "New deals are on their way!"
+                                                                    : "You got today's pick! A new one comes tomorrow.",
+                           new Vector2(0f, midY));
 
             RefreshDots();
             if (prevButton != null) prevButton.interactable = _page > 0;
@@ -433,6 +451,8 @@ namespace PawType
             }
             else if (_shelf == Shelf.Deals)
             {
+                var pick = TodaysPick(catalog, shop);
+                if (pick != null) items.Add(pick);
                 if (shop != null && shop.deals != null)
                     foreach (var d in shop.deals) if (d != null && !DealOwned(d)) items.Add(d);
             }
@@ -469,9 +489,35 @@ namespace PawType
 
         // ------------------------------------------------------------------ an animal card
 
-        void AnimalCard(AnimalCatalog.Animal a, bool chosen, Vector2 at)
+        /// <summary>
+        /// An animal's card. <paramref name="price"/>, when given, is what it costs here (the
+        /// daily pick's discount), and <paramref name="tag"/> goes on its corner. A price the
+        /// player cannot afford yet says how many coins to go; tapping an animal not owned
+        /// shows it big, to look at before buying.
+        /// </summary>
+        void AnimalCard(AnimalCatalog.Animal a, bool chosen, Vector2 at, int price = -1, string tag = null)
         {
             var rt = NewCard(a.id, at);
+            var bg = AnimalFace(rt, a);
+            if (_picking) { PickButton(rt, bg, Progress.AnimalKind, a.id); return; }
+
+            int cost = price >= 0 ? price : a.Price;
+            TMP_Text label;
+            RectTransform pill;
+            if (a.Placeholder) pill = ArtPill(rt, "Soon", -1, soonTint, out label);
+            else if (chosen) pill = ArtPill(rt, "Selected", -1, Color.white, out label);
+            else if (a.Owned) pill = ArtPill(rt, "Select", -1, Color.white, out label);
+            else { pill = ArtPill(rt, null, cost, Color.white, out label); ToGo(rt, cost); }
+            if (tag != null) CornerTag(rt, tag);
+
+            if (chosen) ChosenMarks(rt);
+            var animal = a;
+            Clickable(rt, bg, delegate { Tapped(animal, cost, tag); });
+        }
+
+        /// <summary>The animal's card face: its colour, its room, the animal and its name.</summary>
+        Image AnimalFace(RectTransform rt, AnimalCatalog.Animal a)
+        {
             // The animal's colour is the card's rim; its room fills the card inside it.
             var bg = ColouredCard(rt, Richer(a.cardColor, cardColourRichness, 1f), null);
             var face = RoomFill(rt, a.room);
@@ -486,29 +532,13 @@ namespace PawType
                 Picture(face, "Animal", CardArt.Paw(), new Vector2(90f, 90f), mid, true).color = placeholderColor;
 
             NameRibbon(rt, animalRibbon, a.displayName, 0.088f, 0f);
-            if (_picking) { PickButton(rt, bg, Progress.AnimalKind, a.id); return; }
-
-            TMP_Text label;
-            RectTransform pill;
-            if (a.Placeholder) pill = ArtPill(rt, "Soon", -1, soonTint, out label);
-            else if (chosen) pill = ArtPill(rt, "Selected", -1, Color.white, out label);
-            else if (a.Owned) pill = ArtPill(rt, "Select", -1, Color.white, out label);
-            else pill = ArtPill(rt, null, a.Price, Color.white, out label);
-
-            if (chosen) ChosenMarks(rt);
-            var animal = a;
-            Clickable(rt, bg, delegate { Tapped(animal, pill, label); });
+            return bg;
         }
 
-        void Tapped(AnimalCatalog.Animal a, RectTransform pill, TMP_Text label)
+        void Tapped(AnimalCatalog.Animal a, int cost, string tag)
         {
             if (a.Placeholder) return;
-            if (!a.Owned)
-            {
-                if (!Progress.Spend(a.Price)) { Broke(pill, label); GameAudio.Play(Sfx.Denied); return; }
-                GameAudio.Play(Sfx.Coin);
-                Progress.Grant(Progress.AnimalKind, a.id);   // raises Changed, which refreshes
-            }
+            if (!a.Owned) { ShowItem(a, null, cost, tag); return; }
             AnimalChoice.Set(a.id);
             Refresh();
         }
@@ -544,9 +574,29 @@ namespace PawType
 
         // ------------------------------------------------------------------ a keyboard card
 
-        void KeyboardCard(ShopCatalog.KeyboardTheme t, bool chosen, Vector2 at)
+        /// <summary>A keyboard's card; <paramref name="price"/> and <paramref name="tag"/> as for an animal's.</summary>
+        void KeyboardCard(ShopCatalog.KeyboardTheme t, bool chosen, Vector2 at, int price = -1, string tag = null)
         {
             var rt = NewCard(t.id, at);
+            var bg = KeyboardFace(rt, t);
+            if (_picking) { PickButton(rt, bg, Progress.KeyboardKind, t.id); return; }
+
+            int cost = price >= 0 ? price : t.Price;
+            TMP_Text label;
+            RectTransform pill;
+            if (chosen) pill = ArtPill(rt, "Selected", -1, Color.white, out label);
+            else if (t.Owned) pill = ArtPill(rt, "Select", -1, Color.white, out label);
+            else { pill = ArtPill(rt, null, cost, Color.white, out label); ToGo(rt, cost); }
+            if (tag != null) CornerTag(rt, tag);
+
+            if (chosen) ChosenMarks(rt);
+            var theme = t;
+            Clickable(rt, bg, delegate { Tapped(theme, cost, tag); });
+        }
+
+        /// <summary>The keyboard's card face: its colour and light, the keyboard as in the game, its name.</summary>
+        Image KeyboardFace(RectTransform rt, ShopCatalog.KeyboardTheme t)
+        {
             var colour = t.cardColor.a > 0f ? Richer(t.cardColor, 1f, 0.95f) : plainKeyboardColour;
             var bg = ColouredCard(rt, colour, cardLight);
 
@@ -557,27 +607,12 @@ namespace PawType
                          new Vector2(0f, Y(0.46f)));
 
             NameRibbon(rt, keyboardRibbon, string.IsNullOrEmpty(t.displayName) ? t.id : t.displayName, 0.088f, 0f);
-            if (_picking) { PickButton(rt, bg, Progress.KeyboardKind, t.id); return; }
-
-            TMP_Text label;
-            RectTransform pill;
-            if (chosen) pill = ArtPill(rt, "Selected", -1, Color.white, out label);
-            else if (t.Owned) pill = ArtPill(rt, "Select", -1, Color.white, out label);
-            else pill = ArtPill(rt, null, t.Price, Color.white, out label);
-
-            if (chosen) ChosenMarks(rt);
-            var theme = t;
-            Clickable(rt, bg, delegate { Tapped(theme, pill, label); });
+            return bg;
         }
 
-        void Tapped(ShopCatalog.KeyboardTheme t, RectTransform pill, TMP_Text label)
+        void Tapped(ShopCatalog.KeyboardTheme t, int cost, string tag)
         {
-            if (!t.Owned)
-            {
-                if (!Progress.Spend(t.Price)) { Broke(pill, label); GameAudio.Play(Sfx.Denied); return; }
-                GameAudio.Play(Sfx.Coin);
-                Progress.Grant(Progress.KeyboardKind, t.id);   // raises Changed, which refreshes
-            }
+            if (!t.Owned) { ShowItem(null, t, cost, tag); return; }
             KeyboardChoice.Set(t.id);        // brings its own key sound with it
             if (themesMode) Preview(t.keySound);
             Refresh();
@@ -1019,6 +1054,198 @@ namespace PawType
         }
 
         const string DealKind = "Deal";
+
+        // ------------------------------------------------------------------ coins to go
+
+        /// <summary>
+        /// Over a price the player cannot afford yet, a small plate saying how many more
+        /// coins it takes, so there is something to aim for.
+        /// </summary>
+        void ToGo(RectTransform card, int cost)
+        {
+            int need = cost - Progress.Coins;
+            if (need <= 0) return;
+            float w = _card.x;
+            float pillH = w * 0.66f * 120f / 428f;
+            var at = new Vector2(0f, Y(0.86f) + pillH * 0.5f + 20f);
+            var plate = UiFactory.Panel(card, "ToGo", toGoPlate, UiFactory.RoundedRect());
+            plate.type = Image.Type.Sliced;
+            plate.pixelsPerUnitMultiplier = 20f / 16f;
+            plate.raycastTarget = false;
+            Place(plate.rectTransform, new Vector2(w * 0.52f, 34f), at);
+            var l = UiFactory.Label(plate.rectTransform, "Label", need.ToString("N0") + " to go", 22f, nameColor);
+            l.fontStyle = FontStyles.Bold;
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            UiFactory.ShrinkToFit(l, 14f, 8f);
+        }
+
+        // ------------------------------------------------------------------ the daily pick
+
+        /// <summary>Today's discounted animal or keyboard on the Deals tab.</summary>
+        class DailyPick
+        {
+            public AnimalCatalog.Animal Animal;
+            public ShopCatalog.KeyboardTheme Keyboard;
+            public int Price;
+            public string Tag;
+        }
+
+        /// <summary>
+        /// One animal or keyboard not owned yet, chosen from the date and kept all day, at
+        /// <see cref="dailyPickDiscount"/> off. Null when there is nothing left to choose, or
+        /// once today's has been bought.
+        /// </summary>
+        DailyPick TodaysPick(AnimalCatalog catalog, ShopCatalog shop)
+        {
+            if (themesMode || dailyPickDiscount <= 0f) return null;
+            string chosen = Progress.PickToday;
+            if (string.IsNullOrEmpty(chosen))
+            {
+                var choices = new System.Collections.Generic.List<string>();
+                if (catalog != null && catalog.animals != null)
+                    foreach (var a in catalog.animals)
+                        if (a != null && !a.Placeholder && !a.Owned && a.Price > 0) choices.Add(Progress.AnimalKind + ":" + a.id);
+                if (shop != null && shop.keyboards != null)
+                    foreach (var t in shop.keyboards)
+                        if (t != null && !t.Owned && t.Price > 0) choices.Add(Progress.KeyboardKind + ":" + t.id);
+                if (choices.Count == 0) return null;
+                uint day = (uint)(System.DateTime.Now.Year * 10000 + System.DateTime.Now.Month * 100 + System.DateTime.Now.Day);
+                chosen = choices[(int)(unchecked(day * 2654435761u) % (uint)choices.Count)];
+                Progress.SetPickToday(chosen);
+            }
+            int colon = chosen.IndexOf(':');
+            if (colon < 0) return null;
+            string kind = chosen.Substring(0, colon), id = chosen.Substring(colon + 1);
+            var pick = new DailyPick();
+            int full;
+            if (kind == Progress.AnimalKind)
+            {
+                pick.Animal = catalog != null ? catalog.Find(id) : null;
+                if (pick.Animal == null || pick.Animal.Owned) return null;
+                full = pick.Animal.Price;
+            }
+            else
+            {
+                pick.Keyboard = shop != null ? shop.FindKeyboard(id) : null;
+                if (pick.Keyboard == null || pick.Keyboard.Owned) return null;
+                full = pick.Keyboard.Price;
+            }
+            pick.Price = Mathf.Max(10, Mathf.RoundToInt(full * (1f - dailyPickDiscount) / 10f) * 10);
+            pick.Tag = "-" + Mathf.RoundToInt(dailyPickDiscount * 100f) + "%";
+            return pick;
+        }
+
+        // ------------------------------------------------------------------ look before buying
+
+        Image _itemDim;
+        RectTransform _itemCard;
+        float _itemAge = 99f;
+
+        /// <summary>
+        /// An animal or keyboard not owned yet, tapped: its card big over the shop, to look at,
+        /// with Buy and its price on it (or how many coins it still takes), and an X under it.
+        /// Buying it there chooses it too. A tap off the card closes it.
+        /// </summary>
+        void ShowItem(AnimalCatalog.Animal a, ShopCatalog.KeyboardTheme t, int cost, string tag)
+        {
+            CloseItem();
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            var croot = (RectTransform)canvas.rootCanvas.transform;
+            var dim = UiFactory.Panel(croot, "ItemPreview", new Color(0f, 0f, 0f, 0.6f), UiFactory.SolidRect());
+            dim.raycastTarget = true;
+            var drt = dim.rectTransform;
+            drt.anchorMin = Vector2.zero;
+            drt.anchorMax = Vector2.one;
+            drt.offsetMin = drt.offsetMax = Vector2.zero;
+            drt.SetAsLastSibling();
+            var own = dim.gameObject.AddComponent<Canvas>();
+            own.overrideSorting = true;
+            own.sortingOrder = 400;
+            dim.gameObject.AddComponent<GraphicRaycaster>();
+            var off = dim.gameObject.AddComponent<Button>();
+            off.transition = Selectable.Transition.None;
+            off.navigation = new Navigation { mode = Navigation.Mode.None };
+            off.onClick.AddListener(CloseItem);
+            _itemDim = dim;
+
+            float s = previewWidth / Mathf.Max(1f, _card.x);
+            float cardH = _card.y * s;
+            float cardY = 90f;
+            var card = UiFactory.Rect(drt, a != null ? a.id : t.id);
+            Place(card, _card, new Vector2(0f, cardY));
+            var bg = a != null ? AnimalFace(card, a) : KeyboardFace(card, t);
+            bg.raycastTarget = true;   // a tap on the card itself does not close it
+            if (tag != null) CornerTag(card, tag);
+            _itemCard = card;
+            _itemScale = s;
+
+            // Buy, on the card where its price sits on the small one: the price beside a coin,
+            // or, short of coins, how many more it takes, greyed.
+            int need = cost - Progress.Coins;
+            var pillSize = new Vector2(_card.x * 0.66f, _card.x * 0.66f * 120f / 428f);
+            Button buy;
+            if (need <= 0)
+                buy = UiFactory.PillButton(card, "Buy", UiFactory.Pill.Green, pillSize,
+                                           cost.ToString("N0"), PowerUpCards + "Coin", delegate { BuyItem(a, t, cost); });
+            else
+            {
+                buy = UiFactory.PillButton(card, "Buy", UiFactory.Pill.Sand, pillSize,
+                                           need.ToString("N0") + " more coins", PowerUpCards + "Coin", null);
+                buy.interactable = false;
+            }
+            Place((RectTransform)buy.transform, pillSize, new Vector2(0f, Y(0.86f)));
+
+            var x = UiFactory.LoadIcon("Icons/PawClose");
+            if (x != null)
+            {
+                var close = UiFactory.ArtButton(drt, "Close", x, UiFactory.LoadIcon("Icons/PawClosePressed"));
+                Place((RectTransform)close.transform, new Vector2(72f, 72f), new Vector2(0f, cardY - cardH * 0.5f - 66f));
+                close.onClick.AddListener(CloseItem);
+                GameAudio.TapOn(close);
+            }
+            _itemAge = 0f;
+            StepItem(0f);
+        }
+
+        float _itemScale = 1f;
+
+        void BuyItem(AnimalCatalog.Animal a, ShopCatalog.KeyboardTheme t, int cost)
+        {
+            if (!Progress.Spend(Mathf.Max(0, cost))) { GameAudio.Play(Sfx.Denied); return; }
+            GameAudio.Play(Sfx.Coin);
+            CloseItem();
+            if (a != null)
+            {
+                Progress.Grant(Progress.AnimalKind, a.id);
+                AnimalChoice.Set(a.id);
+            }
+            else
+            {
+                Progress.Grant(Progress.KeyboardKind, t.id);
+                KeyboardChoice.Set(t.id);
+            }
+            Refresh();
+        }
+
+        void CloseItem()
+        {
+            if (_itemDim != null) Destroy(_itemDim.gameObject);
+            _itemDim = null;
+            _itemCard = null;
+        }
+
+        /// <summary>The big card pops in, as the game's cards do.</summary>
+        void StepItem(float dt)
+        {
+            if (_itemCard == null) return;
+            _itemAge += dt;
+            float t = Mathf.Clamp01(_itemAge / 0.3f);
+            const float c = 1.6f;
+            float k = t - 1f;
+            float pop = Mathf.LerpUnclamped(0.7f, 1f, 1f + (c + 1f) * k * k * k + c * k * k);
+            _itemCard.localScale = new Vector3(_itemScale * pop, _itemScale * pop, 1f);
+        }
 
         // ------------------------------------------------------------------ a key sound card
 

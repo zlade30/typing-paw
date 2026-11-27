@@ -40,6 +40,11 @@ namespace PawType
         [SerializeField, Min(0)] int dailyStreakStep = 10;
         [SerializeField, Min(1)] int dailyStreakDays = 7;
 
+        [Header("Get Coins")]
+        [Tooltip("The coin count's + opens a card: an ad for this many coins, this many times a day.")]
+        [SerializeField, Min(0)] int adCoins = 50;
+        [SerializeField, Min(0)] int adCoinsPerDay = 3;
+
         [Header("Watch Ads")]
         [Tooltip("Ads to watch for one Save Point.")]
         [SerializeField, Min(1)] int adsPerSavePoint = 2;
@@ -199,7 +204,7 @@ namespace PawType
             if (canvas != null)
             {
                 _pages = new MenuPages(_canvas);
-                _pages.BuildHome(shopScene);
+                _pages.BuildHome(OpenGetCoins);
                 BuildSettings();
             }
             ClaimDaily();
@@ -336,6 +341,22 @@ namespace PawType
         {
             SettingsModal.MakeButton(_canvas, settingsIcon, settingsIconPressed, settingsSize,
                                      settingsCaptionSize, settingsFromCorner, modalTextColor, OpenSettings);
+        }
+
+        /// <summary>The Get Coins card, dressed as the Settings modal.</summary>
+        void OpenGetCoins()
+        {
+            if (GetCoinsModal.IsOpen || SettingsModal.IsOpen) return;
+            var look = SettingsModal.Look.Default;
+            look.card = modalCard;
+            look.ribbon = modalRibbon;
+            look.size = modalSize;
+            look.tint = modalTint;
+            look.titleRim = modalTitleRim;
+            look.textColor = modalTextColor;
+            look.button = modalButton;
+            look.dim = modalDim;
+            GetCoinsModal.Open(_canvas, look, adCoins, adCoinsPerDay, delegate { Load(shopScene); });
         }
 
         void OpenSettings()

@@ -59,13 +59,13 @@ namespace PawType
         // ------------------------------------------------------------------ building
 
         /// <summary>
-        /// The home screen's coin count, top right, with a + that opens
-        /// <paramref name="shopScene"/>. The buttons are the home screen's own.
+        /// The home screen's coin count, top right, with a + that runs <paramref name="onPlus"/>
+        /// (the Get Coins card). The buttons are the home screen's own.
         /// </summary>
-        public void BuildHome(string shopScene)
+        public void BuildHome(Action onPlus)
         {
             if (_canvas == null) return;
-            CoinPill(_canvas, delegate { Load(shopScene); });
+            CoinPill(_canvas, onPlus);
             Progress.Changed += RefreshCoins;
             RefreshCoins();
         }

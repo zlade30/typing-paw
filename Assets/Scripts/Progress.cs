@@ -21,6 +21,10 @@ namespace PawType
         const string MilestoneKey = "PawType.MilestonePaid";
         const string DailyDayKey = "PawType.DailyDay";
         const string DailyStreakKey = "PawType.DailyStreak";
+        const string AdCoinsDayKey = "PawType.AdCoinsDay";
+        const string AdCoinsCountKey = "PawType.AdCoinsCount";
+        const string PickDayKey = "PawType.PickDay";
+        const string PickItemKey = "PawType.PickItem";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
@@ -109,6 +113,35 @@ namespace PawType
             PlayerPrefs.SetString(DailyDayKey, day);
             PlayerPrefs.SetInt(DailyStreakKey, Mathf.Max(0, streak));
             Save();
+        }
+
+        static string Today { get { return DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture); } }
+
+        /// <summary>Ads watched for coins today (the Get Coins card), 0 on a new day.</summary>
+        public static int AdCoinsToday
+        {
+            get { return PlayerPrefs.GetString(AdCoinsDayKey, "") == Today ? Mathf.Max(0, PlayerPrefs.GetInt(AdCoinsCountKey, 0)) : 0; }
+        }
+
+        public static void CountAdCoinsToday()
+        {
+            int n = AdCoinsToday + 1;
+            PlayerPrefs.SetString(AdCoinsDayKey, Today);
+            PlayerPrefs.SetInt(AdCoinsCountKey, n);
+            Save();
+        }
+
+        /// <summary>The shop's discounted pick for today, as "kind:id"; empty if none is chosen yet today.</summary>
+        public static string PickToday
+        {
+            get { return PlayerPrefs.GetString(PickDayKey, "") == Today ? PlayerPrefs.GetString(PickItemKey, "") : ""; }
+        }
+
+        public static void SetPickToday(string item)
+        {
+            PlayerPrefs.SetString(PickDayKey, Today);
+            PlayerPrefs.SetString(PickItemKey, item ?? "");
+            PlayerPrefs.Save();
         }
 
         static void Save()
