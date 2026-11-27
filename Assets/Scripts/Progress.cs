@@ -25,6 +25,7 @@ namespace PawType
         const string AdCoinsCountKey = "PawType.AdCoinsCount";
         const string PickDayKey = "PawType.PickDay";
         const string PickItemKey = "PawType.PickItem";
+        const string AdsRemovedKey = "PawType.AdsRemoved";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
@@ -142,6 +143,18 @@ namespace PawType
             PlayerPrefs.SetString(PickDayKey, Today);
             PlayerPrefs.SetString(PickItemKey, item ?? "");
             PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// Whether the No Ads deal is bought. Every ad reward then pays without an ad
+        /// (see <see cref="RewardedAds"/>), and any ad that is not asked for is not shown.
+        /// </summary>
+        public static bool AdsRemoved { get { return PlayerPrefs.GetInt(AdsRemovedKey, 0) == 1; } }
+
+        public static void SetAdsRemoved(bool removed)
+        {
+            PlayerPrefs.SetInt(AdsRemovedKey, removed ? 1 : 0);
+            Save();
         }
 
         static void Save()

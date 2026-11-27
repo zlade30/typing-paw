@@ -15,10 +15,10 @@ namespace PawType
     /// </summary>
     public static class RewardedAds
     {
-        /// <summary>Whether an ad can be shown now.</summary>
+        /// <summary>Whether an ad's reward can be had now: always once ads are removed.</summary>
         public static bool Available
         {
-            get { return Application.isEditor || Debug.isDebugBuild; }
+            get { return Progress.AdsRemoved || Application.isEditor || Debug.isDebugBuild; }
         }
 
         /// <summary>
@@ -27,6 +27,12 @@ namespace PawType
         /// </summary>
         public static void Show(RectTransform canvas, Action<bool> done)
         {
+            // Ads removed: the reward, with no ad to watch.
+            if (Progress.AdsRemoved)
+            {
+                if (done != null) done(true);
+                return;
+            }
             if (!Available || canvas == null)
             {
                 if (done != null) done(false);

@@ -367,3 +367,19 @@ MonoBehaviour:
     removesAds: 0
     oncePerPlayer: 1
     cardColor: {r: 0.98, g: 0.55, b: 0.25, a: 1}
+  - id: NoAds
+    displayName: No Ads
+    blurb: Every ad reward, with no ad to watch.
+    payment: 1
+    price: 0
+    priceLabel: $2.99
+    productId: pawtype.noads
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 0
+    removesAds: 1
+    oncePerPlayer: 1
+    cardColor: {r: 0.56, g: 0.42, b: 0.86, a: 1}
