@@ -931,7 +931,6 @@ namespace PawType
                 foreach (var c in d.powerUps)
                     if (c != null && c.amount > 0) Progress.SetBanked(c.powerUp, Progress.Banked(c.powerUp) + c.amount);
             if (d.coins > 0) Progress.AddCoins(d.coins);
-            if (d.removesAds) Progress.SetAdsRemoved(true);
             if (d.animalPicks > 0) Progress.SetPicksOwed(Progress.AnimalKind, Progress.PicksOwed(Progress.AnimalKind) + d.animalPicks);
             if (d.keyboardPicks > 0) Progress.SetPicksOwed(Progress.KeyboardKind, Progress.PicksOwed(Progress.KeyboardKind) + d.keyboardPicks);
             if (d.oncePerPlayer) Progress.Grant(DealKind, d.id);

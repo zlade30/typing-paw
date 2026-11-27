@@ -122,8 +122,7 @@ namespace PawType
             // Watch an ad: what it pays, on the orange button, and how many are left today.
             var askRt = UiFactory.Rect(_card, "Ask");
             Centre(askRt, new Vector2(540f, 44f), new Vector2(0f, 140f));
-            var ask = UiFactory.Label(askRt, "Label", Progress.AdsRemoved ? "No ads for you: just tap for coins" : "Watch a short ad for coins",
-                                      30f, look.textColor);
+            var ask = UiFactory.Label(askRt, "Label", "Watch a short ad for coins", 30f, look.textColor);
             ask.fontStyle = FontStyles.Bold;
             UiFactory.ShrinkToFit(ask, 18f);
 
@@ -167,7 +166,7 @@ namespace PawType
             if (_left == null) return;
             if (!RewardedAds.Available) _left.text = "No ads right now. Try later!";
             else if (left == 0) _left.text = "That's all for today. Come back tomorrow!";
-            else _left.text = left + (Progress.AdsRemoved ? "" : left == 1 ? " ad" : " ads") + " left today";
+            else _left.text = left + (left == 1 ? " ad" : " ads") + " left today";
         }
 
         void WatchAd()
