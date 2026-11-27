@@ -25,6 +25,7 @@ namespace PawType
         const string AdCoinsCountKey = "PawType.AdCoinsCount";
         const string PickDayKey = "PawType.PickDay";
         const string PickItemKey = "PawType.PickItem";
+        const string UnlimitedSavesKey = "PawType.UnlimitedSavePoints";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
@@ -142,6 +143,18 @@ namespace PawType
             PlayerPrefs.SetString(PickDayKey, Today);
             PlayerPrefs.SetString(PickItemKey, item ?? "");
             PlayerPrefs.Save();
+        }
+
+        /// <summary>
+        /// Whether the Unlimited Saves deal is bought: a Save Point is always there to carry a
+        /// run on, and using one takes nothing from the bank.
+        /// </summary>
+        public static bool UnlimitedSavePoints { get { return PlayerPrefs.GetInt(UnlimitedSavesKey, 0) == 1; } }
+
+        public static void SetUnlimitedSavePoints(bool on)
+        {
+            PlayerPrefs.SetInt(UnlimitedSavesKey, on ? 1 : 0);
+            Save();
         }
 
         static void Save()

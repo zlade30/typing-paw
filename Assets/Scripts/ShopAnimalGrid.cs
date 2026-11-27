@@ -448,8 +448,10 @@ namespace PawType
             }
             else if (_shelf == Shelf.PowerUps)
             {
+                // With unlimited Save Points, a pack of them would buy nothing.
                 if (shop != null && shop.powerUps != null)
-                    foreach (var p in shop.powerUps) if (p != null) items.Add(p);
+                    foreach (var p in shop.powerUps)
+                        if (p != null && !(p.powerUp == SavePointName && Progress.UnlimitedSavePoints)) items.Add(p);
             }
             else if (_shelf == Shelf.Deals)
             {
@@ -735,6 +737,11 @@ namespace PawType
                 Add(back, Resources.Load<Sprite>(DealArt + "DealPaw"));
             if ((d.keyboards != null && d.keyboards.Length > 0) || d.keyboardPicks > 0)
                 Add(back, Resources.Load<Sprite>(DealArt + "DealKeys"));
+            if (d.unlimitedSavePoints)
+            {
+                var crystal = Resources.Load<Sprite>(PowerUpCards + SavePointName + "Icon");
+                Add(back, crystal != null ? crystal : Resources.Load<Sprite>(PowerUpArt + SavePointName));
+            }
             if (d.powerUps != null)
                 foreach (var c in d.powerUps)
                 {
@@ -847,6 +854,7 @@ namespace PawType
         static bool DealOwned(ShopCatalog.Deal d)
         {
             if (d.oncePerPlayer && Progress.Owns(DealKind, d.id)) return true;
+            if (d.unlimitedSavePoints && Progress.UnlimitedSavePoints) return true;
             bool consumable = d.coins > 0 || d.removesAds || d.animalPicks > 0 || d.keyboardPicks > 0 ||
                               (d.powerUps != null && d.powerUps.Length > 0);
             if (consumable) return false;
@@ -931,6 +939,7 @@ namespace PawType
                 foreach (var c in d.powerUps)
                     if (c != null && c.amount > 0) Progress.SetBanked(c.powerUp, Progress.Banked(c.powerUp) + c.amount);
             if (d.coins > 0) Progress.AddCoins(d.coins);
+            if (d.unlimitedSavePoints) Progress.SetUnlimitedSavePoints(true);
             if (d.animalPicks > 0) Progress.SetPicksOwed(Progress.AnimalKind, Progress.PicksOwed(Progress.AnimalKind) + d.animalPicks);
             if (d.keyboardPicks > 0) Progress.SetPicksOwed(Progress.KeyboardKind, Progress.PicksOwed(Progress.KeyboardKind) + d.keyboardPicks);
             if (d.oncePerPlayer) Progress.Grant(DealKind, d.id);

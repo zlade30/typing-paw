@@ -142,6 +142,8 @@ namespace PawType
             public int coins;
             [Tooltip("Turns ads off for good.")]
             public bool removesAds;
+            [Tooltip("Save Points without end: one is always there when a run would end, and using it takes nothing.")]
+            public bool unlimitedSavePoints;
             [Tooltip("Can be bought only once.")]
             public bool oncePerPlayer;
             [Tooltip("Its card's colour.")]

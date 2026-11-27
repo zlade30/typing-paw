@@ -999,7 +999,7 @@ namespace PawType
             PushPile();
             if (_room > 0) return;
             // A Save Point in the bank: offer it before the run ends.
-            if (_saveRoot != null && Progress.Banked(savePointName) > 0) OfferSavePoint();
+            if (_saveRoot != null && (Progress.UnlimitedSavePoints || Progress.Banked(savePointName) > 0)) OfferSavePoint();
             else GameOver();
         }
 
@@ -1013,7 +1013,8 @@ namespace PawType
             if (buffer != null) buffer.Clear();
             BreakCombo();
             int have = Progress.Banked(savePointName);
-            if (_saveHave != null) _saveHave.text = "You have " + have.ToString("N0");
+            if (_saveHave != null)
+                _saveHave.text = Progress.UnlimitedSavePoints ? "You have \u221e" : "You have " + have.ToString("N0");
             if (_overRoot != null) _overRoot.gameObject.SetActive(false);
             _saveRoot.gameObject.SetActive(true);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
@@ -1028,9 +1029,13 @@ namespace PawType
         void UseSavePoint()
         {
             if (_state != State.SavePrompt) return;
-            int have = Progress.Banked(savePointName);
-            if (have <= 0) { DeclineSavePoint(); return; }
-            Progress.SetBanked(savePointName, have - 1);
+            // Unlimited: nothing is taken from the bank.
+            if (!Progress.UnlimitedSavePoints)
+            {
+                int have = Progress.Banked(savePointName);
+                if (have <= 0) { DeclineSavePoint(); return; }
+                Progress.SetBanked(savePointName, have - 1);
+            }
             UpdateSavePoints();
             GameAudio.Play(Sfx.SavePoint);
 
@@ -1717,7 +1722,7 @@ namespace PawType
         void UpdateSavePoints()
         {
             if (_saves == null) return;
-            _saves.Label.text = Progress.Banked(savePointName).ToString("N0");
+            _saves.Label.text = Progress.UnlimitedSavePoints ? "\u221e" : Progress.Banked(savePointName).ToString("N0");
             FitPill(_saves);
         }
 

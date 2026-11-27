@@ -367,3 +367,20 @@ MonoBehaviour:
     removesAds: 0
     oncePerPlayer: 1
     cardColor: {r: 0.98, g: 0.55, b: 0.25, a: 1}
+  - id: UnlimitedSaves
+    displayName: Unlimited Saves
+    blurb: Never run out of Save Points.
+    payment: 1
+    price: 0
+    priceLabel: $4.99
+    productId: pawtype.unlimitedsaves
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 0
+    removesAds: 0
+    unlimitedSavePoints: 1
+    oncePerPlayer: 1
+    cardColor: {r: 0.36, g: 0.64, b: 0.9, a: 1}
