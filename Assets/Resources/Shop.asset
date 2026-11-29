@@ -346,7 +346,7 @@ MonoBehaviour:
     blurb: Pick any animal and keyboard, power-ups and coins.
     payment: 1
     price: 0
-    priceLabel: $1.99
+    priceLabel: $2.99
     productId: pawtype.starter
     animals: []
     keyboards: []
@@ -372,7 +372,7 @@ MonoBehaviour:
     blurb: Every coin you earn in play counts twice.
     payment: 1
     price: 0
-    priceLabel: $3.99
+    priceLabel: $4.99
     productId: pawtype.doublecoins
     animals: []
     keyboards: []
@@ -390,7 +390,7 @@ MonoBehaviour:
     blurb: Never run out of Save Points.
     payment: 1
     price: 0
-    priceLabel: $4.99
+    priceLabel: $7.99
     productId: pawtype.unlimitedsaves
     animals: []
     keyboards: []
@@ -407,7 +407,7 @@ MonoBehaviour:
     blurb: Red Panda, Raccoon, Owl, Koala and Lion.
     payment: 1
     price: 0
-    priceLabel: $7.99
+    priceLabel: $9.99
     productId: pawtype.rarefriends
     animals: 
     - RedPanda
@@ -430,7 +430,7 @@ MonoBehaviour:
     blurb: Every keyboard theme, yours to keep.
     payment: 1
     price: 0
-    priceLabel: $6.99
+    priceLabel: $9.99
     productId: pawtype.keyboards
     animals: []
     keyboards: 
@@ -455,10 +455,10 @@ MonoBehaviour:
     cardColor: {r: 0.3, g: 0.74, b: 0.7, a: 1}
   - id: PowerUpCrate
     displayName: Power-up Crate
-    blurb: 20 of every power-up.
+    blurb: 5 of every power-up.
     payment: 1
     price: 0
-    priceLabel: $1.99
+    priceLabel: $0.99
     productId: pawtype.powerupcrate
     animals: []
     keyboards: []
@@ -466,13 +466,13 @@ MonoBehaviour:
     keyboardPicks: 0
     powerUps: 
     - powerUp: Fire
-      amount: 20
+      amount: 5
     - powerUp: Ice
-      amount: 20
+      amount: 5
     - powerUp: Slash
-      amount: 20
+      amount: 5
     - powerUp: Turtle
-      amount: 20
+      amount: 5
     coins: 0
     removesAds: 0
     unlimitedSavePoints: 0
@@ -484,7 +484,7 @@ MonoBehaviour:
     blurb: 5 Save Points to keep going.
     payment: 1
     price: 0
-    priceLabel: $0.99
+    priceLabel: $1.99
     productId: pawtype.savepoints5
     animals: []
     keyboards: []
@@ -504,7 +504,7 @@ MonoBehaviour:
     blurb: Every animal and keyboard, unlimited saves and double coins.
     payment: 1
     price: 0
-    priceLabel: $19.99
+    priceLabel: $29.99
     productId: pawtype.everything
     animals: 
     - Capybara
