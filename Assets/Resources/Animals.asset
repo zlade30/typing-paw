@@ -19,7 +19,7 @@ MonoBehaviour:
     displayName: Hedgehog
     happy: {fileID: 21300000, guid: 268913fde90a46e0b13d6b4e886ae01e, type: 3}
     sad: {fileID: 21300000, guid: 7e79cb9068814baab827669e1d0433fd, type: 3}
-    background: {fileID: 21300000, guid: edaf9351be6b74da8ba002c5115c6b6d, type: 3}
+    background: {fileID: 0}
     room: {fileID: 21300000, guid: c0fa74dc72174641a3310f25c6f630f3, type: 3}
     price: 0
     cardColor: {r: 1, g: 0.85, b: 0.72, a: 1}
