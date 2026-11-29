@@ -298,7 +298,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PawType.BackgroundLight
   background: {fileID: 512330116}
-  backgroundTint: {r: 0.74, g: 0.78, b: 0.86, a: 1}
+  backgroundTint: {r: 0.876691, g: 0.89578146, b: 0.9339623, a: 1}
   vignetteColor: {r: 0.05, g: 0.07, b: 0.12, a: 0.3}
 --- !u!1 &732550308
 GameObject:
@@ -1284,9 +1284,12 @@ MonoBehaviour:
   icePowerUpName: Ice
   startingIceCharges: 10
   hudFigureColor: {r: 1, g: 1, b: 1, a: 1}
-  hudBoxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.75}
+  hudBoxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.55}
   hudBoxPadding: {x: 14, y: 2, z: 8, w: 2}
   hudBoxRadius: 22
+  hudCoinsSize: {x: 150, y: 96}
+  hudCoinsAt: {x: -28, y: -130}
+  hudCoinsPop: 0.15
   hudCaptionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
   hudOutline: 0.28
   hudCaptionSize: 20
@@ -2030,6 +2033,16 @@ MonoBehaviour:
   tileColor: {r: 0.21, g: 0.42, b: 0.45, a: 1}
   tileTextColor: {r: 1, g: 1, b: 1, a: 1}
   tileSprite: {fileID: 0}
+  letterOutline: 0.16
+  popTime: 0.2
+  popRise: 34
+  popOvershoot: 0.22
+  shineTime: 0.45
+  tileGlitter: 0.7
+  rejectTime: 0.55
+  rejectColor: {r: 0.93, g: 0.27, b: 0.3, a: 1}
+  rejectShake: 16
+  rejectDrop: 90
 --- !u!1 &2000001080
 GameObject:
   m_ObjectHideFlags: 0
@@ -2161,6 +2174,12 @@ MonoBehaviour:
   spaceLip: 7
   keyCornerRadius: 14
   framedRowGap: 12
+  pressEffects: 1
+  pressAmount: 1
+  pressSize: 1
+  pressDistance: 1
+  pressDuration: 1
+  pressRingAlpha: 0.9
 --- !u!1 &2000001090
 GameObject:
   m_ObjectHideFlags: 0
@@ -2507,7 +2526,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.ComboEffects
   tileCentre: {x: 88, y: -284}
   tileSize: {x: 120, y: 96}
-  boxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.75}
+  boxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.55}
   boxPadding: {x: 14, y: 6, z: 8, w: 2}
   boxRadius: 22
   heatColors:
@@ -2554,16 +2573,6 @@ MonoBehaviour:
   flipper: {fileID: 2000001100}
   background: {fileID: 512330116}
   backgroundFitter: {fileID: 512330115}
---- !u!1660057539 &9223372036854775807
-SceneRoots:
-  m_ObjectHideFlags: 0
-  m_Roots:
-  - {fileID: 1630331820}
-  - {fileID: 1966863578}
-  - {fileID: 732550310}
-  - {fileID: 847205635}
-  - {fileID: 2000001002}
-  - {fileID: 2000001011}
 --- !u!114 &2000001510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2578,3 +2587,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.MascotAnchor
   keyboardPanel: {fileID: 2000001081}
   gap: 0
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 1630331820}
+  - {fileID: 1966863578}
+  - {fileID: 732550310}
+  - {fileID: 847205635}
+  - {fileID: 2000001002}
+  - {fileID: 2000001011}
