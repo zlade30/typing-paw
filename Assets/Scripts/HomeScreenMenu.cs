@@ -119,7 +119,7 @@ namespace PawType
         {
             Icon = "Icons/PawShop", Label = "Shop", Middle = new Vector2(238f, 153f), Width = 450f,
             IconHeight = 165f, FontSize = 96f, Gap = 16f,
-            Text = Color.white, Outline = new Color(0.62f, 0.29f, 0.03f), OutlineWidth = 0.2f
+            Text = new Color(0.42f, 0.22f, 0.08f), Outline = new Color(1f, 0.97f, 0.9f), OutlineWidth = 0f
         };
         static readonly Face SettingsFace = new Face
         {
