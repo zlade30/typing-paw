@@ -26,6 +26,7 @@ namespace PawType
         const string PickDayKey = "PawType.PickDay";
         const string PickItemKey = "PawType.PickItem";
         const string UnlimitedSavesKey = "PawType.UnlimitedSavePoints";
+        const string DoubleCoinsKey = "PawType.DoubleCoins";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
@@ -154,6 +155,15 @@ namespace PawType
         public static void SetUnlimitedSavePoints(bool on)
         {
             PlayerPrefs.SetInt(UnlimitedSavesKey, on ? 1 : 0);
+            Save();
+        }
+
+        /// <summary>Whether the Double Coins deal is bought: every coin earned in play counts twice.</summary>
+        public static bool DoubleCoins { get { return PlayerPrefs.GetInt(DoubleCoinsKey, 0) == 1; } }
+
+        public static void SetDoubleCoins(bool on)
+        {
+            PlayerPrefs.SetInt(DoubleCoinsKey, on ? 1 : 0);
             Save();
         }
 

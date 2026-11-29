@@ -144,6 +144,8 @@ namespace PawType
             public bool removesAds;
             [Tooltip("Save Points without end: one is always there when a run would end, and using it takes nothing.")]
             public bool unlimitedSavePoints;
+            [Tooltip("Every coin earned in play counts twice, for good.")]
+            public bool doubleCoins;
             [Tooltip("Can be bought only once.")]
             public bool oncePerPlayer;
             [Tooltip("Its card's colour.")]
@@ -160,6 +162,9 @@ namespace PawType
         public PowerUpPack[] powerUps = new PowerUpPack[0];
         [Tooltip("The Deals tab, in order.")]
         public Deal[] deals = new Deal[0];
+        [Tooltip("Coins for real money, on the Get Coins card: each its coins, price label and product id. " +
+                 "Its picture is Resources/Deals/(id)Icon when there is one.")]
+        public Deal[] coinPacks = new Deal[0];
         [Tooltip("Coins given for a free pick when the player already owns everything it could be.")]
         public int pickCoins = 1000;
 

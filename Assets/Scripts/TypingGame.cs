@@ -1179,13 +1179,17 @@ namespace PawType
             int perCoin = shop != null ? Mathf.Max(1, shop.pointsPerCoin) : 84;
             int earned = _score / perCoin;
             if (earned <= _coinsPaid) return;
-            Progress.AddCoins(earned - _coinsPaid);
-            _runCoins += earned - _coinsPaid;
+            int gain = CoinsEarned(earned - _coinsPaid);
+            Progress.AddCoins(gain);
+            _runCoins += gain;
             GameAudio.Play(Sfx.Coin, 0.8f);
             _coinsPaid = earned;
             UpdateCoins();
             _coinPop = 0f;
         }
+
+        /// <summary>Coins earned in play: twice as many once Double Coins is bought.</summary>
+        static int CoinsEarned(int coins) { return Progress.DoubleCoins ? coins * 2 : coins; }
 
         void UpdateCoins()
         {
@@ -1485,12 +1489,12 @@ namespace PawType
 
             // Clearing a level pays: its number times the bonus, and the first time a
             // milestone level is ever cleared, the milestone's coins on top.
-            int bonus = Mathf.Max(0, levelBonusPerLevel) * _level;
+            int bonus = CoinsEarned(Mathf.Max(0, levelBonusPerLevel) * _level);
             int milestone = 0;
             if (milestoneEvery > 0 && _level % milestoneEvery == 0 && _level <= milestoneLast
                 && _level > Progress.MilestonePaid)
             {
-                milestone = milestoneCoins;
+                milestone = CoinsEarned(milestoneCoins);
                 Progress.SetMilestonePaid(_level);
             }
             if (bonus + milestone > 0)

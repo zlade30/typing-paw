@@ -367,6 +367,24 @@ MonoBehaviour:
     removesAds: 0
     oncePerPlayer: 1
     cardColor: {r: 0.98, g: 0.55, b: 0.25, a: 1}
+  - id: DoubleCoins
+    displayName: Double Coins
+    blurb: Every coin you earn in play counts twice.
+    payment: 1
+    price: 0
+    priceLabel: $3.99
+    productId: pawtype.doublecoins
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 0
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 1
+    oncePerPlayer: 1
+    cardColor: {r: 1, g: 0.76, b: 0.2, a: 1}
   - id: UnlimitedSaves
     displayName: Unlimited Saves
     blurb: Never run out of Save Points.
@@ -384,3 +402,220 @@ MonoBehaviour:
     unlimitedSavePoints: 1
     oncePerPlayer: 1
     cardColor: {r: 0.36, g: 0.64, b: 0.9, a: 1}
+  - id: RareFriends
+    displayName: Rare Friends
+    blurb: Red Panda, Raccoon, Owl, Koala and Lion.
+    payment: 1
+    price: 0
+    priceLabel: $7.99
+    productId: pawtype.rarefriends
+    animals: 
+    - RedPanda
+    - Raccoon
+    - Owl
+    - Koala
+    - Lion
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 0
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 1
+    cardColor: {r: 0.95, g: 0.5, b: 0.58, a: 1}
+  - id: KeyboardCollection
+    displayName: All Keyboards
+    blurb: Every keyboard theme, yours to keep.
+    payment: 1
+    price: 0
+    priceLabel: $6.99
+    productId: pawtype.keyboards
+    animals: []
+    keyboards: 
+    - FireIce
+    - Forest
+    - Ocean
+    - Night
+    - Sakura
+    - Autumn
+    - Winter
+    - Space
+    - Beach
+    - Candy
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 0
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 1
+    cardColor: {r: 0.3, g: 0.74, b: 0.7, a: 1}
+  - id: PowerUpCrate
+    displayName: Power-up Crate
+    blurb: 20 of every power-up.
+    payment: 1
+    price: 0
+    priceLabel: $1.99
+    productId: pawtype.powerupcrate
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: 
+    - powerUp: Fire
+      amount: 20
+    - powerUp: Ice
+      amount: 20
+    - powerUp: Slash
+      amount: 20
+    - powerUp: Turtle
+      amount: 20
+    coins: 0
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.96, g: 0.46, b: 0.3, a: 1}
+  - id: SavePointBundle
+    displayName: Save Points
+    blurb: 5 Save Points to keep going.
+    payment: 1
+    price: 0
+    priceLabel: $0.99
+    productId: pawtype.savepoints5
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: 
+    - powerUp: SavePoint
+      amount: 5
+    coins: 0
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 0
+    cardColor: {r: 0.45, g: 0.74, b: 0.95, a: 1}
+  - id: Everything
+    displayName: Everything
+    blurb: Every animal and keyboard, unlimited saves and double coins.
+    payment: 1
+    price: 0
+    priceLabel: $19.99
+    productId: pawtype.everything
+    animals: 
+    - Capybara
+    - Bunny
+    - Cat
+    - Fox
+    - Dog
+    - Hamster
+    - Pig
+    - Frog
+    - Chicken
+    - Sheep
+    - Cow
+    - Squirrel
+    - RedPanda
+    - Raccoon
+    - Owl
+    - Koala
+    - Turtle
+    - Pony
+    - Lion
+    keyboards: 
+    - FireIce
+    - Forest
+    - Ocean
+    - Night
+    - Sakura
+    - Autumn
+    - Winter
+    - Space
+    - Beach
+    - Candy
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 0
+    removesAds: 0
+    unlimitedSavePoints: 1
+    doubleCoins: 1
+    oncePerPlayer: 1
+    cardColor: {r: 0.6, g: 0.45, b: 0.9, a: 1}
+  coinPacks:
+  - id: CoinPack1
+    displayName: Handful
+    blurb: 500 coins
+    payment: 1
+    price: 0
+    priceLabel: $0.99
+    productId: pawtype.coins500
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 500
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 0
+    cardColor: {r: 1, g: 0.85, b: 0.4, a: 1}
+  - id: CoinPack2
+    displayName: Pouch
+    blurb: 1,800 coins
+    payment: 1
+    price: 0
+    priceLabel: $2.99
+    productId: pawtype.coins1800
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 1800
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 0
+    cardColor: {r: 1, g: 0.8, b: 0.35, a: 1}
+  - id: CoinPack3
+    displayName: Chest
+    blurb: 3,500 coins
+    payment: 1
+    price: 0
+    priceLabel: $4.99
+    productId: pawtype.coins3500
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 3500
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 0
+    cardColor: {r: 1, g: 0.74, b: 0.3, a: 1}
+  - id: CoinPack4
+    displayName: Treasure
+    blurb: 8,000 coins
+    payment: 1
+    price: 0
+    priceLabel: $9.99
+    productId: pawtype.coins8000
+    animals: []
+    keyboards: []
+    animalPicks: 0
+    keyboardPicks: 0
+    powerUps: []
+    coins: 8000
+    removesAds: 0
+    unlimitedSavePoints: 0
+    doubleCoins: 0
+    oncePerPlayer: 0
+    cardColor: {r: 1, g: 0.68, b: 0.25, a: 1}

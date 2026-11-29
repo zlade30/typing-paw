@@ -458,7 +458,8 @@ namespace PawType
                 var pick = TodaysPick(catalog, shop);
                 if (pick != null) items.Add(pick);
                 if (shop != null && shop.deals != null)
-                    foreach (var d in shop.deals) if (d != null && !DealOwned(d)) items.Add(d);
+                    foreach (var d in shop.deals)
+                        if (d != null && !DealOwned(d) && !(Progress.UnlimitedSavePoints && OnlySavePoints(d))) items.Add(d);
             }
             else if (catalog != null && catalog.animals != null)
             {
@@ -731,6 +732,14 @@ namespace PawType
         /// </summary>
         void DealContents(RectTransform card, ShopCatalog.Deal d)
         {
+            float w = _card.x, h = _card.y;
+            var area = new Vector2(w * dealArea.x, h * dealArea.y);
+            var centre = new Vector2(0f, Y(dealAreaFromTop));
+            // A deal's own picture, when there is one (Resources/Deals/(id)Icon), stands for
+            // all of it.
+            var own = Resources.Load<Sprite>(DealArt + d.id + "Icon");
+            if (own != null) { Picture(card, "DealIcon", own, area, centre, true); return; }
+
             var back = new System.Collections.Generic.List<Sprite>();
             var front = new System.Collections.Generic.List<Sprite>();
             if ((d.animals != null && d.animals.Length > 0) || d.animalPicks > 0)
@@ -750,17 +759,16 @@ namespace PawType
                     if (icon == null) icon = Resources.Load<Sprite>(PowerUpArt + c.powerUp);
                     Add(front, icon);
                 }
-            if (d.coins > 0)
+            if (d.coins > 0 || d.doubleCoins)
             {
                 var coin = Resources.Load<Sprite>(PowerUpCards + "Coin");
                 Add(front, coin != null ? coin : CardArt.Coin());
             }
-            bool noAds = d.removesAds;
+            // Words that stand in the back row: NO ADS for ad removal, x2 for Double Coins.
+            string word = d.removesAds ? "NO\nADS" : d.doubleCoins ? "\u00d72" : null;
+            bool noAds = word != null;
             if (back.Count == 0 && front.Count == 0 && !noAds) return;
 
-            float w = _card.x, h = _card.y;
-            var area = new Vector2(w * dealArea.x, h * dealArea.y);
-            var centre = new Vector2(0f, Y(dealAreaFromTop));
             bool both = (back.Count > 0 || noAds) && front.Count > 0;
             float backH = area.y * (both ? dealBackHeight : 0.85f);
             float frontH = area.y * (both ? dealFrontHeight : 0.7f);
@@ -783,7 +791,7 @@ namespace PawType
                     if (i < back.Count)
                         Tilt(Picture(card, "DealBack", back[i], new Vector2(wi, backH * scale), at, true).rectTransform,
                              i == 0 ? -dealTilt : dealTilt);
-                    else NoAdsLabel(card, d, new Vector2(wi, backH * scale), at);
+                    else WordLabel(card, d, word, new Vector2(wi, backH * scale), at);
                     x += wi * (1f - dealBackOverlap);
                 }
             }
@@ -836,11 +844,14 @@ namespace PawType
 
         static void Tilt(RectTransform rt, float degrees) { rt.localRotation = Quaternion.Euler(0f, 0f, degrees); }
 
-        void NoAdsLabel(RectTransform card, ShopCatalog.Deal d, Vector2 size, Vector2 at)
+        void WordLabel(RectTransform card, ShopCatalog.Deal d, string text, Vector2 size, Vector2 at)
         {
-            var rt = UiFactory.Rect(card, "NoAds");
+            var rt = UiFactory.Rect(card, "DealWord");
             Place(rt, size, at);
-            var l = UiFactory.Label(rt, "Label", "NO\nADS", 54f, Color.white);
+            var l = UiFactory.Label(rt, "Label", text, text.Length <= 2 ? 96f : 54f, Color.white);
+            // On its own lines only (NO\nADS), never wrapped; smaller if its box is narrow.
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            UiFactory.ShrinkToFit(l, 24f);
             l.fontStyle = FontStyles.Bold;
             l.lineSpacing = -20f;
             l.outlineWidth = 0.2f;
@@ -848,13 +859,15 @@ namespace PawType
         }
 
         /// <summary>
-        /// A coin deal is owned once bought if it can be bought only once, or when it
-        /// gives nothing but animals and keyboards and they are all owned already.
+        /// A coin deal is owned once bought if it can be bought only once, or when all it
+        /// gives is owned already: its unlocks (unlimited Save Points, Double Coins), its
+        /// animals and its keyboards. One that gives anything used up is never owned.
         /// </summary>
         static bool DealOwned(ShopCatalog.Deal d)
         {
             if (d.oncePerPlayer && Progress.Owns(DealKind, d.id)) return true;
-            if (d.unlimitedSavePoints && Progress.UnlimitedSavePoints) return true;
+            bool unlocks = d.unlimitedSavePoints || d.doubleCoins;
+            if ((d.unlimitedSavePoints && !Progress.UnlimitedSavePoints) || (d.doubleCoins && !Progress.DoubleCoins)) return false;
             bool consumable = d.coins > 0 || d.removesAds || d.animalPicks > 0 || d.keyboardPicks > 0 ||
                               (d.powerUps != null && d.powerUps.Length > 0);
             if (consumable) return false;
@@ -877,7 +890,17 @@ namespace PawType
                     any = true;
                     if (!t.Owned) return false;
                 }
-            return any;
+            return any || unlocks;
+        }
+
+        /// <summary>Whether all a deal gives is Save Points (no use once they are unlimited).</summary>
+        static bool OnlySavePoints(ShopCatalog.Deal d)
+        {
+            if (d.powerUps == null || d.powerUps.Length == 0) return false;
+            foreach (var c in d.powerUps) if (c != null && c.amount > 0 && c.powerUp != SavePointName) return false;
+            return d.coins <= 0 && !d.unlimitedSavePoints && !d.doubleCoins && !d.removesAds &&
+                   (d.animals == null || d.animals.Length == 0) && (d.keyboards == null || d.keyboards.Length == 0) &&
+                   d.animalPicks <= 0 && d.keyboardPicks <= 0;
         }
 
         /// <summary>What a deal's contents cost bought one by one, in coins.</summary>
@@ -940,6 +963,7 @@ namespace PawType
                     if (c != null && c.amount > 0) Progress.SetBanked(c.powerUp, Progress.Banked(c.powerUp) + c.amount);
             if (d.coins > 0) Progress.AddCoins(d.coins);
             if (d.unlimitedSavePoints) Progress.SetUnlimitedSavePoints(true);
+            if (d.doubleCoins) Progress.SetDoubleCoins(true);
             if (d.animalPicks > 0) Progress.SetPicksOwed(Progress.AnimalKind, Progress.PicksOwed(Progress.AnimalKind) + d.animalPicks);
             if (d.keyboardPicks > 0) Progress.SetPicksOwed(Progress.KeyboardKind, Progress.PicksOwed(Progress.KeyboardKind) + d.keyboardPicks);
             if (d.oncePerPlayer) Progress.Grant(DealKind, d.id);
