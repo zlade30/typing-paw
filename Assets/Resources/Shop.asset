@@ -403,27 +403,22 @@ MonoBehaviour:
     oncePerPlayer: 1
     cardColor: {r: 0.36, g: 0.64, b: 0.9, a: 1}
   - id: RareFriends
-    displayName: Rare Friends
-    blurb: Red Panda, Raccoon, Owl, Koala and Lion.
+    displayName: Friends Pack
+    blurb: Pick any 5 animals you like.
     payment: 1
     price: 0
     priceLabel: $9.99
     productId: pawtype.rarefriends
-    animals: 
-    - RedPanda
-    - Raccoon
-    - Owl
-    - Koala
-    - Lion
+    animals: []
     keyboards: []
-    animalPicks: 0
+    animalPicks: 5
     keyboardPicks: 0
     powerUps: []
     coins: 0
     removesAds: 0
     unlimitedSavePoints: 0
     doubleCoins: 0
-    oncePerPlayer: 1
+    oncePerPlayer: 0
     cardColor: {r: 0.95, g: 0.5, b: 0.58, a: 1}
   - id: KeyboardCollection
     displayName: All Keyboards

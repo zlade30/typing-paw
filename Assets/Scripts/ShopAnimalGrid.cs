@@ -868,8 +868,15 @@ namespace PawType
             if (d.oncePerPlayer && Progress.Owns(DealKind, d.id)) return true;
             bool unlocks = d.unlimitedSavePoints || d.doubleCoins;
             if ((d.unlimitedSavePoints && !Progress.UnlimitedSavePoints) || (d.doubleCoins && !Progress.DoubleCoins)) return false;
-            bool consumable = d.coins > 0 || d.removesAds || d.animalPicks > 0 || d.keyboardPicks > 0 ||
-                              (d.powerUps != null && d.powerUps.Length > 0);
+            // A deal of nothing but picks is done with once there is nothing left to pick.
+            bool hasPowerUps = d.powerUps != null && d.powerUps.Length > 0;
+            bool onlyPicks = (d.animalPicks > 0 || d.keyboardPicks > 0) && d.coins <= 0 && !d.removesAds &&
+                             !hasPowerUps && !unlocks && (d.animals == null || d.animals.Length == 0) &&
+                             (d.keyboards == null || d.keyboards.Length == 0);
+            if (onlyPicks)
+                return (d.animalPicks <= 0 || !AnyToPick(Shelf.Animals)) &&
+                       (d.keyboardPicks <= 0 || !AnyToPick(Shelf.Keyboards));
+            bool consumable = d.coins > 0 || d.removesAds || d.animalPicks > 0 || d.keyboardPicks > 0 || hasPowerUps;
             if (consumable) return false;
             var animals = AnimalCatalog.Load();
             var shop = ShopCatalog.Load();
@@ -1054,7 +1061,9 @@ namespace PawType
             if (_picking)
             {
                 string what = _shelf == Shelf.Animals ? "animal" : "keyboard";
-                return _pickCandidate != null ? "Tap Confirm to choose it" : "Pick your free " + what + "!";
+                int left = Progress.PicksOwed(_shelf == Shelf.Animals ? Progress.AnimalKind : Progress.KeyboardKind);
+                if (_pickCandidate != null) return "Tap Confirm to choose it";
+                return left > 1 ? "Pick " + left + " free " + what + "s!" : "Pick your free " + what + "!";
             }
             return _note;
         }
