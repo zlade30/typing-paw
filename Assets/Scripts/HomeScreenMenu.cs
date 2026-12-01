@@ -146,6 +146,7 @@ namespace PawType
         float _dailyAge = 99f;
         Vector2 _logoAt;
         RectTransform _logo;
+        Vector2 _logoFor;       // the canvas size the logo was last sized for
 
         void Start()
         {
@@ -287,7 +288,21 @@ namespace PawType
             _logo = img.rectTransform;
             _logo.anchorMin = _logo.anchorMax = new Vector2(0.5f, 0.5f);
             _logo.pivot = new Vector2(0.5f, 0f);
+            _logo.SetAsFirstSibling();
+            SizeLogo();
+        }
 
+        /// <summary>
+        /// The logo as wide as the screen allows and no taller than the room above Play.
+        /// Run again whenever the canvas changes size: just after a scene loads it may not
+        /// have its final size yet.
+        /// </summary>
+        void SizeLogo()
+        {
+            if (_logo == null) return;
+            var sprite = _logo.GetComponent<Image>().sprite;
+            if (sprite == null) return;
+            _logoFor = _canvas.rect.size;
             float aspect = sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
             float playTop = Place(PlayArt.center).y + PlayArt.height * 0.5f * artScale;
             float bottom = playTop + logoClearance;
@@ -298,7 +313,6 @@ namespace PawType
             _logo.sizeDelta = new Vector2(w, h);
             _logoAt = new Vector2(0f, bottom);
             _logo.anchoredPosition = _logoAt;
-            _logo.SetAsFirstSibling();
         }
 
         /// <summary>The Get Coins card, dressed as the Settings modal.</summary>
@@ -458,6 +472,7 @@ namespace PawType
             // The logo floats gently, slower than Play breathes.
             if (_logo != null)
             {
+                if (_canvas != null && _canvas.rect.size != _logoFor) SizeLogo();
                 _logo.anchoredPosition = _logoAt + new Vector2(0f, 5f * Mathf.Sin(_time * 1.3f));
                 _logo.localRotation = Quaternion.Euler(0f, 0f, 0.8f * Mathf.Sin(_time * 0.9f));
             }
