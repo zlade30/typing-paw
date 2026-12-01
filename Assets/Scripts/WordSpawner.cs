@@ -133,15 +133,25 @@ namespace PawType
         [SerializeField] Sprite blueWordSprite;
         [Tooltip("Red parchment. Clearing one banks a flame.")]
         [SerializeField] Sprite redWordSprite;
-        [Tooltip("Chance a spawning word is blue, then red. The rest are normal.")]
-        [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.09f;
-        [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.09f;
+        [Tooltip("Purple parchment. Clearing one banks a slash.")]
+        [SerializeField] Sprite purpleWordSprite;
+        [Tooltip("Green parchment. Clearing one banks a slow.")]
+        [SerializeField] Sprite greenWordSprite;
+        [Tooltip("Chance a spawning word is blue, red, purple or green. The rest are normal.")]
+        [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.045f;
+        [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.045f;
+        [SerializeField, Range(0f, 0.5f)] float purpleWordChance = 0.045f;
+        [SerializeField, Range(0f, 0.5f)] float greenWordChance = 0.045f;
         [Tooltip("Text on a plain parchment.")]
         [SerializeField] Color wordTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [Tooltip("Text on a blue parchment — the ones that bank a freeze.")]
         [SerializeField] Color blueTextColor = new Color(0.11f, 0.29f, 0.56f, 1f);
         [Tooltip("Text on a red parchment — the ones that bank a flame.")]
         [SerializeField] Color redTextColor = new Color(0.60f, 0.15f, 0.08f, 1f);
+        [Tooltip("Text on a purple parchment — the ones that bank a slash.")]
+        [SerializeField] Color purpleTextColor = new Color(0.38f, 0.16f, 0.60f, 1f);
+        [Tooltip("Text on a green parchment — the ones that bank a slow.")]
+        [SerializeField] Color greenTextColor = new Color(0.13f, 0.40f, 0.12f, 1f);
         [Tooltip("Letters already typed, on a plain parchment. Each of these three is the " +
                  "parchment's own hue at full strength, so the typed part lights up " +
                  "without leaving the paper's palette.")]
@@ -150,6 +160,10 @@ namespace PawType
         [SerializeField] Color matchBlueTextColor = new Color(0.02f, 0.43f, 0.82f, 1f);
         [Tooltip("Letters already typed, on a red parchment.")]
         [SerializeField] Color matchRedTextColor = new Color(0.82f, 0.27f, 0.02f, 1f);
+        [Tooltip("Letters already typed, on a purple parchment.")]
+        [SerializeField] Color matchPurpleTextColor = new Color(0.58f, 0.20f, 0.88f, 1f);
+        [Tooltip("Letters already typed, on a green parchment.")]
+        [SerializeField] Color matchGreenTextColor = new Color(0.16f, 0.58f, 0.08f, 1f);
         [Tooltip("The scroll. Sliced, so the rolled ends stay put and only the parchment " +
                  "stretches as a word gets longer.")]
         [SerializeField] Sprite wordSprite;
@@ -198,6 +212,8 @@ namespace PawType
                  "red one and its key.")]
         [SerializeField] Color blueRippleColor = new Color(0.55f, 0.85f, 1f, 1f);
         [SerializeField] Color redRippleColor = new Color(1f, 0.62f, 0.35f, 1f);
+        [SerializeField] Color purpleRippleColor = new Color(0.82f, 0.62f, 1f, 1f);
+        [SerializeField] Color greenRippleColor = new Color(0.62f, 0.95f, 0.52f, 1f);
 
         [Header("Slow (Turtle power-up)")]
         [Tooltip("How long the fall stays slowed.")]
@@ -233,7 +249,7 @@ namespace PawType
             _slowTimer = slowDuration;
             return true;
         }
-        RectTransform _fireTarget, _iceTarget;
+        RectTransform _fireTarget, _iceTarget, _slashTarget, _turtleTarget;
 
         const string RippleShaderName = "PawType/Ripple";
         Shader _rippleShader;
@@ -257,18 +273,49 @@ namespace PawType
         /// </summary>
         RectTransform _keyFxLayer;
 
-        readonly KeyRipple _fireRipple = new KeyRipple(), _iceRipple = new KeyRipple();
+        readonly KeyRipple _fireRipple = new KeyRipple(), _iceRipple = new KeyRipple(),
+                           _slashRipple = new KeyRipple(), _turtleRipple = new KeyRipple();
+
+        KeyRipple[] AllRipples { get { return new[] { _fireRipple, _iceRipple, _slashRipple, _turtleRipple }; } }
 
         /// <summary>
         /// The power-up keys a coloured word's charge goes to. Set by TypingGame once the
         /// keyboard exists.
         /// </summary>
-        public void SetCollectTargets(RectTransform fire, RectTransform ice)
+        public void SetCollectTargets(RectTransform fire, RectTransform ice, RectTransform slash, RectTransform turtle)
         {
             _fireTarget = fire;
             _iceTarget = ice;
+            _slashTarget = slash;
+            _turtleTarget = turtle;
             FindKey(_fireRipple, fire, redRippleColor);
             FindKey(_iceRipple, ice, blueRippleColor);
+            FindKey(_slashRipple, slash, purpleRippleColor);
+            FindKey(_turtleRipple, turtle, greenRippleColor);
+        }
+
+        /// <summary>Where a coloured word's charge goes, and the ripple that marks it landing.</summary>
+        RectTransform TargetFor(WordVariant v)
+        {
+            switch (v)
+            {
+                case WordVariant.Red: return _fireTarget;
+                case WordVariant.Blue: return _iceTarget;
+                case WordVariant.Purple: return _slashTarget;
+                case WordVariant.Green: return _turtleTarget;
+                default: return null;
+            }
+        }
+
+        KeyRipple RippleFor(WordVariant v)
+        {
+            switch (v)
+            {
+                case WordVariant.Red: return _fireRipple;
+                case WordVariant.Purple: return _slashRipple;
+                case WordVariant.Green: return _turtleRipple;
+                default: return _iceRipple;
+            }
         }
 
         /// <summary>True while the Ice power-up is holding the words in place.</summary>
@@ -342,10 +389,12 @@ namespace PawType
             // the whole board magenta.
             // Cached: the highlight tag is rebuilt on every keystroke, and these do not
             // change between them.
-            _matchHex = new string[3];
+            _matchHex = new string[5];
             _matchHex[(int)WordVariant.Normal] = ColorUtility.ToHtmlStringRGB(matchTextColor);
             _matchHex[(int)WordVariant.Blue] = ColorUtility.ToHtmlStringRGB(matchBlueTextColor);
             _matchHex[(int)WordVariant.Red] = ColorUtility.ToHtmlStringRGB(matchRedTextColor);
+            _matchHex[(int)WordVariant.Purple] = ColorUtility.ToHtmlStringRGB(matchPurpleTextColor);
+            _matchHex[(int)WordVariant.Green] = ColorUtility.ToHtmlStringRGB(matchGreenTextColor);
 
             _frostShader = Shader.Find(FrostShaderName);
             if (_frostShader == null)
@@ -765,10 +814,12 @@ namespace PawType
             w.FallSeconds = fallDurationSeconds * TierMultiplier(w.Tier);
 
             float roll = UnityEngine.Random.value;
-            if (roll < blueWordChance) w.Variant = WordVariant.Blue;
-            else if (roll < blueWordChance + redWordChance) w.Variant = WordVariant.Red;
+            if ((roll -= blueWordChance) < 0f) w.Variant = WordVariant.Blue;
+            else if ((roll -= redWordChance) < 0f) w.Variant = WordVariant.Red;
+            else if ((roll -= purpleWordChance) < 0f) w.Variant = WordVariant.Purple;
+            else if ((roll -= greenWordChance) < 0f) w.Variant = WordVariant.Green;
             else w.Variant = WordVariant.Normal;
-            // All three share the same dimensions and 9-slice border, so swapping the
+            // All the parchments share the same dimensions and 9-slice border, so swapping the
             // sprite does not disturb the stretching.
             w.Background.sprite = SpriteFor(w.Variant);
 
@@ -793,6 +844,8 @@ namespace PawType
         {
             if (v == WordVariant.Blue) return blueTextColor;
             if (v == WordVariant.Red) return redTextColor;
+            if (v == WordVariant.Purple) return purpleTextColor;
+            if (v == WordVariant.Green) return greenTextColor;
             return wordTextColor;
         }
 
@@ -978,7 +1031,7 @@ namespace PawType
         /// </summary>
         bool StartCollect(FallingWord w)
         {
-            var target = w.Variant == WordVariant.Red ? _fireTarget : _iceTarget;
+            var target = TargetFor(w.Variant);
             if (target == null) return false;
             w.Collecting = true;
             w.CollectTime = 0f;
@@ -996,7 +1049,7 @@ namespace PawType
                 w.Background.material = m;
             }
 
-            RippleKey(w.Variant == WordVariant.Red ? _fireRipple : _iceRipple);
+            RippleKey(RippleFor(w.Variant));
             var h = OrbArrived;
             if (h != null) h(w.Variant);
             return true;
@@ -1004,7 +1057,13 @@ namespace PawType
 
         Color RippleColor(WordVariant v)
         {
-            return v == WordVariant.Red ? redRippleColor : blueRippleColor;
+            switch (v)
+            {
+                case WordVariant.Red: return redRippleColor;
+                case WordVariant.Purple: return purpleRippleColor;
+                case WordVariant.Green: return greenRippleColor;
+                default: return blueRippleColor;
+            }
         }
 
         /// <summary>The parchment rippling away: a small swell, the rings, a fade.</summary>
@@ -1081,10 +1140,11 @@ namespace PawType
 
         void StepKeyRipples(float dt)
         {
-            StepKeyRipple(_fireRipple, dt);
-            StepKeyRipple(_iceRipple, dt);
-            StepPlus(_fireRipple, dt);
-            StepPlus(_iceRipple, dt);
+            foreach (var k in AllRipples)
+            {
+                StepKeyRipple(k, dt);
+                StepPlus(k, dt);
+            }
         }
 
         /// <summary>
@@ -1168,10 +1228,9 @@ namespace PawType
 
         void ClearKeyRipples()
         {
-            if (_fireRipple.Age < 99f) StopKeyRipple(_fireRipple);
-            if (_iceRipple.Age < 99f) StopKeyRipple(_iceRipple);
-            foreach (var k in new[] { _fireRipple, _iceRipple })
+            foreach (var k in AllRipples)
             {
+                if (k.Age < 99f) StopKeyRipple(k);
                 k.PlusAge = 99f;
                 k.PlusCount = 0;
                 if (k.Plus != null) k.Plus.gameObject.SetActive(false);
@@ -1182,6 +1241,8 @@ namespace PawType
         {
             if (v == WordVariant.Blue && blueWordSprite != null) return blueWordSprite;
             if (v == WordVariant.Red && redWordSprite != null) return redWordSprite;
+            if (v == WordVariant.Purple && purpleWordSprite != null) return purpleWordSprite;
+            if (v == WordVariant.Green && greenWordSprite != null) return greenWordSprite;
             return wordSprite;
         }
 
@@ -1417,7 +1478,7 @@ namespace PawType
                 if (w.Frost != null) Destroy(w.Frost);
                 if (w.RippleMat != null) Destroy(w.RippleMat);
             }
-            foreach (var k in new[] { _fireRipple, _iceRipple })
+            foreach (var k in AllRipples)
             {
                 if (k.FaceMat != null) Destroy(k.FaceMat);
                 if (k.IconMat != null) Destroy(k.IconMat);

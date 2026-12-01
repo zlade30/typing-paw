@@ -461,8 +461,8 @@ namespace PawType
             // Keys exist only after keyboard.Build(), and the pills only after BuildHud(),
             // so the orb targets are resolved here.
             if (spawner != null)
-                spawner.SetCollectTargets(PowerUpAnchor(firePowerUpName),
-                                          PowerUpAnchor(icePowerUpName));
+                spawner.SetCollectTargets(PowerUpAnchor(firePowerUpName), PowerUpAnchor(icePowerUpName),
+                                          PowerUpAnchor(slashPowerUpName), PowerUpAnchor(turtlePowerUpName));
             BuildPowerUpFx();
             BuildGameOver();
             BuildLevelCard();
@@ -1218,6 +1218,8 @@ namespace PawType
             GameAudio.Play(Sfx.Orb);
             if (variant == WordVariant.Blue) SetIceCharges(_iceCharges + 1);
             else if (variant == WordVariant.Red) SetFireCharges(_fireCharges + 1);
+            else if (variant == WordVariant.Purple) SetSlashCharges(_slashCharges + 1);
+            else if (variant == WordVariant.Green) SetTurtleCharges(_turtleCharges + 1);
         }
 
         void SetFireCharges(int n)
@@ -1941,6 +1943,8 @@ namespace PawType
         {
             if (powerUp == icePowerUpName) return "Clear blue words to earn more, or get them in the Shop.";
             if (powerUp == firePowerUpName) return "Clear red words to earn more, or get them in the Shop.";
+            if (powerUp == slashPowerUpName) return "Clear purple words to earn more, or get them in the Shop.";
+            if (powerUp == turtlePowerUpName) return "Clear green words to earn more, or get them in the Shop.";
             return "Get more in the Shop.";
         }
 

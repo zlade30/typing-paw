@@ -8,7 +8,7 @@ namespace PawType
     /// Which parchment a word rides in on. Clearing a coloured one banks a charge of the
     /// matching power-up; a normal one just scores.
     /// </summary>
-    public enum WordVariant { Normal, Blue, Red }
+    public enum WordVariant { Normal, Blue, Red, Purple, Green }
 
     /// <summary>
     /// One pooled word pill. Deliberately has no Update of its own — WordSpawner drives
