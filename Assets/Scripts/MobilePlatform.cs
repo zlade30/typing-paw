@@ -18,6 +18,12 @@ namespace PawType
 
         static MobilePlatform _instance;
 
+        // Android's Back arrives as Escape through the Input System. An action, not
+        // escapeKey.wasPressedThisFrame: Back goes down and up at once, often inside one
+        // frame, and only an action sees every press.
+        InputAction _back;
+        bool _backPressed;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -28,11 +34,28 @@ namespace PawType
             _instance = go.AddComponent<MobilePlatform>();
         }
 
+        void OnEnable()
+        {
+            _back = new InputAction("Back", InputActionType.Button, "<Keyboard>/escape");
+            _back.performed += OnBackPressed;
+            _back.Enable();
+        }
+
+        void OnDisable()
+        {
+            if (_back == null) return;
+            _back.performed -= OnBackPressed;
+            _back.Dispose();
+            _back = null;
+        }
+
+        // Handled in Update, not here, so it acts on the frame's settled UI.
+        void OnBackPressed(InputAction.CallbackContext context) { _backPressed = true; }
+
         void Update()
         {
-            // Android's Back arrives as Escape through the Input System.
-            var kb = Keyboard.current;
-            if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+            if (!_backPressed) return;
+            _backPressed = false;
             if (!Back()) LeaveApp();
         }
 
