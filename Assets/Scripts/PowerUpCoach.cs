@@ -12,10 +12,11 @@ namespace PawType
     /// "Type FREEZE" and what it does; it has no button, and nothing closes it but typing
     /// the word. The last card says the player is set, with a green Play button.
     ///
-    /// It is in two layers. The modal itself goes over every other part of the game
-    /// screen, and TypingGame lifts the falling words over it while the walkthrough runs,
-    /// since they are what the player is meant to watch. The button is on a layer of its
-    /// own over the words, so a word can never cover it. The dim covers the whole screen;
+    /// It is in two layers. The dim goes over every other part of the game screen, and
+    /// TypingGame lifts the falling words over it while the walkthrough runs, since they
+    /// are what the player is meant to watch. The card and its button are on a layer of
+    /// their own over the words, so the words pass behind the card and never cover what
+    /// it says. The dim covers the whole screen;
     /// TypingGame lifts the keyboard and typed letters over it too, so they stay lit and
     /// take taps, and the card sits in the room above them. TypingGame decides what it says
     /// and when; this draws it, pops it in and fades it out, on game time so Settings
@@ -48,10 +49,11 @@ namespace PawType
         float _age;
         bool _showing;
 
-        /// <summary>The modal, under the falling words.</summary>
+        /// <summary>The dim, under the falling words.</summary>
         public RectTransform Root { get { return _root; } }
 
-        /// <summary>The button's layer, to go over the falling words.</summary>
+        /// <summary>The card and its button, over the falling words: the words show on the
+        /// dim but pass behind the card, so its words are never covered.</summary>
         public RectTransform TopLayer { get { return _top; } }
 
         /// <param name="canvasRoot">The game's canvas; both layers are its children.</param>
@@ -146,9 +148,11 @@ namespace PawType
             _text.textWrappingMode = TextWrappingModes.Normal;
             UiFactory.ShrinkToFit(_text, 18f);
 
-            // The button's layer: a twin of the card, kept on it every frame, holding only
-            // the button: the green card button, as on the game's other cards.
+            // The top layer, over the falling words: the card itself, then a twin of it,
+            // kept on it every frame, holding only the button: the green card button, as on
+            // the game's other cards.
             _top = Layer(canvasRoot, "PowerUpCoachButton", out _topGroup);
+            _card.SetParent(_top, false);
             _cardTop = UiFactory.Rect(_top, "Card");
             var button = UiFactory.Rect(_cardTop, "Button");
             button.anchorMin = button.anchorMax = new Vector2(0.5f, 0f);
