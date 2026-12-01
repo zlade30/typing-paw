@@ -455,7 +455,6 @@ namespace PawType
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            if (_pages != null) _pages.Tick(dt);
             StepDaily(dt);
             _time += dt;
             float breath = Mathf.Sin(_time * Mathf.PI * 2f / Mathf.Max(0.2f, breathTime));

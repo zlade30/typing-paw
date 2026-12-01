@@ -12,14 +12,10 @@ EditorBuildSettings:
     path: Assets/Scenes/GameScreen.unity
     guid: 0dfadc874c8b840a49f089e85f0eb36a
   - enabled: 1
-    path: Assets/Scenes/Animals.unity
-    guid: 680de7921ccd4969a0466d61aec5e2db
-  - enabled: 1
     path: Assets/Scenes/Shop.unity
     guid: 1825b7a4b00a4f40a7cc7670b74e130c
   - enabled: 1
     path: Assets/Scenes/Theme.unity
     guid: adf2bb40f28d40a7b7be5b51adb69b0d
   m_configObjects:
-    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
