@@ -238,6 +238,8 @@ namespace PawType
                  "in its own colour, the same as on its key (PowerUpColors).")]
         [SerializeField] Color hudSavePointsTextColor = new Color(0.13f, 0.45f, 0.66f, 1f);
         [SerializeField, Range(0.5f, 1.5f)] float hudSavePointIconSize = 1.15f;
+        [Tooltip("How big the \u221e of unlimited Save Points is, next to the text around it.")]
+        [SerializeField, Range(1f, 2.5f)] float infinitySize = 1.6f;
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -1021,7 +1023,7 @@ namespace PawType
             int have = Progress.Banked(savePointName);
             bool unlimited = Progress.UnlimitedSavePoints;
             if (_saveHave != null)
-                _saveHave.text = unlimited ? "You have \u221e" : "You have " + have.ToString("N0");
+                _saveHave.text = unlimited ? "You have " + Infinity() : "You have " + have.ToString("N0");
             if (_saveText != null)
                 _saveText.text = unlimited || have > 0 ? "Use a Save Point to carry on with the limit reset."
                                                        : "Watch a short ad to carry on with the limit reset.";
@@ -1772,8 +1774,14 @@ namespace PawType
         void UpdateSavePoints()
         {
             if (_saves == null) return;
-            _saves.Label.text = Progress.UnlimitedSavePoints ? "\u221e" : Progress.Banked(savePointName).ToString("N0");
+            _saves.Label.text = Progress.UnlimitedSavePoints ? Infinity() : Progress.Banked(savePointName).ToString("N0");
             FitPill(_saves);
+        }
+
+        /// <summary>The \u221e of unlimited Save Points, drawn bigger than the text around it.</summary>
+        string Infinity()
+        {
+            return "<size=" + Mathf.RoundToInt(infinitySize * 100f) + "%>\u221e</size>";
         }
 
         /// <summary>
