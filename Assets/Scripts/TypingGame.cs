@@ -405,13 +405,14 @@ namespace PawType
         }
 
         /// <summary>
-        /// A theme's frame makes the keyboard taller than it was set up (its keys keep their
-        /// size); what sits on its top moves up with it, before anything is built on it.
+        /// The keyboard can come out taller (a theme's frame) or shorter (three rows where it
+        /// was set up for four) than its set-up height, its keys keeping their size; what sits
+        /// on its top moves with it, before anything is built on it.
         /// </summary>
         void MakeRoomForKeyboard()
         {
             float rise = keyboard != null ? keyboard.Growth : 0f;
-            if (rise <= 0.5f) return;
+            if (Mathf.Abs(rise) <= 0.5f) return;
             var up = new Vector2(0f, rise);
             foreach (var rt in onKeyboard)
                 if (rt != null) rt.anchoredPosition += up;

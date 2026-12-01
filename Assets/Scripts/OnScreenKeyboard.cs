@@ -14,14 +14,14 @@ namespace PawType
     /// — avoiding those types IS the mechanism.
     ///
     /// Keys are positioned by arithmetic rather than layout groups. The mock needs
-    /// non-uniform widths (shift, backspace, 123, space, enter) and a centred middle row;
+    /// non-uniform widths (shift, backspace) and a centred middle row;
     /// a HorizontalLayoutGroup can express that, but then every measurement needs a
     /// ForceRebuildLayoutImmediate first and flexible-width rounding drifts. Arithmetic is
     /// deterministic and measurable in the same frame.
     /// </summary>
     public class OnScreenKeyboard : MonoBehaviour
     {
-        enum Kind { Letter, Shift, Backspace, Space, PowerUpLeft, PowerUpRight }
+        enum Kind { Letter, Shift, Backspace, PowerUpLeft, PowerUpRight }
 
         struct Key
         {
@@ -59,11 +59,10 @@ namespace PawType
         [SerializeField] Color shiftArmedColor = new Color(0.98f, 0.84f, 0.45f, 1f);
         [SerializeField] Color shiftArmedLip = new Color(0.85f, 0.62f, 0.22f, 1f);
         [SerializeField] string backspaceGlyph = "del";
-        [SerializeField] string spaceGlyph = "space";
 
-        [Header("Power-ups (flank the space bar)")]
-        [Tooltip("Off: no power-up keys, the space bar runs the whole row, and a power-up " +
-                 "is used by typing its word instead (flame, freeze, slash, slow).")]
+        [Header("Power-ups (a fourth row)")]
+        [Tooltip("Off: no power-up keys and no fourth row; a power-up is used by typing " +
+                 "its word instead (flame, freeze, slash, slow).")]
         [SerializeField] bool showPowerUpKeys = false;
         [SerializeField] string[] powerUpsLeft = { "Fire", "Ice" };
         [SerializeField] string[] powerUpsRight = { "Slash", "Turtle" };
@@ -83,12 +82,13 @@ namespace PawType
         [SerializeField] Color panelColor = new Color(0.949f, 0.867f, 0.776f, 1f);
         [SerializeField] Color letterKeyColor = new Color(0.992f, 0.922f, 0.859f, 1f);
         [SerializeField] Color letterKeyLip = new Color(0.824f, 0.671f, 0.525f, 1f);
-        [Tooltip("Shift and del. They wear the space bar's colours now, so these only matter " +
+        [Tooltip("Shift and del. They wear the green colours below now, so these only matter " +
                  "where a key sprite replaces the drawn caps.")]
         [SerializeField] Color specialKeyColor = new Color(0.961f, 0.769f, 0.631f, 1f);
         [SerializeField] Color specialKeyLip = new Color(0.839f, 0.596f, 0.431f, 1f);
         [SerializeField] Color specialTextColor = new Color(0.557f, 0.337f, 0.220f, 1f);
-        [Tooltip("The space bar's face runs from the top colour to this one.")]
+        [Tooltip("The green keys (shift, del) and the typed letters' caps: the face runs " +
+                 "from the top colour to this one. Named for the space bar, which wore them first.")]
         [SerializeField] Color spaceKeyTop = new Color(0.690f, 0.839f, 0.310f, 1f);
         [SerializeField] Color spaceKeyColor = new Color(0.533f, 0.773f, 0.184f, 1f);
         [SerializeField] Color spaceKeyLip = new Color(0.310f, 0.576f, 0.106f, 1f);
@@ -138,7 +138,13 @@ namespace PawType
         Vector4 _keysArea;             // where the keys sit in it: left, top, right, bottom
         float _seat;                   // where its solid top starts, as a share down from its top
         float _plainHeight = -1f;      // the panel's height as set up, before any frame grew it
-        Color _typedTop, _typedFace, _typedLip, _typedText;   // clear: the space bar's
+
+        /// <summary>The rows the panel's set-up height was made for: three of letters and a fourth.</summary>
+        const int SetUpRows = 4;
+
+        /// <summary>Three rows of letters, and a fourth only for power-up keys.</summary>
+        int Rows { get { return showPowerUpKeys ? 4 : 3; } }
+        Color _typedTop, _typedFace, _typedLip, _typedText;   // clear: the green ones
 
         /// <summary>
         /// How far below the panel's top edge the keyboard's visible surface starts, in the
@@ -153,7 +159,8 @@ namespace PawType
 
         /// <summary>
         /// How much taller than its set-up height the panel is, in its units: what a theme's
-        /// frame added round the keys. Zero for the plain keyboard.
+        /// frame added round the keys, less the row the space bar used to take. Below zero
+        /// when the keyboard came out shorter, and what stands on it moves down.
         /// </summary>
         public float Growth
         {
@@ -161,7 +168,7 @@ namespace PawType
         }
 
         /// <summary>
-        /// The space bar's keycap as built for the theme in use, its text colour and lip:
+        /// The green keycap (named for the old space bar) as built for the theme in use, its text colour and lip:
         /// the typed letters above the keyboard wear it, so each theme's row matches its
         /// keyboard. Null when the keys use a plain key sprite instead of drawn caps.
         /// </summary>
@@ -271,7 +278,7 @@ namespace PawType
             _press = null;
             _backspaceKey = null;
             _shift = false;
-            // Shift and del wear the space bar's colours.
+            // Shift and del wear the green colours.
             _specialCap = Cap(spaceKeyColor, spaceKeyLip, keyLip, spaceKeyTop);
             _shiftArmedCap = Cap(shiftArmedColor, shiftArmedLip, keyLip);
 
@@ -291,13 +298,13 @@ namespace PawType
             }
             AddSpecial(rt, Kind.Backspace, backspaceGlyph, 2, -1);
 
-            // Row 3 — power-ups flanking the space bar. 123, globe and return were removed:
-            // single words are typed and submit happens automatically on match.
+            // No space bar, return, 123 or globe: words are single words, and each clears
+            // the moment it is typed. Power-up keys, when shown, get a row of their own.
             if (showPowerUpKeys)
+            {
                 for (int i = 0; i < powerUpsLeft.Length; i++) AddPowerUp(rt, powerUpsLeft[i], Kind.PowerUpLeft, i);
-            AddSpecial(rt, Kind.Space, spaceGlyph, 3, -1);
-            if (showPowerUpKeys)
                 for (int i = 0; i < powerUpsRight.Length; i++) AddPowerUp(rt, powerUpsRight[i], Kind.PowerUpRight, i);
+            }
 
             // The keys can shine; the bursts draw over them all.
             if (pressEffects)
@@ -381,37 +388,27 @@ namespace PawType
 
         void AddSpecial(RectTransform parent, Kind kind, string glyph, int row, int slot)
         {
-            Button btn;
-            if (kind == Kind.Space)
-            {
-                btn = CapButton(parent, "Key_" + kind, glyph, keyFontSize * 0.85f, spaceKeyColor,
-                                Cap(spaceKeyColor, spaceKeyLip, spaceLip, spaceKeyTop),
-                                spaceTextColor, spaceLip);
-            }
-            else
-            {
-                // Just the icon, centred on the face, in the space bar's colours.
-                btn = CapButton(parent, "Key_" + kind, "", keyFontSize * 0.62f, spaceKeyColor,
+            // Just the icon, centred on the face, in the green "special key" colours.
+            var btn = CapButton(parent, "Key_" + kind, "", keyFontSize * 0.62f, spaceKeyColor,
                                 _specialCap, spaceTextColor, keyLip);
-                var label = btn.GetComponentInChildren<TMPro.TMP_Text>();
-                var face = label != null ? (RectTransform)label.rectTransform.parent : (RectTransform)btn.transform;
-                if (label != null) label.gameObject.SetActive(false);
-                var icon = UiFactory.Rect(face, "Icon");
-                icon.anchorMin = new Vector2(0.2f, 0.2f);
-                icon.anchorMax = new Vector2(0.8f, 0.8f);
-                icon.offsetMin = Vector2.zero;
-                icon.offsetMax = Vector2.zero;
-                var img = icon.gameObject.AddComponent<Image>();
-                img.sprite = kind == Kind.Shift ? KeyArt.ShiftArrow() : KeyArt.Backspace();
-                img.preserveAspect = true;
-                img.color = spaceTextColor;
-                img.raycastTarget = false;
-            }
+            var label = btn.GetComponentInChildren<TMPro.TMP_Text>();
+            var face = label != null ? (RectTransform)label.rectTransform.parent : (RectTransform)btn.transform;
+            if (label != null) label.gameObject.SetActive(false);
+            var icon = UiFactory.Rect(face, "Icon");
+            icon.anchorMin = new Vector2(0.2f, 0.2f);
+            icon.anchorMax = new Vector2(0.8f, 0.8f);
+            icon.offsetMin = Vector2.zero;
+            icon.offsetMax = Vector2.zero;
+            var img = icon.gameObject.AddComponent<Image>();
+            img.sprite = kind == Kind.Shift ? KeyArt.ShiftArrow() : KeyArt.Backspace();
+            img.preserveAspect = true;
+            img.color = spaceTextColor;
+            img.raycastTarget = false;
             var keyRt = (RectTransform)btn.transform;
             if (kind == Kind.Backspace) _backspaceKey = keyRt;
-            // Space does nothing but show it was pressed; shift's own press shows here
-            // too. Letters and delete show theirs when the game takes the keystroke.
-            if (kind == Kind.Space || kind == Kind.Shift)
+            // Shift shows its own press here. Letters and delete show theirs when the
+            // game takes the keystroke.
+            if (kind == Kind.Shift)
                 btn.onClick.AddListener(delegate { PlayPress(keyRt); });
             if (kind == Kind.Backspace)
             {
@@ -426,7 +423,6 @@ namespace PawType
                 _shiftButton = btn;
                 btn.onClick.AddListener(delegate { SetShift(!_shift); });
             }
-            // Space is deliberately inert: it animates on press and does nothing.
             _keys.Add(new Key { Rt = (RectTransform)btn.transform, Kind = kind, Row = row, Slot = slot });
         }
 
@@ -561,22 +557,21 @@ namespace PawType
         /// A theme's frame takes room round the keys for its border and decorations, so the
         /// panel grows taller by just that much: the keys keep the height they have on the
         /// plain keyboard. The panel grows up from its foot, and what stands on its top (the
-        /// animal, the words' floor) rises with it. The plain keyboard goes back to the height
-        /// it was set up with, plus whatever clears the home bar.
+        /// animal, the words' floor) moves with it. The panel was set up for four rows; with
+        /// three, the plain keyboard is a row shorter, plus whatever clears the home bar.
         /// </summary>
         void FitHeight(RectTransform rt)
         {
             if (_plainHeight < 0f) _plainHeight = rt.rect.height;
             if (_plainHeight <= 1f) return;
-            float height = _plainHeight;
+            // The keys' height on the plain keyboard as set up, which had room for four rows.
+            float key = (_plainHeight - topPadding - bottomPadding - (SetUpRows - 1) * rowGap) / SetUpRows;
+            int rows = Rows;
+            float height = _plainHeight - (SetUpRows - rows) * (key + rowGap);
             float share = _keysArea.w - _keysArea.y;
             if (_frame != null && share > 0.05f)
-            {
-                // The keys' height on the plain keyboard, and the frame tall enough that its
-                // open middle holds four rows of them.
-                float key = (_plainHeight - topPadding - bottomPadding - 3f * rowGap) / 4f;
-                height = (4f * key + 3f * framedRowGap) / share;
-            }
+                // The frame tall enough that its open middle holds the rows at that height.
+                height = (rows * key + (rows - 1) * framedRowGap) / share;
             else height += Mathf.Max(0f, HomeBar() - bottomPadding);
             if (Mathf.Abs(rt.rect.height - height) > 0.5f)
                 rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
@@ -609,7 +604,8 @@ namespace PawType
             float innerW = w - padL - padR;
 
             float kw = (innerW - 9f * keyGap) / 10f;
-            float kh = (h - padT - padB - 3f * gapY) / 4f;
+            int rows = Rows;
+            float kh = (h - padT - padB - (rows - 1) * gapY) / rows;
             float modW = kw * modifierWidthMul;
 
             int row1Count = letterRows.Length > 1 ? letterRows[1].Length : 0;
@@ -617,13 +613,8 @@ namespace PawType
             float row1X0 = padL + (innerW - (row1Count * kw + Mathf.Max(0, row1Count - 1) * keyGap)) * 0.5f;
             float row2X0 = padL + (innerW - (row2Count * kw + Mathf.Max(0, row2Count - 1) * keyGap)) * 0.5f;
 
-            // Row 3: [power-ups] [space fills the gap] [power-ups], flush to both margins.
-            int nL = showPowerUpKeys ? powerUpsLeft.Length : 0;
+            // Row 3, when there are power-up keys: some flush left, the rest flush right.
             int nR = showPowerUpKeys ? powerUpsRight.Length : 0;
-            float leftBlock = nL > 0 ? nL * kw + nL * keyGap : 0f;              // includes trailing gap
-            float rightBlock = nR > 0 ? nR * kw + nR * keyGap : 0f;             // includes leading gap
-            float spaceX = padL + leftBlock;
-            float spaceW = Mathf.Max(kw, innerW - leftBlock - rightBlock);
             float rightFirstX = w - padR - nR * kw - Mathf.Max(0, nR - 1) * keyGap;
 
             for (int i = 0; i < _keys.Count; i++)
@@ -646,10 +637,8 @@ namespace PawType
                         kwThis = modW; x = w - padR - modW; break;
                     case Kind.PowerUpLeft:
                         x = padL + k.Slot * (kw + keyGap); break;
-                    case Kind.PowerUpRight:
+                    default: // PowerUpRight
                         x = rightFirstX + k.Slot * (kw + keyGap); break;
-                    default: // Space
-                        x = spaceX; kwThis = spaceW; break;
                 }
 
                 // Anchored to the panel's top-left so every number above reads as
