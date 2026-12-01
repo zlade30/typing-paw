@@ -895,7 +895,7 @@ namespace PawType
 
         public void HandleChar(char c)
         {
-            if (_state != State.Playing || buffer == null || SettingsModal.IsOpen) return;
+            if (_state != State.Playing || buffer == null || SettingsModal.IsOpen || PowerUpInfoModal.IsOpen) return;
             // Either case now: the case is part of the word, so a capital is a real
             // keystroke rather than something to normalise away.
             if ((c < 'a' || c > 'z') && (c < 'A' || c > 'Z')) return;
@@ -948,7 +948,7 @@ namespace PawType
 
         public void HandleBackspace()
         {
-            if (_state != State.Playing || buffer == null || SettingsModal.IsOpen) return;
+            if (_state != State.Playing || buffer == null || SettingsModal.IsOpen || PowerUpInfoModal.IsOpen) return;
             if (animal != null) animal.Flip();
             if (keyboard != null) keyboard.PlayBackspacePress();
             GameAudio.PlayKey(_keySound, true);
@@ -1629,6 +1629,18 @@ namespace PawType
                                PowerUpColors.For(powerUp), hudColumnHeight);
             _column.Add(pill);
             _powerPills[powerUp] = pill;
+            // A tap on the pill pauses the game and says what the power-up does.
+            var img = pill.Box.GetComponent<Image>();
+            img.raycastTarget = true;
+            var btn = pill.Box.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            var colors = btn.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            btn.colors = colors;
+            btn.navigation = new Navigation { mode = Navigation.Mode.None };
+            string tapped = powerUp;
+            btn.onClick.AddListener(delegate { OpenPowerUpInfo(tapped); });
+            GameAudio.TapOn(btn);
             // Freeze and Slow last a while: a bar in their colour behind the icon and count,
             // full when used and draining as they run out, so the player can see one is on
             // (and why typing it again does nothing until it ends).
@@ -1884,6 +1896,52 @@ namespace PawType
             // Everything that moves on game time stops until Settings closes.
             Time.timeScale = 0f;
             SettingsModal.Open(root, look, delegate { Time.timeScale = 1f; });
+        }
+
+        /// <summary>
+        /// A power-up's pill was tapped: the game pauses under a card saying what it does,
+        /// how to use it, how many there are and where more come from. Only while playing:
+        /// over the level card, Keep Going or the walkthrough it does nothing.
+        /// </summary>
+        void OpenPowerUpInfo(string powerUp)
+        {
+            if (_state != State.Playing || DemoActive || SettingsModal.IsOpen || PowerUpInfoModal.IsOpen) return;
+            var root = transform as RectTransform;
+            var canvas = hudButtons != null ? hudButtons.GetComponentInParent<Canvas>() : GetComponentInParent<Canvas>();
+            if (canvas != null) root = (RectTransform)canvas.rootCanvas.transform;
+            var look = SettingsModal.Look.Default;
+            look.card = cardSprite;
+            look.ribbon = cardRibbonSprite;
+            var icon = PowerUpColors.Icon(powerUp);
+            if (icon == null && powerUp == slashPowerUpName) icon = UiFactory.ClawSlash();
+            var info = new PowerUpInfoModal.Info
+            {
+                Word = Word(powerUp) ?? powerUp,
+                Icon = icon,
+                Colour = PowerUpColors.For(powerUp),
+                Does = PowerUpDoes(powerUp),
+                MoreFrom = PowerUpMoreFrom(powerUp),
+                Charges = Charges(powerUp),
+            };
+            // Everything that moves on game time stops until the card closes.
+            Time.timeScale = 0f;
+            PowerUpInfoModal.Open(root, look, info, delegate { Time.timeScale = 1f; });
+        }
+
+        string PowerUpDoes(string powerUp)
+        {
+            if (powerUp == icePowerUpName) return "Freezes every falling word for a few seconds.";
+            if (powerUp == turtlePowerUpName) return "Makes the words fall slowly for a while.";
+            if (powerUp == slashPowerUpName) return "Cuts every word on screen at once.";
+            if (powerUp == firePowerUpName) return "Burns away your pile of missed words and resets the limit.";
+            return "";
+        }
+
+        string PowerUpMoreFrom(string powerUp)
+        {
+            if (powerUp == icePowerUpName) return "Clear blue words to earn more, or get them in the Shop.";
+            if (powerUp == firePowerUpName) return "Clear red words to earn more, or get them in the Shop.";
+            return "Get more in the Shop.";
         }
 
         void BuildHud()
