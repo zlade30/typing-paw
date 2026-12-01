@@ -961,6 +961,18 @@ namespace PawType
         void GiveDeal(ShopCatalog.Deal d)
         {
             GameAudio.Play(Sfx.SavePoint);
+            Grant(d);
+            _note = null;
+            Refresh();
+        }
+
+        /// <summary>
+        /// What a deal gives, without the shop's sound or refresh: for a purchase, and for
+        /// one the store restores (<see cref="Purchases"/>).
+        /// </summary>
+        public static void Grant(ShopCatalog.Deal d)
+        {
+            if (d == null) return;
             if (d.animals != null)
                 foreach (var id in d.animals) if (!Progress.Owns(Progress.AnimalKind, id)) Progress.Grant(Progress.AnimalKind, id);
             if (d.keyboards != null)
@@ -974,8 +986,6 @@ namespace PawType
             if (d.animalPicks > 0) Progress.SetPicksOwed(Progress.AnimalKind, Progress.PicksOwed(Progress.AnimalKind) + d.animalPicks);
             if (d.keyboardPicks > 0) Progress.SetPicksOwed(Progress.KeyboardKind, Progress.PicksOwed(Progress.KeyboardKind) + d.keyboardPicks);
             if (d.oncePerPlayer) Progress.Grant(DealKind, d.id);
-            _note = null;
-            Refresh();
         }
 
         // ------------------------------------------------------------------ free picks

@@ -154,6 +154,8 @@ namespace PawType
 
         void Build()
         {
+            // Room under the switches for Restore Purchases.
+            _look.size.y += RestoreRoom;
             var look = _look;
             var root = (RectTransform)transform;
             var dimButton = gameObject.AddComponent<Button>();
@@ -202,10 +204,20 @@ namespace PawType
             title.gameObject.AddComponent<CurvedText>().radius = 2.05f * ribbonW;
 
             // Sound and Music, each a row with its icon, its name and an on/off switch.
-            Row("Sound", look.soundIcon, look.soundOffIcon, new Vector2(0f, 62f), GameSound.SoundOn,
+            float up = RestoreRoom * 0.5f;
+            Row("Sound", look.soundIcon, look.soundOffIcon, new Vector2(0f, 62f + up), GameSound.SoundOn,
                 delegate (bool on) { GameSound.SoundOn = on; });
-            Row("Music", look.musicIcon, look.musicOffIcon, new Vector2(0f, -52f), GameSound.MusicOn,
+            Row("Music", look.musicIcon, look.musicOffIcon, new Vector2(0f, -52f + up), GameSound.MusicOn,
                 delegate (bool on) { GameSound.MusicOn = on; });
+
+            // Restore Purchases, under the switches: the stores ask for it, for whatever was
+            // bought once and kept (a new phone, the game installed again).
+            var restore = UiFactory.PillButton(_card, "RestorePurchases", UiFactory.Pill.Sand,
+                                               RestoreSize, RestoreWord, null, Restore);
+            Centre((RectTransform)restore.transform, RestoreSize, new Vector2(0f, -52f + up - 110f));
+            _restoreLabel = restore.GetComponentInChildren<TMP_Text>();
+            // Its results can run longer than its name: they shrink into the same room.
+            if (_restoreLabel != null) UiFactory.ShrinkToFit(_restoreLabel, 18f);
 
             // Close: the X alone, under the rows, standing just above the low middle of the
             // grass, clear of the bushes either side. A tap off the card closes it too.
@@ -223,6 +235,40 @@ namespace PawType
         // The X's size, and how far its middle sits above the card's bottom edge: the grass
         // there is about 40 high in the middle, and rises to about 150 in the corners.
         const float CloseSize = 72f, CloseAbove = 95f;
+
+        // How much taller the card is for Restore Purchases, and the button itself.
+        const float RestoreRoom = 110f;
+        static readonly Vector2 RestoreSize = new Vector2(420f, 84f);
+        const string RestoreWord = "Restore Purchases";
+        TMP_Text _restoreLabel;
+        float _restoreShown = -1f;      // seconds the result has been on the button; -1 none
+
+        /// <summary>
+        /// Asks the store for past purchases; the button says how it went for a moment,
+        /// then reads Restore Purchases again.
+        /// </summary>
+        void Restore()
+        {
+            if (_restoreShown >= 0f) return;
+            SayOnRestore("Restoring\u2026");
+            Purchases.Restore(delegate (Purchases.RestoreResult result)
+            {
+                if (this == null) return;
+                switch (result)
+                {
+                    case Purchases.RestoreResult.Restored: SayOnRestore("Purchases restored!"); GameAudio.Play(Sfx.SavePoint); break;
+                    case Purchases.RestoreResult.NothingToRestore: SayOnRestore("Nothing to restore"); break;
+                    case Purchases.RestoreResult.NotConnected: SayOnRestore("Store not ready yet"); break;
+                    default: SayOnRestore("Couldn\u2019t reach the store"); break;
+                }
+            });
+        }
+
+        void SayOnRestore(string words)
+        {
+            if (_restoreLabel != null) _restoreLabel.text = words;
+            _restoreShown = 0f;
+        }
 
         class Switch
         {
@@ -316,6 +362,17 @@ namespace PawType
 
         void Step(float dt)
         {
+            // A restore's result stays on its button a moment, then the button reads as before.
+            if (_restoreShown >= 0f)
+            {
+                _restoreShown += dt;
+                if (_restoreShown > 2.5f)
+                {
+                    _restoreShown = -1f;
+                    if (_restoreLabel != null) _restoreLabel.text = RestoreWord;
+                }
+            }
+
             // The card pops in as the game's cards do: a quick grow with an overshoot.
             _age += dt;
             float t = Mathf.Clamp01(_age / 0.35f);
