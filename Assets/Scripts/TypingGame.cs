@@ -2358,8 +2358,8 @@ namespace PawType
 
             // Down the card under the ribbon: the paw crystal from its shop card (the plain
             // icon if that's missing), the text, how many are left, and the buttons.
-            const float iconY = ribbonY - 185f, textY = iconY - 145f, haveY = textY - 65f,
-                        buttonsY = haveY - 85f;
+            const float iconY = ribbonY - 185f, textY = iconY - 145f, haveY = textY - 69f,
+                        buttonsY = textY - 150f;
             var crystal = Resources.Load<Sprite>("PowerUps/Cards/" + savePointName + "Icon");
             var icon = Art(_saveRoot, "Icon", crystal != null ? crystal : Resources.Load<Sprite>("PowerUps/" + savePointName),
                            new Vector2(190f, 190f), new Vector2(0f, iconY));
@@ -2374,9 +2374,12 @@ namespace PawType
             UiFactory.ShrinkToFit(text, 16f);
 
             var haveRt = UiFactory.Rect(_saveRoot, "Have");
-            Place(haveRt, new Vector2(400f, 40f), new Vector2(0f, haveY));
-            _saveHave = UiFactory.Label(haveRt, "Label", "You have 1", 28f, hudSavePointsTextColor);
-            UiFactory.ShrinkToFit(_saveHave, 16f);
+            Place(haveRt, new Vector2(400f, 48f), new Vector2(0f, haveY));
+            // A set size, not shrunk to fit: the bigger \u221e makes its line taller and
+            // would shrink the whole line.
+            _saveHave = UiFactory.Label(haveRt, "Label", "You have 1", 36f, hudSavePointsTextColor);
+            _saveHave.textWrappingMode = TextWrappingModes.NoWrap;
+            _saveHave.overflowMode = TextOverflowModes.Overflow;
             _saveHave.fontStyle = FontStyles.Bold;
 
             var use = _saveUse = UiFactory.PillButton(_saveRoot, "Continue", UiFactory.Pill.Green,
