@@ -7,13 +7,13 @@ phone. What is left is setting up the stores and RevenueCat, then pasting two ke
 
 Until the keys are pasted, real-money deals and coin packs show **SOON**, as before.
 
-Do the steps in order. Several need the app ID, so choose it first.
+Do the steps in order.
 
 ## 0. Before anything
 
-- [ ] Choose the app ID (bundle ID / package name), e.g. `com.yourname.typingpaw`.
-      It is set in Unity (Player Settings) and can never change after release.
-- [ ] Choose the app name shown under the icon ("Typing Paw" or "Paw Type").
+- [x] App ID (bundle ID / package name): **`com.zalstudio.typingpaw`**, on both iPhone
+      and Android. Set in Unity (Player Settings); it can never change after release.
+- [x] App name under the icon: **Typing Paw**. Company: Zal Studio.
 
 ## 1. The products
 
