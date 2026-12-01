@@ -544,11 +544,25 @@ namespace PawType
         }
 
         /// <summary>
+        /// The home bar's height when the keyboard stands on the screen's foot: the plain
+        /// keyboard grows by however much its bottom margin falls short of it, so the bottom
+        /// row sits above the bar at its usual size. A theme's frame already has a deep
+        /// bottom border. Zero in the editor and on phones without a home bar.
+        /// </summary>
+        float HomeBar()
+        {
+            var rt = (RectTransform)transform;
+            if (rt.anchorMax.y > 0.001f || rt.pivot.y > 0.001f || Mathf.Abs(rt.anchoredPosition.y) > 0.5f) return 0f;
+            var canvas = GetComponentInParent<Canvas>();
+            return canvas != null ? SafeArea.Bottom((RectTransform)canvas.rootCanvas.transform) : 0f;
+        }
+
+        /// <summary>
         /// A theme's frame takes room round the keys for its border and decorations, so the
         /// panel grows taller by just that much: the keys keep the height they have on the
         /// plain keyboard. The panel grows up from its foot, and what stands on its top (the
         /// animal, the words' floor) rises with it. The plain keyboard goes back to the height
-        /// it was set up with.
+        /// it was set up with, plus whatever clears the home bar.
         /// </summary>
         void FitHeight(RectTransform rt)
         {
@@ -563,6 +577,7 @@ namespace PawType
                 float key = (_plainHeight - topPadding - bottomPadding - 3f * rowGap) / 4f;
                 height = (4f * key + 3f * framedRowGap) / share;
             }
+            else height += Mathf.Max(0f, HomeBar() - bottomPadding);
             if (Mathf.Abs(rt.rect.height - height) > 0.5f)
                 rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
         }
@@ -581,7 +596,7 @@ namespace PawType
             if (w <= 1f || h <= 1f) return;   // canvas not sized yet; OnRectTransformDimensionsChange will retry
 
             // Margins: the panel's own, or, with a theme's frame, its open middle.
-            float padL = sidePadding, padR = sidePadding, padT = topPadding, padB = bottomPadding;
+            float padL = sidePadding, padR = sidePadding, padT = topPadding, padB = Mathf.Max(bottomPadding, HomeBar());
             float gapY = rowGap;
             if (_frame != null)
             {

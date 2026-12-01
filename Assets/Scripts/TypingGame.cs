@@ -1566,6 +1566,21 @@ namespace PawType
             public RectTransform Timer, TimerFill;   // a power-up that lasts: how long is left
         }
 
+        /// <summary>
+        /// Where the top row of pills goes: hudPillsAt, lowered below a notch or Dynamic
+        /// Island so nothing sits under it. LVL, SCORE and COMBO move down with it.
+        /// </summary>
+        Vector2 PillsAt
+        {
+            get
+            {
+                var parent = PillParent;
+                var canvas = parent != null ? parent.GetComponentInParent<Canvas>() : null;
+                float top = canvas != null ? SafeArea.Top((RectTransform)canvas.rootCanvas.transform) : 0f;
+                return hudPillsAt - new Vector2(0f, top);
+            }
+        }
+
         RectTransform PillParent
         {
             get
@@ -1700,7 +1715,7 @@ namespace PawType
             box.anchorMin = box.anchorMax = new Vector2(1f, 1f);
             box.pivot = new Vector2(1f, 1f);
             box.sizeDelta = new Vector2(hudPillSize.x, height);
-            box.anchoredPosition = hudPillsAt;
+            box.anchoredPosition = PillsAt;
 
             // The picture, as tall as the pill allows with a little room above and below.
             float icon = Mathf.Min(height * (52f / 68f) * size, height - 6f);
@@ -1752,19 +1767,19 @@ namespace PawType
             if (_settings != null)
             {
                 _settings.Box.sizeDelta = new Vector2(_settings.Wants, _settings.Height);
-                _settings.Box.anchoredPosition = hudPillsAt;
+                _settings.Box.anchoredPosition = PillsAt;
             }
             if (_coins != null)
             {
                 var c = _coins.Box;
                 c.anchorMin = c.anchorMax = c.pivot = new Vector2(0.5f, 1f);
                 c.sizeDelta = new Vector2(_coins.Wants, _coins.Height);
-                c.anchoredPosition = new Vector2(0f, hudPillsAt.y);
+                c.anchoredPosition = new Vector2(0f, PillsAt.y);
             }
 
             float wide = 0f;
             foreach (var pill in _column) wide = Mathf.Max(wide, pill.Wants);
-            float y = hudPillsAt.y - hudPillSize.y - hudPillGap;
+            float y = PillsAt.y - hudPillSize.y - hudPillGap;
             foreach (var pill in _column)
             {
                 pill.Box.sizeDelta = new Vector2(wide, pill.Height);
@@ -1921,11 +1936,11 @@ namespace PawType
             }
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0f, 1f);
             box.sizeDelta = new Vector2(_back.Wants, _back.Height);
-            box.anchoredPosition = new Vector2(left, hudPillsAt.y);
+            box.anchoredPosition = new Vector2(left, PillsAt.y);
 
             // The column under it moves down by however much it would overlap.
             if (float.IsNaN(boxTop)) return;
-            float backBottom = parent.rect.yMax + hudPillsAt.y - _back.Height;
+            float backBottom = parent.rect.yMax + PillsAt.y - _back.Height;
             float drop = boxTop - (backBottom - hudBackGap);
             if (drop <= 0f) return;
             var by = new Vector2(0f, -drop);

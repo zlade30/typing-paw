@@ -58,7 +58,10 @@ namespace PawType
             rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
             rt.sizeDelta = new Vector2(210f, 68f);
-            rt.anchoredPosition = new Vector2(-28f, -36f);
+            // Below a notch or Dynamic Island, which would otherwise sit beside it.
+            var root = parent.GetComponentInParent<Canvas>();
+            float top = parent == _canvas && root != null ? SafeArea.Top((RectTransform)root.rootCanvas.transform) : 0f;
+            rt.anchoredPosition = new Vector2(-28f, -36f - top);
             if (parent != _canvas)
             {
                 rt.anchorMin = rt.anchorMax = new Vector2(1f, 0.5f);

@@ -191,8 +191,22 @@ namespace PawType
         TMP_Text _shakingLabel;
         float _shakeAge = 99f;
 
+        /// <summary>
+        /// The header (Back, the title banner and the coins) moves down together below a
+        /// notch or Dynamic Island, which the banner would otherwise touch.
+        /// </summary>
+        void ClearNotch()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            var root = (RectTransform)canvas.rootCanvas.transform;
+            SafeArea.Clear(root, 8f, root.Find("BackButton") as RectTransform,
+                           root.Find("TitleBanner") as RectTransform, root.Find("Coins") as RectTransform);
+        }
+
         void Start()
         {
+            ClearNotch();
             if (prevButton != null) GameAudio.TapOn(prevButton);
             if (prevButton != null) prevButton.onClick.AddListener(delegate { Turn(-1); });
             if (nextButton != null) GameAudio.TapOn(nextButton);
