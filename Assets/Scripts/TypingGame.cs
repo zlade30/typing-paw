@@ -240,6 +240,8 @@ namespace PawType
         [SerializeField, Range(0.5f, 1.5f)] float hudSavePointIconSize = 1.15f;
         [Tooltip("How big the \u221e of unlimited Save Points is, next to the text around it.")]
         [SerializeField, Range(1f, 2.5f)] float infinitySize = 1.6f;
+        [Tooltip("The \"+1\" chip on the Keep going? card's ad buttons: one Save Point's worth a watch.")]
+        [SerializeField] Vector2 adChipSize = new Vector2(124f, 52f);
         [Tooltip("The small LVL / SCORE words above each number.")]
         [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
@@ -2392,15 +2394,72 @@ namespace PawType
             // Or an ad: watched to the end, the game carries on without a Save Point.
             _saveAd = UiFactory.PillButton(_saveRoot, "WatchAd", UiFactory.Pill.Orange,
                                            new Vector2(400f, 88f), "Watch an ad", "Icons/PawAds", WatchAdToContinue);
-            Place((RectTransform)_saveAd.transform, new Vector2(400f, 88f), new Vector2(0f, buttonsY - 100f));
+            Place((RectTransform)_saveAd.transform, new Vector2(400f, 88f), new Vector2(0f, buttonsY - 130f));
+            PlusOneChip(_saveAd, crystal, false);
             // With no Save Point to use, the ad takes Continue's place beside No thanks.
             _saveAdInstead = UiFactory.PillButton(_saveRoot, "WatchAdInstead", UiFactory.Pill.Orange,
                                                   new Vector2(260f, 96f), "Watch ad", "Icons/PawAds", WatchAdToContinue);
             Place((RectTransform)_saveAdInstead.transform, new Vector2(260f, 96f), new Vector2(-138f, buttonsY));
+            // Its chip goes under it: "You have 0" is just above.
+            PlusOneChip(_saveAdInstead, crystal, true);
 
             _saveRoot.gameObject.SetActive(false);
         }
 
+
+        /// <summary>
+        /// A small chip on a button's top-right corner (or bottom-right, when something sits
+        /// just above), a Save Point crystal and "+1": what watching the ad is worth. It
+        /// doesn't take taps; the button under it does.
+        /// </summary>
+        void PlusOneChip(Button button, Sprite crystal, bool below)
+        {
+            if (button == null) return;
+            var rim = UiFactory.Panel((RectTransform)button.transform, "PlusOne", hudSavePointsTextColor,
+                                      UiFactory.RoundedRect());
+            rim.type = Image.Type.Sliced;
+            rim.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, adChipSize.y * 0.5f);
+            rim.raycastTarget = false;
+            var chip = rim.rectTransform;
+            chip.anchorMin = chip.anchorMax = new Vector2(1f, below ? 0f : 1f);
+            chip.pivot = new Vector2(1f, 0.5f);
+            chip.sizeDelta = adChipSize;
+            chip.anchoredPosition = new Vector2(-6f, 0f);
+
+            const float edge = 3f;
+            var fill = UiFactory.Panel(chip, "Fill", Color.white, UiFactory.RoundedRect());
+            fill.type = Image.Type.Sliced;
+            fill.pixelsPerUnitMultiplier = 20f / Mathf.Max(1f, adChipSize.y * 0.5f - edge);
+            fill.raycastTarget = false;
+            var frt = fill.rectTransform;
+            frt.anchorMin = Vector2.zero;
+            frt.anchorMax = Vector2.one;
+            frt.offsetMin = new Vector2(edge, edge);
+            frt.offsetMax = new Vector2(-edge, -edge);
+
+            float icon = adChipSize.y * 0.85f;
+            if (crystal != null)
+            {
+                var pic = UiFactory.Panel(chip, "Icon", Color.white, crystal);
+                pic.preserveAspect = true;
+                pic.raycastTarget = false;
+                var irt = pic.rectTransform;
+                irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
+                irt.pivot = new Vector2(0.5f, 0.5f);
+                irt.sizeDelta = Vector2.one * icon;
+                irt.anchoredPosition = new Vector2(10f + icon * 0.5f, 0f);
+            }
+            var lrt = UiFactory.Rect(chip, "Amount");
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(crystal != null ? 10f + icon : 8f, 0f);
+            lrt.offsetMax = new Vector2(-8f, 0f);
+            var l = UiFactory.Label(lrt, "Label", "+1", adChipSize.y * 0.66f, hudSavePointsTextColor);
+            l.fontStyle = FontStyles.Bold;
+            l.alignment = TextAlignmentOptions.Center;
+            l.textWrappingMode = TextWrappingModes.NoWrap;
+            l.raycastTarget = false;
+        }
 
         /// <summary>The Save Point card pops in and its icon bobs gently while it waits.</summary>
         void StepSavePrompt(float dt)
