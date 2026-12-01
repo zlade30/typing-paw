@@ -226,6 +226,7 @@ namespace PawType
                 SoundsTabFace();
             }
             Progress.Changed += Refresh;
+            Purchases.Changed += Refresh;
             PaintTabs();
             Relayout();
         }
@@ -299,6 +300,7 @@ namespace PawType
         void OnDestroy()
         {
             Progress.Changed -= Refresh;
+            Purchases.Changed -= Refresh;
         }
 
         void LateUpdate()
@@ -708,7 +710,8 @@ namespace PawType
         /// A deal: its colour's card, its name on the box ribbon, what's in it (its animals,
         /// keyboards, power-ups or coins, up to four of them), how much it saves, what it
         /// is in words, and its price. Paid in coins it can be bought now; paid with real
-        /// money it shows its price greyed and SOON until the stores are set up.
+        /// money it buys through the store at the store's price once one is connected
+        /// (<see cref="Purchases"/>), and shows its price greyed and SOON until then.
         /// </summary>
         void DealCard(ShopCatalog.Deal d, Vector2 at)
         {
@@ -719,7 +722,9 @@ namespace PawType
 
             bool owned = DealOwned(d);
             bool money = d.payment == ShopCatalog.Payment.RealMoney;
-            if (money && !owned) CornerTag(rt, "SOON");
+            // Real money is SOON until a store is connected; then the store's own price.
+            bool store = money && Purchases.Connected;
+            if (money && !store && !owned) CornerTag(rt, "SOON");
             else if (!owned && d.price > 0)
             {
                 int value = DealValue(d);
@@ -731,6 +736,7 @@ namespace PawType
             TMP_Text label;
             RectTransform pill;
             if (owned) pill = ArtPill(rt, "Owned", -1, soonTint, out label);
+            else if (store) pill = ArtPill(rt, Purchases.Price(d), -1, Color.white, out label);
             else if (money) pill = ArtPill(rt, string.IsNullOrEmpty(d.priceLabel) ? "Soon" : d.priceLabel, -1, soonTint, out label);
             else pill = ArtPill(rt, null, Mathf.Max(0, d.price), Color.white, out label);
 
@@ -877,6 +883,12 @@ namespace PawType
         /// gives is owned already: its unlocks (unlimited Save Points, Double Coins), its
         /// animals and its keyboards. One that gives anything used up is never owned.
         /// </summary>
+        /// <summary>A deal that can be had once, and this player has.</summary>
+        public static bool Owns(ShopCatalog.Deal d)
+        {
+            return d != null && d.oncePerPlayer && Progress.Owns(DealKind, d.id);
+        }
+
         static bool DealOwned(ShopCatalog.Deal d)
         {
             if (d.oncePerPlayer && Progress.Owns(DealKind, d.id)) return true;
@@ -959,7 +971,29 @@ namespace PawType
                     return;
                 }
 #endif
-                // Real-money deals wait on the stores; until then the price only shakes.
+                if (Purchases.Connected)
+                {
+                    // The store takes it from here; what the deal holds is given before the
+                    // answer comes back.
+                    if (Purchases.Buying) return;
+                    Purchases.Buy(d, delegate (Purchases.BuyResult result)
+                    {
+                        if (this == null) return;
+                        if (result == Purchases.BuyResult.Bought)
+                        {
+                            GameAudio.Play(Sfx.SavePoint);
+                            _note = null;
+                            Refresh();
+                        }
+                        else if (result == Purchases.BuyResult.Failed)
+                        {
+                            GameAudio.Play(Sfx.Denied);
+                            _shaking = pill; _shakingLabel = null; _shakeAge = 0f;
+                        }
+                    });
+                    return;
+                }
+                // No store yet: the price only shakes.
                 _shaking = pill; _shakingLabel = null; _shakeAge = 0f;
                 return;
             }

@@ -168,6 +168,14 @@ namespace PawType
         [Tooltip("Coins given for a free pick when the player already owns everything it could be.")]
         public int pickCoins = 1000;
 
+        [Header("Stores (RevenueCat)")]
+        [Tooltip("RevenueCat's public SDK key for the App Store (starts appl_). Made to ship in " +
+                 "the app. Empty: real-money deals show SOON on iPhone.")]
+        public string revenueCatAppleKey;
+        [Tooltip("RevenueCat's public SDK key for Google Play (starts goog_). Made to ship in " +
+                 "the app. Empty: real-money deals show SOON on Android.")]
+        public string revenueCatGoogleKey;
+
         const string ResourcePath = "Shop";
         static ShopCatalog _loaded;
 

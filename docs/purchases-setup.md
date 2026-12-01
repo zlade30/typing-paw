@@ -1,0 +1,111 @@
+# In-app purchases setup (RevenueCat)
+
+The game buys through [RevenueCat](https://www.revenuecat.com) (Unity SDK
+`com.revenuecat.purchases-unity` 10.0.4, from OpenUPM). The code is done:
+`Assets/Scripts/Purchases.cs` buys, restores and gives back kept purchases on a new
+phone. What is left is setting up the stores and RevenueCat, then pasting two keys.
+
+Until the keys are pasted, real-money deals and coin packs show **SOON**, as before.
+
+Do the steps in order. Several need the app ID, so choose it first.
+
+## 0. Before anything
+
+- [ ] Choose the app ID (bundle ID / package name), e.g. `com.yourname.typingpaw`.
+      It is set in Unity (Player Settings) and can never change after release.
+- [ ] Choose the app name shown under the icon ("Typing Paw" or "Paw Type").
+
+## 1. The products
+
+The same 12 product IDs go into App Store Connect, Google Play and RevenueCat. They
+come from `Assets/Resources/Shop.asset` (each deal's and coin pack's `productId`).
+
+| Product ID | Name | Price | Type |
+|---|---|---|---|
+| `pawtype.doublecoins` | Double Coins | $4.99 | Non-consumable |
+| `pawtype.unlimitedsaves` | Unlimited Saves | $7.99 | Non-consumable |
+| `pawtype.keyboards` | All Keyboards | $9.99 | Non-consumable |
+| `pawtype.everything` | Everything | $29.99 | Non-consumable |
+| `pawtype.starter` | Starter Pack | $2.99 | Consumable (the game sells it once) |
+| `pawtype.rarefriends` | Friends Pack | $9.99 | Consumable |
+| `pawtype.powerupcrate` | Power-up Crate | $0.99 | Consumable |
+| `pawtype.savepoints5` | Save Points | $1.99 | Consumable |
+| `pawtype.coins500` | Handful (500 coins) | $0.99 | Consumable |
+| `pawtype.coins1800` | Pouch (1,800 coins) | $2.99 | Consumable |
+| `pawtype.coins3500` | Chest (3,500 coins) | $4.99 | Consumable |
+| `pawtype.coins8000` | Treasure (8,000 coins) | $9.99 | Consumable |
+
+Non-consumables come back with **Restore Purchases** (Settings) and on their own on a
+new phone. Consumables are used up and do not come back.
+
+## 2. Apple
+
+- [ ] Apple Developer Program membership.
+- [ ] Register the app ID (Certificates, Identifiers & Profiles). In-App Purchase is on
+      by default.
+- [ ] App Store Connect: create the app with that bundle ID.
+- [ ] Agreements, Tax and Banking: sign the **Paid Apps** agreement and fill in tax and
+      bank details. Products cannot be bought until this is active.
+- [ ] Create the 12 in-app purchases from the table (type, product ID, price, a display
+      name and description, and a review screenshot of the shop).
+- [ ] Users and Access > Integrations > **In-App Purchase** key: create one and download
+      the `.p8` (for RevenueCat). Note its key ID and the issuer ID.
+- [ ] Create a **Sandbox** tester account for trying purchases.
+
+## 3. Google
+
+- [ ] Google Play Console: create the app with that package name.
+- [ ] Set up a **payments profile** (merchant account).
+- [ ] Make your own upload key (keystore) and set it in Unity (Publishing Settings), then
+      build an **AAB** and upload it to **Internal testing**. Google allows creating
+      products only after a build with billing has been uploaded.
+- [ ] Monetize > Products > **In-app products**: create the 12 from the table, same IDs
+      and prices, and activate them.
+- [ ] A Google Cloud **service account** with access to the app in Play Console
+      (Users and permissions: view financial data, manage orders), and its JSON key file
+      (for RevenueCat).
+- [ ] Settings > License testing: add your Google account as a tester.
+
+## 4. RevenueCat
+
+- [ ] Create a project.
+- [ ] Add the **App Store** app: bundle ID, and upload the In-App Purchase key (`.p8`,
+      key ID, issuer ID).
+- [ ] Add the **Play Store** app: package name, and upload the service account JSON.
+- [ ] Products: import the 12 from each store, and set each one's type exactly as in
+      the table. **Consumables must be marked Consumable**, or Google will not let
+      players buy coin packs a second time.
+- [ ] Entitlements and offerings are not needed: the game buys by product ID and
+      restores by product ID.
+- [ ] API keys: copy the two **public SDK keys** (`appl_...` and `goog_...`). They are
+      made to ship inside the app.
+- [ ] In Unity, open `Assets/Resources/Shop.asset` and paste them into **Stores
+      (RevenueCat)**: Revenue Cat Apple Key and Revenue Cat Google Key.
+
+## 5. Try it
+
+- iPhone: a real iPhone signed into the Sandbox account (Settings > App Store >
+  Sandbox Account), or Xcode's StoreKit testing.
+- Android: a real phone, or an emulator **with Google Play** (a "Google Play" system
+  image), signed into a license tester account. The plain "Google APIs" emulator image
+  has no billing.
+- Check:
+  - [ ] Each deal and coin pack shows the store's price (in local currency) and buys.
+  - [ ] Cancel the payment sheet: nothing is given, nothing breaks.
+  - [ ] Buy a coin pack twice.
+  - [ ] Delete the app, install again: Double Coins, Unlimited Saves, All Keyboards and
+        Everything come back on their own, and with Settings > Restore Purchases.
+
+## 6. Building
+
+- iOS: Unity now makes `Unity-iPhone.xcworkspace`. Open **the workspace**, not the
+  `.xcodeproj`. RevenueCat comes in as a Swift package (fetched from GitHub on the
+  first build).
+- Android: target API level must be 35 or higher (it is set to the newest installed).
+  If you turn on Minify, add `-keep class com.revenuecat.** { *; }` to
+  `Assets/Plugins/Android/proguard-user.txt`.
+
+## 7. Privacy
+
+- [ ] The privacy policy, the App Store privacy details and Google Play's Data safety
+      form should mention purchases and RevenueCat, which processes purchase data.

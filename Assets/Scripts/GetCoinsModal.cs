@@ -182,9 +182,9 @@ namespace PawType
 
         /// <summary>
         /// A coin pack: its picture (Resources/Deals/(id)Icon, else the coin), how many coins,
-        /// its name, and its price on the button. Paid with real money, so until the stores are
-        /// set up the price is greyed and tagged SOON; in the editor a tap gives the coins, to
-        /// try the flow.
+        /// its name, and its price on the button. Paid with real money: once a store is
+        /// connected (<see cref="Purchases"/>) the button buys it at the store's price; until
+        /// then it is tagged SOON. In the editor a tap gives the coins, to try the flow.
         /// </summary>
         void PackTile(ShopCatalog.Deal pack, Vector2 size, Vector2 at)
         {
@@ -216,10 +216,11 @@ namespace PawType
             UiFactory.ShrinkToFit(name, 14f);
 
             var price = UiFactory.PillButton(rt, "Price", UiFactory.Pill.Sand, new Vector2(size.x - 40f, 58f),
-                                             string.IsNullOrEmpty(pack.priceLabel) ? "Soon" : pack.priceLabel, null,
+                                             string.IsNullOrEmpty(Purchases.Price(pack)) ? "Soon" : Purchases.Price(pack), null,
                                              delegate { BuyPack(pack); });
             Centre((RectTransform)price.transform, new Vector2(size.x - 40f, 58f), new Vector2(0f, -size.y * 0.5f + 40f));
 
+            if (Purchases.Connected) return;
             var tagRt = UiFactory.Rect(rt, "Soon");
             Centre(tagRt, new Vector2(70f, 26f), new Vector2(size.x * 0.5f - 44f, size.y * 0.5f - 18f));
             var tag = UiFactory.Label(tagRt, "Label", "SOON", 18f, new Color(0.62f, 0.5f, 0.38f, 1f));
@@ -234,7 +235,16 @@ namespace PawType
             Progress.AddCoins(Mathf.Max(0, pack.coins));
             GameAudio.Play(Sfx.Coin);
 #else
-            // Real-money packs wait on the stores.
+            if (Purchases.Connected)
+            {
+                Purchases.Buy(pack, delegate (Purchases.BuyResult result)
+                {
+                    if (result == Purchases.BuyResult.Bought) GameAudio.Play(Sfx.Coin);
+                    else if (result == Purchases.BuyResult.Failed) GameAudio.Play(Sfx.Denied);
+                });
+                return;
+            }
+            // No store yet.
             GameAudio.Play(Sfx.Denied);
 #endif
         }
