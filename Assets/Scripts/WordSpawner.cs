@@ -134,8 +134,8 @@ namespace PawType
         [Tooltip("Red parchment. Clearing one banks a flame.")]
         [SerializeField] Sprite redWordSprite;
         [Tooltip("Chance a spawning word is blue, then red. The rest are normal.")]
-        [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.18f;
-        [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.18f;
+        [SerializeField, Range(0f, 0.5f)] float blueWordChance = 0.09f;
+        [SerializeField, Range(0f, 0.5f)] float redWordChance = 0.09f;
         [Tooltip("Text on a plain parchment.")]
         [SerializeField] Color wordTextColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [Tooltip("Text on a blue parchment — the ones that bank a freeze.")]

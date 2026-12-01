@@ -165,7 +165,7 @@ namespace PawType
         [Tooltip("The word typed to use it.")]
         [SerializeField] string fireWord = "flame";
         [Tooltip("Charges banked at the start of a run.")]
-        [SerializeField] int startingFireCharges = 10;
+        [SerializeField] int startingFireCharges = 3;
 
         [Header("Slash power-up")]
         [SerializeField] string slashPowerUpName = "Slash";
@@ -175,7 +175,7 @@ namespace PawType
         [Tooltip("Charges banked at the start of a run. Nothing refills Slash during one " +
                  "— no parchment earns it the way red earns Fire — so this is the whole " +
                  "supply for the run.")]
-        [SerializeField] int startingSlashCharges = 10;
+        [SerializeField] int startingSlashCharges = 3;
 
         [Header("Turtle power-up")]
         [SerializeField] string turtlePowerUpName = "Turtle";
@@ -183,13 +183,13 @@ namespace PawType
         [SerializeField] string turtleWord = "slow";
         [Tooltip("Charges banked at the start of a run. As with Slash, nothing refills " +
                  "Turtle during one.")]
-        [SerializeField] int startingTurtleCharges = 10;
+        [SerializeField] int startingTurtleCharges = 3;
 
         [Header("Ice power-up")]
         [SerializeField] string icePowerUpName = "Ice";
         [Tooltip("The word typed to use it.")]
         [SerializeField] string iceWord = "freeze";
-        [SerializeField] int startingIceCharges = 10;
+        [SerializeField] int startingIceCharges = 3;
 
         [Header("First-time power-up demo")]
         [Tooltip("The first time a player starts a game, a card walks them through typing " +

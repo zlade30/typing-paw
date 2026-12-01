@@ -1275,14 +1275,14 @@ MonoBehaviour:
   autoClearOnDeadBuffer: 1
   savePointName: SavePoint
   firePowerUpName: Fire
-  startingFireCharges: 10
+  startingFireCharges: 3
   slashPowerUpName: Slash
   slash: {fileID: 2000001202}
-  startingSlashCharges: 10
+  startingSlashCharges: 3
   turtlePowerUpName: Turtle
-  startingTurtleCharges: 10
+  startingTurtleCharges: 3
   icePowerUpName: Ice
-  startingIceCharges: 10
+  startingIceCharges: 3
   hudFigureColor: {r: 1, g: 1, b: 1, a: 1}
   hudBoxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.55}
   hudBoxPadding: {x: 14, y: 2, z: 8, w: 2}
@@ -1490,8 +1490,8 @@ MonoBehaviour:
   wordColor: {r: 1, g: 1, b: 1, a: 1}
   blueWordSprite: {fileID: 21300000, guid: 6432a6d67c00431c80e68e457ccabaf7, type: 3}
   redWordSprite: {fileID: 21300000, guid: f26738cc9457492baf09844794e2a3c1, type: 3}
-  blueWordChance: 0.18
-  redWordChance: 0.18
+  blueWordChance: 0.09
+  redWordChance: 0.09
   wordTextColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
   blueTextColor: {r: 0.11, g: 0.29, b: 0.56, a: 1}
   redTextColor: {r: 0.6, g: 0.15, b: 0.08, a: 1}
