@@ -47,8 +47,31 @@ new phone. Consumables are used up and do not come back.
       "Typing Paw", English (U.S.), SKU `typingpaw`, Apple ID `6841741380`.
 - [x] Agreements, Tax and Banking: the **Paid Apps** agreement, bank account and tax
       forms are all Active.
-- [ ] Create the 12 in-app purchases from the table (type, product ID, price, a display
-      name and description, and a review screenshot of the shop).
+- [x] Create the 12 in-app purchases from the table. Done 2 December 2026: type,
+      product ID, price (base United States, USD), availability in all countries, and an
+      English (U.S.) display name and description. All are at **Prepare for
+      Submission**. On each product page, the **Save** button at the top must be pressed
+      after changing availability, or the change is lost.
+
+      | Product ID | Apple ID | Display name |
+      |---|---|---|
+      | `pawtype.doublecoins` | 6841753830 | Double Coins |
+      | `pawtype.unlimitedsaves` | 6841754483 | Unlimited Saves |
+      | `pawtype.keyboards` | 6841755590 | All Keyboards |
+      | `pawtype.everything` | 6841756058 | Everything |
+      | `pawtype.starter` | 6841756369 | Starter Pack |
+      | `pawtype.rarefriends` | 6841756717 | Friends Pack |
+      | `pawtype.powerupcrate` | 6841756532 | Power-up Crate |
+      | `pawtype.savepoints5` | 6841757009 | 5 Save Points |
+      | `pawtype.coins500` | 6841757160 | Handful of Coins |
+      | `pawtype.coins1800` | 6841757614 | Pouch of Coins |
+      | `pawtype.coins3500` | 6841757745 | Chest of Coins |
+      | `pawtype.coins8000` | 6841757789 | Treasure of Coins |
+- [ ] Each of the 12 still needs a **review screenshot** (Review Information, at the
+      bottom of its page): a screenshot of the shop showing that item with its price.
+      Take it once the RevenueCat keys are in, since deals show SOON until then.
+- [ ] Apple reviews the first in-app purchases together with a new app version: on the
+      version page, add them under In-App Purchases before submitting the app.
 - [ ] Users and Access > Integrations > **In-App Purchase** key: create one and download
       the `.p8` (for RevenueCat). Note its key ID and the issuer ID.
 - [ ] Create a **Sandbox** tester account for trying purchases.
