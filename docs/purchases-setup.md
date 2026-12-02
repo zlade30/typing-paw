@@ -107,5 +107,8 @@ new phone. Consumables are used up and do not come back.
 
 ## 7. Privacy
 
-- [ ] The privacy policy, the App Store privacy details and Google Play's Data safety
-      form should mention purchases and RevenueCat, which processes purchase data.
+- [x] The privacy policy mentions purchases and RevenueCat:
+      `site/privacy/index.html`, at https://typingpaw.zalstudio.dev/privacy/ once
+      hosted (see `docs/site-setup.md`).
+- [ ] The App Store privacy details and Google Play's Data safety form should say the
+      same: purchase history, processed by RevenueCat for purchases and restoring.
