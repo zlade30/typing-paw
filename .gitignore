@@ -68,3 +68,7 @@ crashlytics-build.properties
 ._*
 Thumbs.db
 ehthumbs.db
+
+# Signing keys never belong in the repo
+*.jks
+*.keystore
