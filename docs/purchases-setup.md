@@ -155,13 +155,18 @@ new phone. Consumables are used up and do not come back.
   products back while they show "Missing Metadata", so upload the review screenshots
   first.
 - Android: install from the Internal testing link above on a phone signed in with the
-  license tester account (or an emulator **with Google Play**; the plain "Google APIs"
-  image has no billing). The payment sheet says it is a test card and charges nothing.
+  license tester account (or an emulator **with Google Play**, like the PawPlay AVD; the
+  plain "Google APIs" image has no billing). A brand-new app can take about half an hour
+  after the first release before Play shows it to testers ("Item not found" until then). The payment sheet says it is a test card and charges nothing.
   RevenueCat must show the Play credentials as valid first.
 - Check:
   - [ ] Each deal and coin pack shows the store's price (in local currency) and buys.
+        Android, 2 December 2026: the Deals page and Get Coins showed Play's prices in
+        pesos (the tester account is in the Philippines).
   - [ ] Cancel the payment sheet: nothing is given, nothing breaks.
-  - [ ] Buy a coin pack twice.
+  - [ ] Buy a coin pack twice. Android: done 2 December 2026 on the PawPlay emulator
+        (Google Play image) with the test card, 500 coins each time (50 → 550 → 1,050).
+        iPhone: not yet.
   - [ ] Delete the app, install again: Double Coins, Unlimited Saves, All Keyboards and
         Everything come back on their own, and with Settings > Restore Purchases.
 
