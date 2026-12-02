@@ -1,5 +1,15 @@
 {
   "dependencies": {
+    "com.google.ads.mobile": {
+      "version": "11.7.0",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.external-dependency-manager": "2.1.1",
+        "com.unity.modules.androidjni": "1.0.0"
+      },
+      "url": "https://package.openupm.com"
+    },
     "com.revenuecat.purchases-unity": {
       "version": "10.0.4",
       "depth": 0,

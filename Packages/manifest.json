@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.google.ads.mobile": "11.7.0",
     "com.revenuecat.purchases-unity": "10.0.4",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.ide.rider": "3.0.38",
@@ -50,7 +51,8 @@
       "url": "https://package.openupm.com",
       "scopes": [
         "com.openupm",
-        "com.revenuecat.purchases-unity"
+        "com.revenuecat.purchases-unity",
+        "com.google.ads.mobile"
       ]
     }
   ]

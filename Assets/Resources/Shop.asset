@@ -617,3 +617,5 @@ MonoBehaviour:
     cardColor: {r: 1, g: 0.68, b: 0.25, a: 1}
   revenueCatAppleKey: appl_GFrPyPcIgyCuOfIEfDrqrJYGVZV
   revenueCatGoogleKey: goog_PfvZfDNhmyYrLZdvEsCXDAWOEUP
+  adMobAndroidRewardedId: ca-app-pub-3940256099942544/5224354917
+  adMobIosRewardedId: ca-app-pub-3940256099942544/1712485313

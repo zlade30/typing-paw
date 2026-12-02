@@ -55,6 +55,8 @@ namespace PawType
             m._adsPerDay = Mathf.Max(0, adsPerDay);
             m._openShop = openShop;
             m.Build();
+            // An ad can finish loading, or run out, while the card is open.
+            RewardedAds.Changed += m.ShowLeft;
             IsOpen = true;
             m.Step(0f);
             return m;
@@ -67,7 +69,11 @@ namespace PawType
             Destroy(gameObject);
         }
 
-        void OnDestroy() { IsOpen = false; }
+        void OnDestroy()
+        {
+            IsOpen = false;
+            RewardedAds.Changed -= ShowLeft;
+        }
 
         void Build()
         {
@@ -257,8 +263,9 @@ namespace PawType
             _ad.interactable = can;
             if (_adWord != null) _adWord.text = "+" + _coinsPerAd + " coins";
             if (_left == null) return;
-            if (!RewardedAds.Available) _left.text = "No ads right now. Try later!";
-            else if (left == 0) _left.text = "That's all for today. Come back tomorrow!";
+            if (left == 0) _left.text = "That's all for today. Come back tomorrow!";
+            else if (RewardedAds.Loading) _left.text = "Getting an ad ready\u2026";
+            else if (!RewardedAds.Available) _left.text = "No ads right now. Try later!";
             else _left.text = left + (left == 1 ? " ad" : " ads") + " left today";
         }
 

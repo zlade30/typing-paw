@@ -75,6 +75,14 @@ put_back() {
 }
 trap put_back EXIT
 
+# Google's sample ad ids only ever show test ads, which earn nothing: fine for a test
+# build, wrong for a release. See docs/ads-setup.md.
+if grep -qs "ca-app-pub-3940256099942544" "$ROOT/Assets/Resources/Shop.asset" \
+     "$ROOT/Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset"; then
+  echo "warning: this build still has Google's TEST ad ids. It will show test ads only."
+  echo "         Put your AdMob ids in before a release (docs/ads-setup.md)."
+fi
+
 echo "Building Typing Paw $VERSION (build $CODE). This takes several minutes..."
 set +e
 PAW_KEYSTORE="$KEYSTORE" PAW_KEY_ALIAS="$ALIAS" PAW_OUT="$OUT" \

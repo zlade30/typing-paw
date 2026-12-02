@@ -154,8 +154,10 @@ namespace PawType
 
         void Build()
         {
-            // Room under the switches for Restore Purchases.
-            _look.size.y += RestoreRoom;
+            // Room under the switches for Restore Purchases, and for Ad Privacy where the
+            // player has choices about ads to get back to (Europe).
+            _privacy = RewardedAds.PrivacyChoicesNeeded;
+            _look.size.y += Room;
             var look = _look;
             var root = (RectTransform)transform;
             var dimButton = gameObject.AddComponent<Button>();
@@ -204,7 +206,7 @@ namespace PawType
             title.gameObject.AddComponent<CurvedText>().radius = 2.05f * ribbonW;
 
             // Sound and Music, each a row with its icon, its name and an on/off switch.
-            float up = RestoreRoom * 0.5f;
+            float up = Room * 0.5f;
             Row("Sound", look.soundIcon, look.soundOffIcon, new Vector2(0f, 62f + up), GameSound.SoundOn,
                 delegate (bool on) { GameSound.SoundOn = on; });
             Row("Music", look.musicIcon, look.musicOffIcon, new Vector2(0f, -52f + up), GameSound.MusicOn,
@@ -218,6 +220,14 @@ namespace PawType
             _restoreLabel = restore.GetComponentInChildren<TMP_Text>();
             // Its results can run longer than its name: they shrink into the same room.
             if (_restoreLabel != null) UiFactory.ShrinkToFit(_restoreLabel, 18f);
+
+            // Ad Privacy: Google's own window of choices about ads, opened again.
+            if (_privacy)
+            {
+                var privacy = UiFactory.PillButton(_card, "AdPrivacy", UiFactory.Pill.Sand,
+                                                   RestoreSize, "Ad Privacy", null, RewardedAds.ShowPrivacyChoices);
+                Centre((RectTransform)privacy.transform, RestoreSize, new Vector2(0f, -52f + up - 110f - PrivacyRoom));
+            }
 
             // Close: the X alone, under the rows, standing just above the low middle of the
             // grass, clear of the bushes either side. A tap off the card closes it too.
@@ -238,6 +248,10 @@ namespace PawType
 
         // How much taller the card is for Restore Purchases, and the button itself.
         const float RestoreRoom = 110f;
+        // And for Ad Privacy under it, when it is there.
+        const float PrivacyRoom = 100f;
+        bool _privacy;
+        float Room { get { return RestoreRoom + (_privacy ? PrivacyRoom : 0f); } }
         static readonly Vector2 RestoreSize = new Vector2(420f, 84f);
         const string RestoreWord = "Restore Purchases";
         TMP_Text _restoreLabel;

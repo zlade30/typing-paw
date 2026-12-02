@@ -61,5 +61,6 @@ link in its `href`, remove `aria-disabled="true"`, and swap in the official badg
 ## Keep the privacy policy true
 
 Update `site/privacy/index.html` (and its date) when the game starts using something
-new: an ad network (needed before ads go live), analytics, accounts or cloud saves.
+new: another ad network, analytics, accounts or cloud saves. (Google AdMob is already
+in it: see `docs/ads-setup.md`.)
 It must also match the App Store privacy details and Google Play's Data safety form.

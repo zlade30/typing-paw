@@ -1406,7 +1406,7 @@ namespace PawType
             if (_overDouble != null)
             {
                 // Once used it stays, greyed, saying so, rather than leaving a gap.
-                _overDouble.gameObject.SetActive(RewardedAds.Available && _runCoins > 0);
+                _overDouble.gameObject.SetActive((RewardedAds.Available || _runCoinsDoubled) && _runCoins > 0);
                 _overDouble.interactable = !_runCoinsDoubled;
                 var label = _overDouble.GetComponentInChildren<TMP_Text>();
                 if (label != null) label.text = _runCoinsDoubled ? "Doubled!" : "Double coins";

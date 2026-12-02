@@ -178,6 +178,13 @@ namespace PawType
                  "the app. Empty: real-money deals show SOON on Android.")]
         public string revenueCatGoogleKey;
 
+        [Header("Ads (AdMob)")]
+        [Tooltip("AdMob's rewarded ad unit id for Android (ca-app-pub-.../...). Empty: no ads " +
+                 "on Android. The app ids are in Assets > Google Mobile Ads > Settings.")]
+        public string adMobAndroidRewardedId;
+        [Tooltip("AdMob's rewarded ad unit id for iPhone (ca-app-pub-.../...). Empty: no ads on iPhone.")]
+        public string adMobIosRewardedId;
+
         const string ResourcePath = "Shop";
         static ShopCatalog _loaded;
 
