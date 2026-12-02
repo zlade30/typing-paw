@@ -167,6 +167,8 @@ namespace PawType
         public Deal[] coinPacks = new Deal[0];
         [Tooltip("Coins given for a free pick when the player already owns everything it could be.")]
         public int pickCoins = 1000;
+        [Tooltip("Save Points every new player starts with, given once the first time the game runs.")]
+        public int startingSavePoints = 3;
 
         [Header("Stores (RevenueCat)")]
         [Tooltip("RevenueCat's public SDK key for the App Store (starts appl_). Made to ship in " +

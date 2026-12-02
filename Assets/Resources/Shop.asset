@@ -340,6 +340,7 @@ MonoBehaviour:
     iconInCard: 1
     nameFromTop: 0.104
   pickCoins: 1000
+  startingSavePoints: 3
   deals:
   - id: Starter
     displayName: Starter Pack

@@ -27,11 +27,30 @@ namespace PawType
         const string PickItemKey = "PawType.PickItem";
         const string UnlimitedSavesKey = "PawType.UnlimitedSavePoints";
         const string DoubleCoinsKey = "PawType.DoubleCoins";
+        const string StartingGiftKey = "PawType.StartingSavePointsGiven";
+
+        /// <summary>The bank name Save Points are kept under, as the game and shop use it.</summary>
+        public const string SavePointName = "SavePoint";
 
         /// <summary>Raised after any change, so a coin counter on screen can follow.</summary>
         public static event Action Changed;
 
         public static int Coins { get { return Mathf.Max(0, PlayerPrefs.GetInt(CoinsKey, 0)); } }
+
+        /// <summary>
+        /// A new player starts with a few Save Points (the shop catalog's
+        /// startingSavePoints), given once, the first time the game runs on this device.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void GiveStartingSavePoints()
+        {
+            if (PlayerPrefs.GetInt(StartingGiftKey, 0) == 1) return;
+            var shop = ShopCatalog.Load();
+            int n = shop != null ? shop.startingSavePoints : 3;
+            if (n > 0) PlayerPrefs.SetInt(BankPrefix + SavePointName, Banked(SavePointName) + n);
+            PlayerPrefs.SetInt(StartingGiftKey, 1);
+            PlayerPrefs.Save();
+        }
 
         public static void AddCoins(int amount)
         {
