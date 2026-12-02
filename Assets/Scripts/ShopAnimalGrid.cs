@@ -672,15 +672,25 @@ namespace PawType
         /// </summary>
         void PowerUpCard(ShopCatalog.PowerUpPack p, Vector2 at)
         {
-            float w = _card.x, h = _card.y;
             var rt = NewCard(p.powerUp, at);
+            var bg = PowerUpFace(rt, p);
+            TMP_Text label;
+            ArtPill(rt, null, Mathf.Max(0, p.price), Color.white, out label);
+            var pack = p;
+            Clickable(rt, bg, delegate { ShowPowerUp(pack, false); });
+        }
+
+        /// <summary>A power-up's card face: its art, name, pack size and blurb, without the price.</summary>
+        Image PowerUpFace(RectTransform rt, ShopCatalog.PowerUpPack p)
+        {
+            float w = _card.x, h = _card.y;
             var bg = rt.gameObject.AddComponent<Image>();
             bg.sprite = Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Card");
             if (bg.sprite == null) bg = ColouredCard(rt, p.cardColor.a > 0f ? p.cardColor : plainKeyboardColour, cardLight);
             bg.raycastTarget = true;
 
             NameRibbon(rt, Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Ribbon"),
-                       string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName, 0.088f, p.nameFromTop);
+                       PackName(p), 0.088f, p.nameFromTop);
 
             var icon = p.iconInCard ? null : Resources.Load<Sprite>(PowerUpCards + p.powerUp + "Icon");
             if (icon == null && !p.iconInCard) icon = Resources.Load<Sprite>(PowerUpArt + p.powerUp);
@@ -690,18 +700,93 @@ namespace PawType
             if (p.amount > 1) CornerTag(rt, "\u00d7" + p.amount);
 
             Blurb(rt, p.blurb, p.cardColor);
-
-            TMP_Text label;
-            var pill = ArtPill(rt, null, Mathf.Max(0, p.price), Color.white, out label);
-            var pack = p;
-            Clickable(rt, bg, delegate { Tapped(pack, pill, label); });
+            return bg;
         }
 
-        void Tapped(ShopCatalog.PowerUpPack p, RectTransform pill, TMP_Text label)
+        static string PackName(ShopCatalog.PowerUpPack p)
         {
-            if (!Progress.Spend(Mathf.Max(0, p.price))) { Broke(pill, label); GameAudio.Play(Sfx.Denied); return; }
+            return string.IsNullOrEmpty(p.displayName) ? p.powerUp : p.displayName;
+        }
+
+        /// <summary>
+        /// A power-up tapped: its card big over the shop, as an animal's is, with Buy and its
+        /// price, how many the player has, and an X. Buying keeps it open: the count goes up
+        /// with a pop and "+5" rises over the card, so it is plain the coins bought something,
+        /// and another pack is one more tap.
+        /// </summary>
+        void ShowPowerUp(ShopCatalog.PowerUpPack p, bool justBought)
+        {
+            RectTransform drt;
+            float cardY, cardH;
+            var card = PreviewCard(p.powerUp, out drt, out cardY, out cardH);
+            if (card == null) return;
+            var bg = PowerUpFace(card, p);
+            bg.raycastTarget = true;   // a tap on the card itself does not close it
+
+            int cost = Mathf.Max(0, p.price);
+            int need = cost - Progress.Coins;
+            var pillSize = new Vector2(_card.x * 0.66f, _card.x * 0.66f * 120f / 428f);
+            var pack = p;
+            Button buy;
+            if (need <= 0)
+                buy = UiFactory.PillButton(card, "Buy", UiFactory.Pill.Green, pillSize,
+                                           cost.ToString("N0"), PowerUpCards + "Coin", delegate { BuyPowerUp(pack); });
+            else
+            {
+                buy = UiFactory.PillButton(card, "Buy", UiFactory.Pill.Sand, pillSize,
+                                           need.ToString("N0") + " more coins", PowerUpCards + "Coin", null);
+                buy.interactable = false;
+            }
+            Place((RectTransform)buy.transform, pillSize, new Vector2(0f, Y(0.86f)));
+
+            // How many the player has, on a plate under the card.
+            float haveY = cardY - cardH * 0.5f - 52f;
+            var plate = UiFactory.Panel(drt, "Have", bannerPlate, UiFactory.RoundedRect());
+            plate.type = Image.Type.Sliced;
+            plate.pixelsPerUnitMultiplier = 20f / 28f;
+            plate.raycastTarget = false;
+            Place(plate.rectTransform, new Vector2(previewWidth * 0.62f, 64f), new Vector2(0f, haveY));
+            // The four power-ups also come free, a few each game, on top of these; Save
+            // Points do not.
+            string have = "You have " + Progress.Banked(p.powerUp).ToString("N0") +
+                          (p.powerUp == SavePointName ? "" : " extra");
+            _haveLabel = UiFactory.Label(plate.rectTransform, "Label", have, 32f, nameColor);
+            _haveLabel.fontStyle = FontStyles.Bold;
+            _haveLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            _havePlate = plate.rectTransform;
+
+            PreviewClose(drt, haveY - 32f - 58f);
+            if (!justBought) _itemAge = 0f;
+
+            _boughtAge = 99f;
+            if (justBought)
+            {
+                _itemAge = 99f;   // the card stays put; the count and the "+5" do the moving
+                _boughtAge = 0f;
+                var plus = UiFactory.Label(drt, "Plus", "+" + Mathf.Max(1, p.amount) + " " + PackName(p), 54f, Color.white);
+                plus.fontStyle = FontStyles.Bold;
+                plus.textWrappingMode = TextWrappingModes.NoWrap;
+                plus.outlineWidth = 0.25f;
+                plus.outlineColor = new Color32(90, 55, 25, 255);
+                plus.raycastTarget = false;
+                _plus = plus.rectTransform;
+                Place(_plus, new Vector2(previewWidth, 80f), new Vector2(0f, cardY + cardH * 0.5f + 10f));
+                _plusY = cardY + cardH * 0.5f + 10f;
+            }
+            StepItem(0f);
+        }
+
+        void BuyPowerUp(ShopCatalog.PowerUpPack p)
+        {
+            if (!Progress.Spend(Mathf.Max(0, p.price)))
+            {
+                GameAudio.Play(Sfx.Denied);
+                if (coinCounter != null) coinCounter.Punch();
+                return;
+            }
             GameAudio.Play(Sfx.Coin);
             Progress.SetBanked(p.powerUp, Progress.Banked(p.powerUp) + Mathf.Max(1, p.amount));
+            ShowPowerUp(p, true);
         }
 
         // ------------------------------------------------------------------ a deal card
@@ -1250,37 +1335,13 @@ namespace PawType
         /// </summary>
         void ShowItem(AnimalCatalog.Animal a, ShopCatalog.KeyboardTheme t, int cost, string tag)
         {
-            CloseItem();
-            var canvas = GetComponentInParent<Canvas>();
-            if (canvas == null) return;
-            var croot = (RectTransform)canvas.rootCanvas.transform;
-            var dim = UiFactory.Panel(croot, "ItemPreview", previewDim, UiFactory.SolidRect());
-            dim.raycastTarget = true;
-            var drt = dim.rectTransform;
-            drt.anchorMin = Vector2.zero;
-            drt.anchorMax = Vector2.one;
-            drt.offsetMin = drt.offsetMax = Vector2.zero;
-            drt.SetAsLastSibling();
-            var own = dim.gameObject.AddComponent<Canvas>();
-            own.overrideSorting = true;
-            own.sortingOrder = 400;
-            dim.gameObject.AddComponent<GraphicRaycaster>();
-            var off = dim.gameObject.AddComponent<Button>();
-            off.transition = Selectable.Transition.None;
-            off.navigation = new Navigation { mode = Navigation.Mode.None };
-            off.onClick.AddListener(CloseItem);
-            _itemDim = dim;
-
-            float s = previewWidth / Mathf.Max(1f, _card.x);
-            float cardH = _card.y * s;
-            float cardY = 90f;
-            var card = UiFactory.Rect(drt, a != null ? a.id : t.id);
-            Place(card, _card, new Vector2(0f, cardY));
+            RectTransform drt;
+            float cardY, cardH;
+            var card = PreviewCard(a != null ? a.id : t.id, out drt, out cardY, out cardH);
+            if (card == null) return;
             var bg = a != null ? AnimalFace(card, a) : KeyboardFace(card, t);
             bg.raycastTarget = true;   // a tap on the card itself does not close it
             if (tag != null) CornerTag(card, tag);
-            _itemCard = card;
-            _itemScale = s;
 
             // Buy, on the card where its price sits on the small one: the price beside a coin,
             // or, short of coins, how many more it takes, greyed.
@@ -1298,16 +1359,57 @@ namespace PawType
             }
             Place((RectTransform)buy.transform, pillSize, new Vector2(0f, Y(0.86f)));
 
-            var x = UiFactory.LoadIcon("Icons/PawClose");
-            if (x != null)
-            {
-                var close = UiFactory.ArtButton(drt, "Close", x, UiFactory.LoadIcon("Icons/PawClosePressed"));
-                Place((RectTransform)close.transform, new Vector2(72f, 72f), new Vector2(0f, cardY - cardH * 0.5f - 66f));
-                close.onClick.AddListener(CloseItem);
-                GameAudio.TapOn(close);
-            }
+            PreviewClose(drt, cardY - cardH * 0.5f - 66f);
             _itemAge = 0f;
             StepItem(0f);
+        }
+
+        /// <summary>
+        /// The dimmed layer over the shop and the empty big card on it, ready for a face. A
+        /// tap off the card closes it. Null if there is no canvas.
+        /// </summary>
+        RectTransform PreviewCard(string name, out RectTransform drt, out float cardY, out float cardH)
+        {
+            CloseItem();
+            drt = null; cardY = 90f; cardH = 0f;
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) return null;
+            var croot = (RectTransform)canvas.rootCanvas.transform;
+            var dim = UiFactory.Panel(croot, "ItemPreview", previewDim, UiFactory.SolidRect());
+            dim.raycastTarget = true;
+            drt = dim.rectTransform;
+            drt.anchorMin = Vector2.zero;
+            drt.anchorMax = Vector2.one;
+            drt.offsetMin = drt.offsetMax = Vector2.zero;
+            drt.SetAsLastSibling();
+            var own = dim.gameObject.AddComponent<Canvas>();
+            own.overrideSorting = true;
+            own.sortingOrder = 400;
+            dim.gameObject.AddComponent<GraphicRaycaster>();
+            var off = dim.gameObject.AddComponent<Button>();
+            off.transition = Selectable.Transition.None;
+            off.navigation = new Navigation { mode = Navigation.Mode.None };
+            off.onClick.AddListener(CloseItem);
+            _itemDim = dim;
+
+            float s = previewWidth / Mathf.Max(1f, _card.x);
+            cardH = _card.y * s;
+            var card = UiFactory.Rect(drt, name);
+            Place(card, _card, new Vector2(0f, cardY));
+            _itemCard = card;
+            _itemScale = s;
+            return card;
+        }
+
+        /// <summary>The round X under the big card.</summary>
+        void PreviewClose(RectTransform drt, float y)
+        {
+            var x = UiFactory.LoadIcon("Icons/PawClose");
+            if (x == null) return;
+            var close = UiFactory.ArtButton(drt, "Close", x, UiFactory.LoadIcon("Icons/PawClosePressed"));
+            Place((RectTransform)close.transform, new Vector2(72f, 72f), new Vector2(0f, y));
+            close.onClick.AddListener(CloseItem);
+            GameAudio.TapOn(close);
         }
 
         float _itemScale = 1f;
@@ -1335,7 +1437,16 @@ namespace PawType
             if (_itemDim != null) Destroy(_itemDim.gameObject);
             _itemDim = null;
             _itemCard = null;
+            _haveLabel = null;
+            _havePlate = null;
+            _plus = null;
         }
+
+        TMP_Text _haveLabel;
+        RectTransform _havePlate;
+        RectTransform _plus;
+        float _plusY;
+        float _boughtAge = 99f;
 
         /// <summary>The big card pops in, as the game's cards do.</summary>
         void StepItem(float dt)
@@ -1347,6 +1458,23 @@ namespace PawType
             float k = t - 1f;
             float pop = Mathf.LerpUnclamped(0.7f, 1f, 1f + (c + 1f) * k * k * k + c * k * k);
             _itemCard.localScale = new Vector3(_itemScale * pop, _itemScale * pop, 1f);
+
+            // Just bought: the count bounces and "+5" floats up and fades.
+            if (_boughtAge > 1.2f) return;
+            _boughtAge += dt;
+            if (_havePlate != null)
+            {
+                float b = Mathf.Clamp01(_boughtAge / 0.35f);
+                float bump = 1f + 0.28f * Mathf.Sin(b * Mathf.PI);
+                _havePlate.localScale = new Vector3(bump, bump, 1f);
+            }
+            if (_plus != null)
+            {
+                float f = Mathf.Clamp01(_boughtAge / 1.2f);
+                _plus.anchoredPosition = new Vector2(0f, _plusY + 70f * f);
+                var l = _plus.GetComponent<TMP_Text>();
+                if (l != null) l.alpha = f < 0.6f ? 1f : 1f - (f - 0.6f) / 0.4f;
+            }
         }
 
         // ------------------------------------------------------------------ a key sound card
