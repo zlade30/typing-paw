@@ -460,8 +460,12 @@ namespace PawType
             // Keys exist only after keyboard.Build(), and the pills only after BuildHud(),
             // so the orb targets are resolved here.
             if (spawner != null)
+            {
                 spawner.SetCollectTargets(PowerUpAnchor(firePowerUpName), PowerUpAnchor(icePowerUpName),
                                           PowerUpAnchor(slashPowerUpName), PowerUpAnchor(turtlePowerUpName));
+                // On the HUD's pills, stacked in a column, the "+1" goes beside its pill.
+                spawner.PlusBeside = keyboard == null || keyboard.GetPowerUpRect(firePowerUpName) == null;
+            }
             BuildPowerUpFx();
             BuildGameOver();
             BuildLevelCard();
@@ -478,6 +482,7 @@ namespace PawType
         void Update()
         {
             StepCoinPop(Time.unscaledDeltaTime);
+            StepPillPops(Time.unscaledDeltaTime);
             StepTimerBars();
             // Polled rather than pushed. The meter moves from several places — a word
             // landing, Fire burning the pile down over a second and a half, a level reset,
@@ -999,7 +1004,7 @@ namespace PawType
             AddScore(points);
 
             // The charge is NOT banked here. WordSpawner raises OrbArrived as a coloured
-            // word's key ripples to take it, so the count moves with what the player sees.
+            // word is cleared, and the count moves as its picture lands on the pill.
         }
 
         void AddToPile()
@@ -1212,13 +1217,91 @@ namespace PawType
             _coinsBox.localScale = new Vector3(s, s, 1f);
         }
 
-        void OnOrbArrived(WordVariant variant)
+        /// <summary>
+        /// A coloured word was cleared at <paramref name="from"/>: its charge is banked at
+        /// once (it can be spent straight away), and its picture flies from the word to its
+        /// pill. The pill's count, pop, ripple and "+1" wait for it to land, so the player
+        /// sees where the new one came from.
+        /// </summary>
+        void OnOrbArrived(WordVariant variant, Vector3 from)
         {
-            GameAudio.Play(Sfx.Orb);
+            string powerUp = variant == WordVariant.Blue ? icePowerUpName
+                           : variant == WordVariant.Red ? firePowerUpName
+                           : variant == WordVariant.Purple ? slashPowerUpName
+                           : variant == WordVariant.Green ? turtlePowerUpName : null;
+            if (powerUp == null) return;
+
+            var target = PowerUpAnchor(powerUp);
+            bool fly = _powerFx != null && target != null;
+            if (fly) _inFlight[powerUp] = Flying(powerUp) + 1;
+
             if (variant == WordVariant.Blue) SetIceCharges(_iceCharges + 1);
             else if (variant == WordVariant.Red) SetFireCharges(_fireCharges + 1);
             else if (variant == WordVariant.Purple) SetSlashCharges(_slashCharges + 1);
-            else if (variant == WordVariant.Green) SetTurtleCharges(_turtleCharges + 1);
+            else SetTurtleCharges(_turtleCharges + 1);
+
+            if (!fly)
+            {
+                GameAudio.Play(Sfx.Orb);
+                if (spawner != null) spawner.ChargeLanded(variant);
+                return;
+            }
+            var icon = target.Find("Icon") as RectTransform;
+            string name = powerUp;
+            var v = variant;
+            _powerFx.Gain(PowerUpColors.Icon(powerUp), PowerUpColors.For(powerUp), from,
+                          icon != null ? icon : target, delegate (bool landed)
+            {
+                _inFlight[name] = Mathf.Max(0, Flying(name) - 1);
+                ShowCharges(name, ChargesOf(name));
+                if (!landed) return;        // cut short (the level ended): just the count
+                GameAudio.Play(Sfx.Orb);
+                if (spawner != null) spawner.ChargeLanded(v);
+                _pillPop[name] = 0f;
+            });
+        }
+
+        /// <summary>Charges earned whose picture is still on its way to the pill.</summary>
+        readonly Dictionary<string, int> _inFlight = new Dictionary<string, int>();
+        readonly Dictionary<string, float> _pillPop = new Dictionary<string, float>();
+        readonly List<string> _popping = new List<string>();
+
+        int Flying(string powerUp)
+        {
+            int n;
+            return _inFlight.TryGetValue(powerUp, out n) ? n : 0;
+        }
+
+        int ChargesOf(string powerUp)
+        {
+            if (powerUp == firePowerUpName) return _fireCharges;
+            if (powerUp == icePowerUpName) return _iceCharges;
+            if (powerUp == slashPowerUpName) return _slashCharges;
+            if (powerUp == turtlePowerUpName) return _turtleCharges;
+            return 0;
+        }
+
+        [Tooltip("How much a power-up's pill swells as a new charge lands in it.")]
+        [SerializeField, Range(0f, 0.6f)] float hudChargePop = 0.32f;
+
+        /// <summary>A pill swells and settles as a charge lands in it.</summary>
+        void StepPillPops(float dt)
+        {
+            if (_pillPop.Count == 0) return;
+            _popping.Clear();
+            foreach (var k in _pillPop.Keys) _popping.Add(k);
+            foreach (var k in _popping)
+            {
+                float age = _pillPop[k] + dt / 0.38f;
+                Pill pill;
+                if (_powerPills.TryGetValue(k, out pill) && pill != null && pill.Box != null)
+                {
+                    float t = Mathf.Clamp01(age);
+                    float s = 1f + hudChargePop * Mathf.Sin(t * Mathf.PI) * (1f - t * 0.35f);
+                    pill.Box.localScale = new Vector3(s, s, 1f);
+                }
+                if (age >= 1f) _pillPop.Remove(k); else _pillPop[k] = age;
+            }
         }
 
         void SetFireCharges(int n)
@@ -1387,6 +1470,7 @@ namespace PawType
             if (buffer != null) buffer.Clear();
             if (spawner != null) { spawner.SetTypedPrefix(""); spawner.ResetAll(); }
             if (animal != null) animal.ResetFacing();
+            if (_powerFx != null) _powerFx.CancelGains();   // none left flying into the new run
             SetAllCharges();
             if (_saveRoot != null) _saveRoot.gameObject.SetActive(false);
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(false);
@@ -1707,7 +1791,8 @@ namespace PawType
         {
             Pill pill;
             if (!_powerPills.TryGetValue(powerUp, out pill)) return;
-            pill.Label.text = charges.ToString("N0");
+            // One still flying to the pill is counted when it lands.
+            pill.Label.text = Mathf.Max(0, charges - Flying(powerUp)).ToString("N0");
             FitPill(pill);
         }
 

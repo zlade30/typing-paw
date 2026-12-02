@@ -54,10 +54,25 @@ namespace PawType
         public event Action<FallingWord> WordReachedFloor;
 
         /// <summary>
-        /// Raised when a collected orb reaches its key. The charge is banked here rather
-        /// than on the keystroke, so the number ticks up as the orb lands.
+        /// Raised as a coloured word is cleared, with where the word was (a world point):
+        /// the charge is earned, and the game flies it from there to its power-up. The
+        /// listener calls <see cref="ChargeLanded"/> when it gets there.
         /// </summary>
-        public event Action<WordVariant> OrbArrived;
+        public event Action<WordVariant, Vector3> OrbArrived;
+
+        /// <summary>
+        /// The charge has reached its power-up: the key or pill ripples and its "+1" pops.
+        /// </summary>
+        public void ChargeLanded(WordVariant variant)
+        {
+            RippleKey(RippleFor(variant));
+        }
+
+        /// <summary>
+        /// The power-ups are a column of pills, one above the other, rather than keys: the
+        /// "+1" pops out to the left of its pill, clear of the pill above.
+        /// </summary>
+        public bool PlusBeside { get; set; }
 
         [Header("Scene refs")]
         [Tooltip("The floor. A word that reaches this panel's top edge counts as a mistake.")]
@@ -1027,7 +1042,7 @@ namespace PawType
 
         /// <summary>
         /// A coloured word is cleared: its parchment ripples away where it is, and its
-        /// power-up key ripples as the charge lands in it, both at once.
+        /// charge sets off for its power-up, which ripples as it lands.
         /// </summary>
         bool StartCollect(FallingWord w)
         {
@@ -1049,9 +1064,10 @@ namespace PawType
                 w.Background.material = m;
             }
 
-            RippleKey(RippleFor(w.Variant));
+            // The power-up's own ripple and "+1" wait for the charge to fly there.
             var h = OrbArrived;
-            if (h != null) h(w.Variant);
+            if (h != null) h(w.Variant, w.Rect.TransformPoint(w.Rect.rect.center));
+            else ChargeLanded(w.Variant);
             return true;
         }
 
@@ -1185,10 +1201,22 @@ namespace PawType
             if (t >= 1f) { k.Plus.gameObject.SetActive(false); return; }
 
             var key = k.Face.rectTransform;
-            Vector3 top = key.TransformPoint(new Vector3(key.rect.center.x, key.rect.yMax, 0f));
             float rise = plusRise * (1f - (1f - t) * (1f - t) * (1f - t));
             var rt = k.Plus.rectTransform;
-            rt.position = top + Vector3.up * ((4f + rise) * _area.lossyScale.y);
+            if (PlusBeside)
+            {
+                // Out of the pill's left end, drifting further left.
+                Vector3 left = key.TransformPoint(new Vector3(key.rect.xMin, key.rect.center.y, 0f));
+                rt.pivot = new Vector2(1f, 0.5f);
+                k.Plus.alignment = TextAlignmentOptions.Right;
+                rt.position = left + Vector3.left * ((10f + rise * 0.6f) * _area.lossyScale.x);
+            }
+            else
+            {
+                Vector3 top = key.TransformPoint(new Vector3(key.rect.center.x, key.rect.yMax, 0f));
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.position = top + Vector3.up * ((4f + rise) * _area.lossyScale.y);
+            }
             float s = t < 0.12f ? Mathf.Lerp(0.4f, 1.3f, t / 0.12f)
                                 : Mathf.Lerp(1.3f, 1f, Mathf.Clamp01((t - 0.12f) / 0.18f));
             rt.localScale = new Vector3(s, s, 1f);

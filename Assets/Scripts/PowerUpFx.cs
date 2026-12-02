@@ -38,7 +38,8 @@ namespace PawType
         const float HoldUntil = 0.78f;      // then it pops away
         const float CalloutLife = 1.08f;
         const int ParticleCount = 160;
-        const int RingCount = 6;
+        const int RingCount = 14;
+        const int FlightCount = 6;
         const int GashCount = 3;
         const float FrameIn = 4f;           // alpha per second the lasting frames ease at
 
@@ -65,6 +66,19 @@ namespace PawType
             public Color Color;
         }
 
+        /// <summary>A charge just earned, on its way from its word to its pill.</summary>
+        class Flight
+        {
+            public RectTransform Rt;
+            public Image Glow, Icon;
+            public bool Live;
+            public Vector2 From, Ctrl;
+            public RectTransform To;
+            public float Age, Life, Trail;
+            public Color Color;
+            public Action<bool> Done;
+        }
+
         class Gash
         {
             public RectTransform Rt;
@@ -74,6 +88,8 @@ namespace PawType
 
         RectTransform _root, _stage;
         RectTransform _back, _raysLayer, _partsLayer, _clawLayer, _front;
+        readonly Flight[] _flights = new Flight[FlightCount];
+        int _nextFlight;
 
         // Shake: the play area and what is drawn with it.
         RectTransform[] _shakers = new RectTransform[0];
@@ -182,6 +198,20 @@ namespace PawType
                 var rrt = Centred(_front, "Ring" + i, 10f, out img, UiFactory.FullRing());
                 img.gameObject.SetActive(false);
                 _rings[i] = new Ring { Rt = rrt, Img = img };
+            }
+
+            // Charges on their way to a pill: a glow in the power-up's colour, its picture on it.
+            for (int i = 0; i < FlightCount; i++)
+            {
+                Image glow, icon;
+                var frt = Centred(_front, "Gain" + i, 10f, out glow, UiFactory.Orb());
+                var irt = Centred(frt, "Icon", 10f, out icon, null);
+                irt.anchorMin = new Vector2(0.24f, 0.24f);
+                irt.anchorMax = new Vector2(0.76f, 0.76f);
+                irt.sizeDelta = Vector2.zero;
+                icon.preserveAspect = true;
+                frt.gameObject.SetActive(false);
+                _flights[i] = new Flight { Rt = frt, Glow = glow, Icon = icon };
             }
 
             _iconRt = Centred(_front, "Icon", IconSize, out _icon, null);
@@ -362,7 +392,146 @@ namespace PawType
             for (int i = 0; i < GashCount; i++) _gashes[i].Rt.gameObject.SetActive(false);
             for (int i = 0; i < ParticleCount; i++) { _parts[i].Live = false; _parts[i].Img.gameObject.SetActive(false); }
             for (int i = 0; i < RingCount; i++) { _rings[i].Live = false; _rings[i].Img.gameObject.SetActive(false); }
+            // A charge on its way to its pill keeps going: the word that ends a level
+            // still lands its power-up. CancelGains stops them, for a new run.
             StopShake();
+        }
+
+        /// <summary>Drops every charge still flying, telling each listener it never landed.</summary>
+        public void CancelGains()
+        {
+            for (int i = 0; i < FlightCount; i++) EndFlight(_flights[i], false);
+        }
+
+        // ------------------------------------------------------------------ a charge earned
+
+        const float GainSize = 150f;
+
+        /// <summary>
+        /// A power-up charge was just earned at <paramref name="fromWorld"/>: a burst there,
+        /// then its picture, glowing in its colour, arcs to <paramref name="to"/> trailing
+        /// sparkles and bursts as it lands. <paramref name="done"/> hears true when it
+        /// lands, false if it was cut short.
+        /// </summary>
+        public void Gain(Sprite icon, Color color, Vector3 fromWorld, RectTransform to, Action<bool> done)
+        {
+            if (to == null) { if (done != null) done(false); return; }
+            var f = _flights[_nextFlight];
+            _nextFlight = (_nextFlight + 1) % FlightCount;
+            EndFlight(f, false);
+
+            f.Live = true;
+            f.From = Local(fromWorld);
+            f.To = to;
+            var end = Local(to.TransformPoint(to.rect.center));
+            // A bend to one side, the way a tossed thing travels: always arching upward.
+            var mid = (f.From + end) * 0.5f;
+            var along = end - f.From;
+            var side = new Vector2(-along.y, along.x).normalized;
+            if (side.y < 0f) side = -side;
+            f.Ctrl = mid + side * Mathf.Min(260f, along.magnitude * 0.3f);
+            f.Age = 0f;
+            f.Life = Mathf.Clamp(0.42f + along.magnitude / 4200f, 0.45f, 0.75f);
+            f.Trail = 0f;
+            f.Color = color;
+            f.Done = done;
+            var bright = Color.Lerp(color, Color.white, 0.3f);
+            f.Glow.color = Color.Lerp(color, Color.white, 0.15f);
+            f.Icon.sprite = icon;
+            f.Icon.enabled = icon != null;
+            f.Icon.color = Color.white;
+            f.Rt.gameObject.SetActive(true);
+            f.Rt.SetAsLastSibling();
+
+            // Where the word was: a ring and a puff of sparkles.
+            AddRing(f.From, 50f, 280f, 0.42f, bright, 1f);
+            AddRing(f.From, 30f, 170f, 0.3f, Color.white, 0.9f, 0.04f);
+            for (int i = 0; i < 10; i++) GainSpark(f.From, color, 280f, 620f, 46f);
+            StepFlight(f, 0f);
+        }
+
+        void StepFlights(float dt)
+        {
+            for (int i = 0; i < FlightCount; i++)
+                if (_flights[i].Live) StepFlight(_flights[i], dt);
+        }
+
+        void StepFlight(Flight f, float dt)
+        {
+            f.Age += dt;
+            float u = Mathf.Clamp01(f.Age / f.Life);
+            if (f.To == null) { EndFlight(f, false); return; }
+            var end = Local(f.To.TransformPoint(f.To.rect.center));
+            // Slow off the mark, fast into the pill.
+            float e = Mathf.Lerp(u, u * u, 0.75f);
+            float k = 1f - e;
+            var pos = k * k * f.From + 2f * k * e * f.Ctrl + e * e * end;
+            f.Rt.anchoredPosition = pos;
+            // It jumps out big where the word was, and shrinks to the pill's size on the way.
+            float s = u < 0.16f ? Mathf.Lerp(0.3f, 1.3f, u / 0.16f)
+                                : Mathf.Lerp(1.3f, 0.6f, (u - 0.16f) / 0.84f);
+            f.Rt.sizeDelta = new Vector2(GainSize * s, GainSize * s);
+            f.Rt.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(f.Age * 14f) * 10f);
+
+            // The trail.
+            f.Trail += dt;
+            while (f.Trail > 0.016f)
+            {
+                f.Trail -= 0.016f;
+                // A soft tail in the power-up's colour, and sparkles shaken off it.
+                var tail = Spawn(UiFactory.Orb());
+                tail.Pos = pos;
+                tail.Life = 0.34f;
+                tail.Size0 = GainSize * 0.62f * s;
+                tail.Size1 = 6f;
+                tail.A = Color.Lerp(f.Color, Color.white, 0.2f);
+                tail.B = f.Color;
+                tail.A.a = tail.B.a = 0.7f;
+                var p = Spawn(UiFactory.Sparkle());
+                p.Pos = pos + UnityEngine.Random.insideUnitCircle * 26f;
+                p.Vel = UnityEngine.Random.insideUnitCircle * 120f;
+                p.Drag = 2f;
+                p.Life = UnityEngine.Random.Range(0.35f, 0.6f);
+                p.Size0 = UnityEngine.Random.Range(34f, 62f) * s;
+                p.Size1 = 3f;
+                p.Spin = UnityEngine.Random.Range(-360f, 360f);
+                p.A = Color.white;
+                p.B = Color.Lerp(f.Color, Color.white, 0.2f);
+            }
+
+            if (u < 1f) return;
+            // Landed: rings off the pill and sparkles thrown out of it.
+            var bright = Color.Lerp(f.Color, Color.white, 0.3f);
+            AddRing(end, 50f, 300f, 0.48f, bright, 1f);
+            AddRing(end, 30f, 190f, 0.34f, Color.white, 0.95f, 0.05f);
+            for (int i = 0; i < 16; i++) GainSpark(end, f.Color, 320f, 760f, 54f);
+            EndFlight(f, true);
+        }
+
+        void GainSpark(Vector2 at, Color color, float slow, float fast, float size)
+        {
+            var p = Spawn(UiFactory.Sparkle());
+            float a = UnityEngine.Random.value * Mathf.PI * 2f;
+            p.Pos = at;
+            p.Vel = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * UnityEngine.Random.Range(slow, fast);
+            p.Drag = 3.4f;
+            p.Gravity = -260f;
+            p.Life = UnityEngine.Random.Range(0.4f, 0.75f);
+            p.Size0 = UnityEngine.Random.Range(size * 0.6f, size * 1.3f);
+            p.Size1 = 3f;
+            p.Spin = UnityEngine.Random.Range(-320f, 320f);
+            p.A = Color.white;
+            p.B = Color.Lerp(color, Color.white, 0.15f);
+        }
+
+        void EndFlight(Flight f, bool landed)
+        {
+            if (f == null || !f.Live) return;
+            f.Live = false;
+            f.Rt.gameObject.SetActive(false);
+            var done = f.Done;
+            f.Done = null;
+            if (done != null) done(landed);
         }
 
         void Flash(Color c, float peak, float life)
@@ -409,6 +578,7 @@ namespace PawType
             StepCallout(dt);
             StepClaws(dt);
             StepEmitters(dt);
+            StepFlights(dt);
             StepParticles(dt);
             StepRings(dt);
         }
