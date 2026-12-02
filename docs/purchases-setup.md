@@ -69,19 +69,26 @@ new phone. Consumables are used up and do not come back.
       | `pawtype.coins8000` | 6841757789 | Treasure of Coins |
 - [ ] Each of the 12 still needs a **review screenshot** (Review Information, at the
       bottom of its page): a screenshot of the shop showing that item with its price.
-      Take it once the RevenueCat keys are in, since deals show SOON until then.
+      They are made (1206 x 2622, one file per product ID) in `Builds/review-screenshots/`,
+      which git ignores: Deals page 1 has Starter Pack, Double Coins and Unlimited Saves;
+      page 2 Friends Pack, All Keyboards, Power-up Crate and Save Points; page 3
+      Everything; the Get Coins window the four coin packs. Upload each by hand.
 - [ ] Apple reviews the first in-app purchases together with a new app version: on the
       version page, add them under In-App Purchases before submitting the app.
 - [x] Users and Access > Integrations > **In-App Purchase** key: the team already has
       one, named "RevenueCat" (key ID `7YC94H7836`), first used for Bondly. Keys work for
       every app on the team, and RevenueCat keeps it, so no new key was made.
-- [ ] Create a **Sandbox** tester account for trying purchases.
+- [x] **Sandbox** tester: the team's existing Sandbox account "bondlytest01" (Users and
+      Access > Sandbox; Philippines, so prices show in pesos) works for every app on the
+      team. No new one.
 
 ## 3. Google
 
 - [x] Google Play Console: create the app with that package name. Done 2 December
       2026: "Typing Paw", a free game, English (United States).
-- [ ] Set up a **payments profile** (merchant account).
+- [x] **Payments profile** (merchant account): already on the developer account (Play
+      allowed the 12 paid products). Play also offers the 15% service fee: Manage account
+      > Payments profile > Enroll (account group plus terms, done by the account owner).
 - [x] Make the upload key, once (done 2 December 2026; its password is in the Mac's
       Keychain as `typingpaw-upload-key`). Keep the file and its password backed up somewhere
       safe, outside this repo:
@@ -90,7 +97,7 @@ new phone. Consumables are used up and do not come back.
       password from the Keychain, or asks for it; close the Unity editor first). The bundle lands in
       `Builds/`. Raise Bundle Version Code before every later upload.
 - [x] Upload the AAB to **Internal testing** (1.0.0, build 1, published 2 December
-      2026; no testers added yet). Google allows creating products only after
+      2026). Google allows creating products only after
       a build with billing has been uploaded.
 - [x] Monetize with Play > Products > **One-time products**: all 12 created and Active
       on 2 December 2026, each with one purchase option `buy` (Backwards compatible),
@@ -105,7 +112,13 @@ new phone. Consumables are used up and do not come back.
       Monitoring Viewer; invited in Play Console to Typing Paw only (view app information,
       view financial data, manage orders and subscriptions). Its JSON key file is with you
       and in RevenueCat; keep it out of this repo.
-- [ ] Settings > License testing: add your Google account as a tester.
+- [x] License testing: the developer account's own Google account is in the "License
+      testers (auto-generated)" list, so its purchases are free test purchases.
+- [x] Internal testing > Testers: the same list is ticked, so the track is Active. Join
+      and install from https://play.google.com/apps/internaltest/4701168048969010052
+      while signed in with that account.
+- [ ] Upload `Builds/TypingPaw-1.0.0-2.aab` to Internal testing. Build 1 was made before
+      the RevenueCat keys, so its deals show SOON.
 
 ## 4. RevenueCat
 
@@ -134,11 +147,16 @@ new phone. Consumables are used up and do not come back.
 
 ## 5. Try it
 
-- iPhone: a real iPhone signed into the Sandbox account (Settings > App Store >
-  Sandbox Account), or Xcode's StoreKit testing.
-- Android: a real phone, or an emulator **with Google Play** (a "Google Play" system
-  image), signed into a license tester account. The plain "Google APIs" emulator image
-  has no billing.
+- iPhone: build from Unity, open `Unity-iPhone.xcworkspace`, run on a real iPhone. On
+  the phone, turn on Developer Mode, then Settings > Developer > Sandbox Apple Account
+  (Settings > App Store on older iOS) and sign in with the Sandbox tester. Don't sign
+  the Sandbox account into the normal App Store or iCloud. App Store Connect may hold the
+  products back while they show "Missing Metadata", so upload the review screenshots
+  first.
+- Android: install from the Internal testing link above on a phone signed in with the
+  license tester account (or an emulator **with Google Play**; the plain "Google APIs"
+  image has no billing). The payment sheet says it is a test card and charges nothing.
+  RevenueCat must show the Play credentials as valid first.
 - Check:
   - [ ] Each deal and coin pack shows the store's price (in local currency) and buys.
   - [ ] Cancel the payment sheet: nothing is given, nothing breaks.
