@@ -72,8 +72,9 @@ new phone. Consumables are used up and do not come back.
       Take it once the RevenueCat keys are in, since deals show SOON until then.
 - [ ] Apple reviews the first in-app purchases together with a new app version: on the
       version page, add them under In-App Purchases before submitting the app.
-- [ ] Users and Access > Integrations > **In-App Purchase** key: create one and download
-      the `.p8` (for RevenueCat). Note its key ID and the issuer ID.
+- [x] Users and Access > Integrations > **In-App Purchase** key: the team already has
+      one, named "RevenueCat" (key ID `7YC94H7836`), first used for Bondly. Keys work for
+      every app on the team, and RevenueCat keeps it, so no new key was made.
 - [ ] Create a **Sandbox** tester account for trying purchases.
 
 ## 3. Google
@@ -104,19 +105,24 @@ new phone. Consumables are used up and do not come back.
 
 ## 4. RevenueCat
 
-- [ ] Create a project.
-- [ ] Add the **App Store** app: bundle ID, and upload the In-App Purchase key (`.p8`,
-      key ID, issuer ID).
-- [ ] Add the **Play Store** app: package name, and upload the service account JSON.
-- [ ] Products: import the 12 from each store, and set each one's type exactly as in
-      the table. **Consumables must be marked Consumable**, or Google will not let
-      players buy coin packs a second time.
+- [x] Create a project: **Typing Paw** (project ID `38f9c625`).
+- [x] Add the **App Store** app. Done 2 December 2026: "Typing Paw (App Store)"
+      (`app6f8c37e11c`), bundle ID `com.zalstudio.typingpaw`, reusing the two Apple keys
+      RevenueCat already held for Bondly: In-App Purchase key `7YC94H7836` and App Store
+      Connect API key `89BBJMU2BJ`. Both show Valid credentials.
+- [x] App Store products: all 12 imported. They show "Missing Metadata" until each has
+      its review screenshot in App Store Connect.
+- [x] In Unity, `Assets/Resources/Shop.asset` > **Stores (RevenueCat)** > Revenue Cat
+      Apple Key holds the public SDK key (`appl_...`). It is made to ship inside the app.
+- [ ] Add the **Play Store** app: package name, and upload the service account JSON
+      (see 3. Google).
+- [ ] Play Store products: import the 12, and set each one's type exactly as in the
+      table. **Consumables must be marked Consumable**, or Google will not let players
+      buy coin packs a second time.
+- [ ] Paste the Google public SDK key (`goog_...`) into Revenue Cat Google Key. Until
+      then real-money deals show SOON on Android.
 - [ ] Entitlements and offerings are not needed: the game buys by product ID and
-      restores by product ID.
-- [ ] API keys: copy the two **public SDK keys** (`appl_...` and `goog_...`). They are
-      made to ship inside the app.
-- [ ] In Unity, open `Assets/Resources/Shop.asset` and paste them into **Stores
-      (RevenueCat)**: Revenue Cat Apple Key and Revenue Cat Google Key.
+      restores by product ID. Skip RevenueCat's "Get started" suggestions.
 
 ## 5. Try it
 
