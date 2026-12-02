@@ -11,6 +11,12 @@ and nothing loaded from other sites.
 
 Unity ignores this folder: it is outside `Assets/`.
 
+The pictures in `site/img/` are smaller copies of the game's own art (the animals and
+their rooms, keyboard frames, word scrolls, power-up icons) and simulator screenshots.
+They do not update on their own: when an animal or keyboard is added or its art changes,
+add or replace its picture there and its card in `site/index.html`. The headings use the
+game's font, `site/fonts/GoogleSans-Bold.ttf`, with its licence beside it.
+
 ## 1. Contact email
 
 Both pages give **support@zalstudio.dev**. Make it reach your inbox: Cloudflare

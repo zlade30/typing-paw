@@ -8,118 +8,263 @@
   <link rel="canonical" href="https://typingpaw.zalstudio.dev/">
   <link rel="icon" href="/img/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/img/icon-180.png">
-  <meta name="theme-color" content="#ffe3c2">
+  <meta name="theme-color" content="#a9defa">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Typing Paw">
   <meta property="og:description" content="Type the falling words before they land. A cozy typing game for iPhone and Android.">
   <meta property="og:url" content="https://typingpaw.zalstudio.dev/">
   <meta property="og:image" content="https://typingpaw.zalstudio.dev/img/share.png">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/GoogleSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
-<header class="bar">
+<!-- Shapes drawn once and used across the page. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wave" viewBox="0 0 1440 46" preserveAspectRatio="none"><path d="M0 46V22C180 0 360 40 600 22s420-22 600-2 180 14 240-2v28z"/></symbol>
+  <symbol id="cloud" viewBox="0 0 200 90"><ellipse cx="58" cy="58" rx="46" ry="30"/><circle cx="100" cy="42" r="38"/><circle cx="146" cy="56" r="32"/><rect x="40" y="58" width="130" height="30" rx="15"/></symbol>
+</svg>
+
+<header class="nav">
   <div class="wrap">
-    <a class="brand" href="/"><img src="/img/icon-192.png" alt=""><span>Typing Paw</span></a>
-    <nav>
-      <a href="/support/">Support</a>
-      <a href="/privacy/">Privacy</a>
+    <a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="42" height="42"><span>Typing Paw</span></a>
+    <nav class="links" aria-label="Sections">
+      <a href="#how">How to play</a>
+      <a href="#powers">Power-ups</a>
+      <a href="#friends">Friends</a>
+      <a href="#keyboards">Keyboards</a>
     </nav>
+    <div class="nav-cta">
+      <a class="btn yellow small" href="/support/">Support</a>
+      <a class="btn green small" href="#get">Get the game</a>
+    </div>
   </div>
 </header>
 
 <main>
   <div class="hero">
+    <svg class="cloud c1" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+    <svg class="cloud c2" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+    <svg class="cloud c3" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+    <svg class="cloud c4" viewBox="0 0 200 90" aria-hidden="true"><use href="#cloud"/></svg>
+
+    <span class="word" style="--x:5%;--y:150px;--r:-5deg;--t:6s" aria-hidden="true">cozy</span>
+    <span class="word blue far" style="--x:14%;--y:310px;--r:4deg;--t:7.5s" aria-hidden="true">snow</span>
+    <span class="word red" style="--x:calc(95% - 150px);--y:170px;--r:5deg;--t:6.8s" aria-hidden="true">ember</span>
+    <span class="word green far" style="--x:calc(86% - 150px);--y:330px;--r:-4deg;--t:8s" aria-hidden="true">leaf</span>
+
     <div class="wrap">
-      <div>
-        <img class="logo" src="/img/logo.webp" alt="Typing Paw" width="1290" height="864">
-        <h1>Type the falling words before they land.</h1>
-        <p class="lead">A cozy typing game for your phone. Clear words, keep your combo going, collect animal friends and grab power-ups as the levels get faster.</p>
-        <!-- When the game is live, put each store's link in its href, remove
-             aria-disabled and the "Coming soon" lines, and swap in the stores'
-             official badges. -->
-        <div class="stores">
-          <a class="store" aria-disabled="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5H7zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
-            <span><small>Coming soon on the</small>App Store</span>
-          </a>
-          <a class="store" aria-disabled="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17l9-8.5-9-8.5zm10.5 7.1L7.4 3l10.4 6 -2.3 1.6zm0 2.8 2.3 1.6L7.4 21l8.1-7.6zm3.6-2.3L21 12l-1.9 1-2.4-1 2.4-1z"/></svg>
-            <span><small>Coming soon on</small>Google Play</span>
-          </a>
+      <div class="hero-inner">
+        <img class="logo" src="/img/logo.webp" alt="Typing Paw" width="880" height="589">
+        <h1><span class="l1">Type the falling words</span><span class="l2">before they land!</span></h1>
+        <p>A cozy typing game for your phone, with animal friends, power-ups and keyboards to collect.</p>
+        <div class="cta">
+          <a class="btn yellow big" href="#get">Get the game</a>
+          <a class="btn ghost big" href="#how">How to play</a>
         </div>
-        <p class="soon">Free to play on iPhone and Android.</p>
-      </div>
-      <div class="phones" aria-hidden="true">
-        <div class="phone one"><img src="/img/shot-shop.webp" alt="" width="603" height="1311"></div>
-        <div class="phone two"><img src="/img/shot-game.webp" alt="" width="603" height="1311"></div>
-        <div class="phone three"><img src="/img/shot-home.webp" alt="" width="603" height="1311"></div>
       </div>
     </div>
+
+    <svg class="hills" viewBox="0 0 1440 230" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#c8efae" d="M0 120C240 40 420 60 720 112s480-52 720-12v130H0z"/>
+      <path fill="#9edb85" d="M0 166C300 96 500 156 760 156s420-60 680-6v80H0z"/>
+      <path fill="#fffaf0" d="M0 206c360-26 720 18 1080-6s260-10 360 6v24H0z"/>
+    </svg>
+    <img class="critter a" src="/img/animals/cat.webp" alt="" width="420" height="423">
+    <img class="critter b" src="/img/animals/bunny.webp" alt="" width="420" height="423">
+    <img class="critter c" src="/img/animals/fox.webp" alt="" width="420" height="423">
+    <img class="critter d" src="/img/animals/hedgehog.webp" alt="" width="420" height="423">
   </div>
 
-  <section>
+  <ul class="perks">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ffc93c"/><circle cx="12" cy="12" r="8" fill="none" stroke="#e2a100" stroke-width="1.5"/><path fill="#fff" d="M12 6.5l1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/></svg>Free to play</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2fb36f" d="M12 1.5l8.5 3v6.6c0 5.300-3.600 9.800-8.500 11.400-4.900-1.600-8.500-6.100-8.500-11.400V4.500z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 12l2.800 2.800L16 9.500"/></svg>No account needed</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#f58aa6"><ellipse cx="12" cy="16" rx="5.600" ry="4.600"/><circle cx="5.200" cy="10.500" r="2.300"/><circle cx="9.300" cy="6.200" r="2.400"/><circle cx="14.700" cy="6.200" r="2.400"/><circle cx="18.800" cy="10.500" r="2.300"/></g></svg>20 animal friends</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="1.500" width="12" height="21" rx="3" fill="#4a9df0"/><rect x="8" y="4.500" width="8" height="12.500" rx="1" fill="#fff"/><circle cx="12" cy="19.700" r="1.200" fill="#fff"/></svg>iPhone &amp; Android</li>
+  </ul>
+
+  <section id="how">
     <div class="wrap">
-      <h2>How to play</h2>
+      <h2 class="title">How to play</h2>
       <p class="sub">Simple to pick up, hard to put down.</p>
-      <ol class="how">
-        <li><h3>Words fall</h3><p>Words drop from the top of the screen, a little faster every level.</p></li>
-        <li><h3>Type them</h3><p>Type a word on the keyboard to clear it. Clear words in a row to build a combo.</p></li>
-        <li><h3>Mind the pile</h3><p>Missed words pile up at the bottom. Let it reach the limit and the run is over.</p></li>
+      <ol class="steps">
+        <li><div class="avatar" style="--tint:#ffe6c4"><img src="/img/animals/hamster.webp" alt="" width="420" height="423" loading="lazy"><i>1</i></div><div><h3>Words fall</h3><p>Words drop from the top of the screen, a little faster every level.</p></div></li>
+        <li><div class="avatar" style="--tint:#dfe8f2"><img src="/img/animals/koala.webp" alt="" width="420" height="423" loading="lazy"><i>2</i></div><div><h3>Type them</h3><p>Type a word to clear it. Keep a combo going and fill the Goal bar to level up.</p></div></li>
+        <li><div class="avatar" style="--tint:#ffdbe3"><img src="/img/animals/pig.webp" alt="" width="420" height="423" loading="lazy"><i>3</i></div><div><h3>Mind the pile</h3><p>Missed words pile up. If the pile reaches the Limit, the run is over.</p></div></li>
       </ol>
     </div>
   </section>
 
-  <section class="band">
+  <section class="band" id="powers">
+    <svg class="wave top" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
     <div class="wrap">
-      <h2>Type a power-up</h2>
+      <h2 class="title">Type a power-up</h2>
       <p class="sub">Clear a coloured word to earn its power-up, then type its name to use it.</p>
       <div class="powers">
-        <div class="power ice"><img src="/img/power-ice.png" alt="" width="256" height="256"><b>FREEZE</b><span>Stops every falling word for a few seconds.</span></div>
-        <div class="power fire"><img src="/img/power-fire.png" alt="" width="256" height="256"><b>FLAME</b><span>Burns away your pile of missed words.</span></div>
-        <div class="power slash"><img src="/img/power-slash.png" alt="" width="256" height="256"><b>SLASH</b><span>Cuts every word on screen at once.</span></div>
-        <div class="power slow"><img src="/img/power-slow.png" alt="" width="256" height="256"><b>SLOW</b><span>Makes the words fall slowly for a while.</span></div>
+        <div class="power ice"><img src="/img/power-ice.png" alt="" width="152" height="152" loading="lazy"><b>FREEZE</b><span>Stops every falling word for a few seconds.</span></div>
+        <div class="power fire"><img src="/img/power-fire.png" alt="" width="152" height="152" loading="lazy"><b>FLAME</b><span>Burns away your pile of missed words.</span></div>
+        <div class="power slash"><img src="/img/power-slash.png" alt="" width="152" height="152" loading="lazy"><b>SLASH</b><span>Cuts every word on screen at once.</span></div>
+        <div class="power slow"><img src="/img/power-slow.png" alt="" width="152" height="152" loading="lazy"><b>SLOW</b><span>Makes the words fall slowly for a while.</span></div>
+      </div>
+      <img class="mascot left" src="/img/animals/owl.webp" alt="" width="420" height="423" loading="lazy">
+      <div class="mascot right" aria-hidden="true">
+        <img src="/img/goal.webp" alt="" width="237" height="300" loading="lazy">
+        <img src="/img/limit.webp" alt="" width="237" height="300" loading="lazy">
       </div>
     </div>
+    <svg class="wave bottom" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
+  </section>
+
+  <section id="friends">
+    <div class="wrap">
+      <div class="rail-head">
+        <h2 class="title">Animal friends</h2>
+        <span class="count">20 to collect</span>
+      </div>
+      <p class="sub">Every friend has a typewriter and a room of its own.</p>
+      <div class="rail-box">
+        <button class="arrow prev" type="button" aria-label="Earlier friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="rail" id="friend-rail">
+        <article class="friend"><img src="/img/friends/hedgehog.webp" alt="Hedgehog at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Hedgehog</b><span class="tag gold">Your first friend</span></div></article>
+        <article class="friend"><img src="/img/friends/capybara.webp" alt="Capybara at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Capybara</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/bunny.webp" alt="Bunny at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Bunny</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/cat.webp" alt="Cat at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Cat</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/fox.webp" alt="Fox at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Fox</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/dog.webp" alt="Dog at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Dog</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/hamster.webp" alt="Hamster at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Hamster</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/pig.webp" alt="Pig at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Pig</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/frog.webp" alt="Frog at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Frog</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/chicken.webp" alt="Chicken at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Chicken</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/sheep.webp" alt="Sheep at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Sheep</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/cow.webp" alt="Cow at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Cow</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/squirrel.webp" alt="Squirrel at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Squirrel</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/redpanda.webp" alt="Red Panda at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Red Panda</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/raccoon.webp" alt="Raccoon at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Raccoon</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/owl.webp" alt="Owl at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Owl</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/koala.webp" alt="Koala at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Koala</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/turtle.webp" alt="Turtle at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Turtle</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/pony.webp" alt="Pony at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Pony</b><span class="tag">Unlock with coins</span></div></article>
+        <article class="friend"><img src="/img/friends/lion.webp" alt="Lion at its typewriter, in its room" width="520" height="409" loading="lazy"><div><b>Lion</b><span class="tag">Unlock with coins</span></div></article>
+        </div>
+        <button class="arrow next" type="button" aria-label="More friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="keyboards">
+    <svg class="wave top" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
+    <div class="wrap">
+      <div class="rail-head">
+        <h2 class="title">Keyboards</h2>
+        <span class="count">11 in all</span>
+      </div>
+      <p class="sub">The Classic keyboard, plus ten themes that each have their own look and typing sound.</p>
+      <div class="keys">
+        <div class="key"><img src="/img/keyboards/fireice.webp" alt="" width="400" height="264" loading="lazy"><b>Fire &amp; Ice</b></div>
+        <div class="key"><img src="/img/keyboards/forest.webp" alt="" width="400" height="264" loading="lazy"><b>Forest</b></div>
+        <div class="key"><img src="/img/keyboards/ocean.webp" alt="" width="400" height="264" loading="lazy"><b>Ocean</b></div>
+        <div class="key"><img src="/img/keyboards/night.webp" alt="" width="400" height="264" loading="lazy"><b>Starry Night</b></div>
+        <div class="key"><img src="/img/keyboards/sakura.webp" alt="" width="400" height="264" loading="lazy"><b>Sakura</b></div>
+        <div class="key"><img src="/img/keyboards/autumn.webp" alt="" width="400" height="264" loading="lazy"><b>Autumn</b></div>
+        <div class="key"><img src="/img/keyboards/winter.webp" alt="" width="400" height="264" loading="lazy"><b>Winter</b></div>
+        <div class="key"><img src="/img/keyboards/space.webp" alt="" width="400" height="264" loading="lazy"><b>Space</b></div>
+        <div class="key"><img src="/img/keyboards/beach.webp" alt="" width="400" height="264" loading="lazy"><b>Beach</b></div>
+        <div class="key"><img src="/img/keyboards/candy.webp" alt="" width="400" height="264" loading="lazy"><b>Candy</b></div>
+      </div>
+    </div>
+    <svg class="wave bottom" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>Make it yours</h2>
-      <p class="sub">Earn coins as you play and spend them in the shop.</p>
-      <div class="facts">
-        <div><strong>20</strong><span>animal friends to collect, from a hedgehog to a lion</span></div>
-        <div><strong>11</strong><span>keyboards, from Sakura to Space, each with its own sound</span></div>
-        <div><strong>100+</strong><span>levels that keep getting faster</span></div>
+      <h2 class="title">A look inside</h2>
+      <p class="sub">A cozy room, a typewriter and a friend.</p>
+      <div class="feature">
+        <div class="phones" aria-hidden="true">
+          <div class="phone one"><img src="/img/shot-shop.webp" alt="" width="603" height="1311" loading="lazy"></div>
+          <div class="phone two"><img src="/img/shot-game.webp" alt="" width="603" height="1311" loading="lazy"></div>
+          <div class="phone three"><img src="/img/shot-home.webp" alt="" width="603" height="1311" loading="lazy"></div>
+        </div>
+        <div>
+          <h3>Cozy rooms, <em>quick fingers</em></h3>
+          <p>Earn coins as you play and spend them in the shop on new friends, keyboards and power-ups. There are more than 100 levels, and each one is a little faster than the last.</p>
+          <a class="btn yellow" href="#get">Get the game</a>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="band">
+  <section class="get" id="get">
     <div class="wrap">
-      <h2>A look inside</h2>
-      <p class="sub">Swipe through.</p>
-      <div class="shots">
-        <img src="/img/shot-home.webp" alt="The home screen with the Play button" width="603" height="1311" loading="lazy">
-        <img src="/img/shot-game.webp" alt="Words falling over a cozy room, with the keyboard below" width="603" height="1311" loading="lazy">
-        <img src="/img/shot-powerup.webp" alt="Falling words frozen in ice by the Freeze power-up" width="603" height="1311" loading="lazy">
-        <img src="/img/shot-shop.webp" alt="The shop with animal friends to pick" width="603" height="1311" loading="lazy">
-        <img src="/img/shot-themes.webp" alt="Choosing a keyboard" width="603" height="1311" loading="lazy">
+      <h2 class="title">Typing on the go!</h2>
+      <p>Typing Paw is coming soon to iPhone and Android, and it is free to play.</p>
+      <!-- When the game is live, put each store's link in its href, remove
+           aria-disabled and the "Coming soon" lines, and swap in the stores'
+           official badges. -->
+      <div class="stores">
+        <a class="store" aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5H7zm5 14.200a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+          <span><small>Coming soon on the</small>App Store</span>
+        </a>
+        <a class="store" aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500v17l9-8.500-9-8.500zm10.500 7.100L7.400 3l10.400 6-2.300 1.600zm0 2.800 2.300 1.600L7.400 21l8.100-7.600zm3.600-2.300L21 12l-1.900 1-2.400-1 2.400-1z"/></svg>
+          <span><small>Coming soon on</small>Google Play</span>
+        </a>
       </div>
+      <p class="note">No account, no sign-up. Just open it and type.</p>
     </div>
+    <img class="pal left" src="/img/animals/redpanda.webp" alt="" width="420" height="423" loading="lazy">
+    <img class="pal right" src="/img/animals/lion.webp" alt="" width="420" height="423" loading="lazy">
   </section>
 </main>
 
 <footer>
+  <svg class="wave top" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true"><use href="#wave"/></svg>
   <div class="wrap">
-    <span>© 2026 Zal Studio</span>
-    <nav>
-      <a href="/support/">Support</a>
-      <a href="/privacy/">Privacy policy</a>
-    </nav>
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="42" height="42"><span>Typing Paw</span></a>
+        <p>A cozy typing game for iPhone and Android, made by Zal Studio.</p>
+      </div>
+      <div>
+        <h4>The game</h4>
+        <ul>
+          <li><a href="#how">How to play</a></li>
+          <li><a href="#powers">Power-ups</a></li>
+          <li><a href="#friends">Animal friends</a></li>
+          <li><a href="#keyboards">Keyboards</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Help</h4>
+        <ul>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/support/">Restore purchases</a></li>
+          <li><a href="mailto:support@zalstudio.dev">Contact us</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="copy">© 2026 Zal Studio. All rights reserved.</p>
   </div>
 </footer>
+
+<script>
+  // The arrows beside the row of friends scroll it by about three cards.
+  (function () {
+    var rail = document.getElementById("friend-rail");
+    if (!rail) return;
+    function go(dir) { rail.scrollBy({ left: dir * Math.max(260, rail.clientWidth * 0.7), behavior: "smooth" }); }
+    document.querySelector(".arrow.prev").addEventListener("click", function () { go(-1); });
+    document.querySelector(".arrow.next").addEventListener("click", function () { go(1); });
+  })();
+</script>
 
 </body>
 </html>

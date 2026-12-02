@@ -8,18 +8,25 @@
   <link rel="canonical" href="https://typingpaw.zalstudio.dev/privacy/">
   <link rel="icon" href="/img/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/img/icon-180.png">
-  <meta name="theme-color" content="#fff7ea">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="/fonts/GoogleSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
-<header class="bar">
+<header class="nav">
   <div class="wrap">
-    <a class="brand" href="/"><img src="/img/icon-192.png" alt=""><span>Typing Paw</span></a>
-    <nav>
-      <a href="/support/">Support</a>
-      <a href="/privacy/" aria-current="page">Privacy</a>
+    <a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="42" height="42"><span>Typing Paw</span></a>
+    <nav class="links" aria-label="Sections">
+      <a href="/#how">How to play</a>
+      <a href="/#powers">Power-ups</a>
+      <a href="/#friends">Friends</a>
+      <a href="/#keyboards">Keyboards</a>
     </nav>
+    <div class="nav-cta">
+      <a class="btn yellow small" href="/support/">Support</a>
+      <a class="btn green small" href="/#get">Get the game</a>
+    </div>
   </div>
 </header>
 
@@ -91,12 +98,38 @@
 </main>
 
 <footer>
+  <svg class="wave top" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V22C180 0 360 40 600 22s420-22 600-2 180 14 240-2v28z"/></svg>
   <div class="wrap">
-    <span>© 2026 Zal Studio</span>
-    <nav>
-      <a href="/">Home</a>
-      <a href="/support/">Support</a>
-    </nav>
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img src="/img/icon-192.png" alt="" width="42" height="42"><span>Typing Paw</span></a>
+        <p>A cozy typing game for iPhone and Android, made by Zal Studio.</p>
+      </div>
+      <div>
+        <h4>The game</h4>
+        <ul>
+          <li><a href="/#how">How to play</a></li>
+          <li><a href="/#powers">Power-ups</a></li>
+          <li><a href="/#friends">Animal friends</a></li>
+          <li><a href="/#keyboards">Keyboards</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Help</h4>
+        <ul>
+          <li><a href="/support/">Support</a></li>
+          <li><a href="/support/">Restore purchases</a></li>
+          <li><a href="mailto:support@zalstudio.dev">Contact us</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/privacy/">Privacy policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="copy">© 2026 Zal Studio. All rights reserved.</p>
   </div>
 </footer>
 
