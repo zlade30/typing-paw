@@ -3,8 +3,12 @@
 #
 #   tools/build-android.sh
 #
-# It asks for the upload key's password and passes it straight to the build; the password
-# is not saved anywhere. Close the Unity editor on this project first.
+# The upload key's password is never written into the project. Save it once in the Mac's
+# Keychain and the build reads it from there:
+#
+#   security add-generic-password -a "$USER" -s typingpaw-upload-key -w
+#
+# Without that, the script asks for it. Close the Unity editor on this project first.
 #
 # Defaults, each of which can be set in the environment instead:
 #   PAW_KEYSTORE   ~/keys/typingpaw-upload.jks
@@ -18,6 +22,7 @@ set -euo pipefail
 ROOT="${PAW_PROJECT:-$(cd "$(dirname "$0")/.." && pwd)}"
 KEYSTORE="${PAW_KEYSTORE:-$HOME/keys/typingpaw-upload.jks}"
 ALIAS="${PAW_KEY_ALIAS:-typingpaw}"
+KEYCHAIN_ITEM="${PAW_KEYCHAIN_ITEM:-typingpaw-upload-key}"
 VERSION_FILE="$ROOT/ProjectSettings/ProjectVersion.txt"
 EDITOR_VERSION="$(sed -n 's/^m_EditorVersion: //p' "$VERSION_FILE")"
 UNITY="${UNITY:-/Applications/Unity/Hub/Editor/$EDITOR_VERSION/Unity.app/Contents/MacOS/Unity}"
@@ -31,7 +36,13 @@ if ps ax -o command | grep -i "[U]nity.app/Contents/MacOS/Unity" | grep -iqF -- 
   fail "this project is open in the Unity editor. Close it and run again."
 fi
 
+# The password comes from the Mac's Keychain if it was saved there (see the top of this
+# file), and is asked for otherwise.
 if [ -z "${PAW_KEYSTORE_PASS:-}" ]; then
+  PAW_KEYSTORE_PASS="$(security find-generic-password -s "$KEYCHAIN_ITEM" -w 2>/dev/null || true)"
+fi
+if [ -z "${PAW_KEYSTORE_PASS:-}" ]; then
+  [ -t 0 ] || fail "no password saved in the Keychain as '$KEYCHAIN_ITEM', and no terminal to ask in."
   read -r -s -p "Password for $(basename "$KEYSTORE"): " PAW_KEYSTORE_PASS
   echo
 fi
