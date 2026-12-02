@@ -98,9 +98,13 @@ new phone. Consumables are used up and do not come back.
       Double Coins, Unlimited Saves, All Keyboards, Everything, Starter Pack, Friends
       Pack, Power-up Crate, 5 Save Points, and Handful / Pouch / Chest / Treasure of
       Coins.
-- [ ] A Google Cloud **service account** with access to the app in Play Console
-      (Users and permissions: view financial data, manage orders), and its JSON key file
-      (for RevenueCat).
+- [x] A Google Cloud **service account** with access to the app in Play Console. Done
+      2 December 2026: Google Cloud project **Typing Paw** (`typing-paw`) with the Google
+      Play Android Developer API and Google Play Developer Reporting API on; service
+      account `revenuecat@typing-paw.iam.gserviceaccount.com` with roles Pub/Sub Editor and
+      Monitoring Viewer; invited in Play Console to Typing Paw only (view app information,
+      view financial data, manage orders and subscriptions). Its JSON key file is with you
+      and in RevenueCat; keep it out of this repo.
 - [ ] Settings > License testing: add your Google account as a tester.
 
 ## 4. RevenueCat
@@ -114,13 +118,17 @@ new phone. Consumables are used up and do not come back.
       its review screenshot in App Store Connect.
 - [x] In Unity, `Assets/Resources/Shop.asset` > **Stores (RevenueCat)** > Revenue Cat
       Apple Key holds the public SDK key (`appl_...`). It is made to ship inside the app.
-- [ ] Add the **Play Store** app: package name, and upload the service account JSON
-      (see 3. Google).
-- [ ] Play Store products: import the 12, and set each one's type exactly as in the
-      table. **Consumables must be marked Consumable**, or Google will not let players
-      buy coin packs a second time.
-- [ ] Paste the Google public SDK key (`goog_...`) into Revenue Cat Google Key. Until
-      then real-money deals show SOON on Android.
+- [x] Add the **Play Store** app. Done 2 December 2026: "Typing Paw (Play Store)"
+      (`app42dc30a3ee`), package `com.zalstudio.typingpaw`, with the service account JSON.
+- [ ] Its credentials showed "need attention" right after saving: a new service account
+      can take up to about a day before Google accepts it for purchases. Press **Check
+      again** on the app's page in RevenueCat until it passes. (Reading the product
+      catalog already worked.)
+- [x] Play Store products: all 12 imported, each typed as in the table (8 Consumable,
+      4 Non-consumable).
+- [x] Revenue Cat Google Key in `Shop.asset` holds the public SDK key (`goog_...`).
+- [ ] Optional: Google developer notifications (Connect to Google on the Play app's
+      page) so RevenueCat hears about purchases and refunds at once.
 - [ ] Entitlements and offerings are not needed: the game buys by product ID and
       restores by product ID. Skip RevenueCat's "Get started" suggestions.
 
