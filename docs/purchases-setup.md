@@ -58,13 +58,15 @@ new phone. Consumables are used up and do not come back.
 - [x] Google Play Console: create the app with that package name. Done 2 December
       2026: "Typing Paw", a free game, English (United States).
 - [ ] Set up a **payments profile** (merchant account).
-- [ ] Make the upload key, once. Keep the file and its password backed up somewhere
+- [x] Make the upload key, once (done 2 December 2026; its password is in the Mac's
+      Keychain as `typingpaw-upload-key`). Keep the file and its password backed up somewhere
       safe, outside this repo:
       `keytool -genkeypair -v -keystore ~/keys/typingpaw-upload.jks -alias typingpaw -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Zal Studio"`
-- [ ] Build the signed **AAB** with `tools/build-android.sh` (it asks for the key's
-      password and saves it nowhere; close the Unity editor first). The bundle lands in
+- [x] Build the signed **AAB** with `tools/build-android.sh` (it reads the key's
+      password from the Keychain, or asks for it; close the Unity editor first). The bundle lands in
       `Builds/`. Raise Bundle Version Code before every later upload.
-- [ ] Upload the AAB to **Internal testing**. Google allows creating products only after
+- [x] Upload the AAB to **Internal testing** (1.0.0, build 1, published 2 December
+      2026; no testers added yet). Google allows creating products only after
       a build with billing has been uploaded.
 - [ ] Monetize > Products > **In-app products**: create the 12 from the table, same IDs
       and prices, and activate them.
