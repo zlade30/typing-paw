@@ -220,14 +220,14 @@ section { position: relative; padding: 70px 0; }
 .arrow:hover { background: var(--blue); }
 
 /* Keyboards: each theme's frame on its own tile. */
-.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .key {
-  background: #fff; border-radius: 20px; padding: 14px 12px 12px; text-align: center;
-  box-shadow: var(--shadow); border: 3px solid #fff; transition: transform .18s ease;
+  flex: 0 1 calc(25% - 14px); background: #fff; border-radius: 20px; padding: 8px 8px 12px; text-align: center;
+  box-shadow: var(--shadow); transition: transform .18s ease;
 }
 .key:hover { transform: translateY(-4px); }
-.key img { width: 100%; aspect-ratio: 400 / 264; object-fit: contain; }
-.key b { display: block; font-family: var(--display); font-size: 15px; color: var(--ink); margin-top: 8px; }
+.key img { width: 100%; aspect-ratio: 520 / 330; object-fit: cover; border-radius: 14px; }
+.key b { display: block; font-family: var(--display); font-size: 16px; color: var(--ink); margin-top: 10px; }
 
 /* The wide banner: words on one side, the game on the other. */
 .feature {
@@ -322,7 +322,7 @@ footer a:hover { color: #fff; text-decoration: underline; }
   .word { display: none; }
   .critter.b, .critter.d { display: none; }
   .critter.a, .critter.c { width: 200px; }
-  .keys { grid-template-columns: repeat(4, 1fr); }
+  .key { flex-basis: calc(33.333% - 12px); }
   .get .pal { width: 160px; bottom: -48px; }
 }
 
@@ -341,7 +341,8 @@ footer a:hover { color: #fff; text-decoration: underline; }
   .rail-head { flex-direction: column; gap: 12px; }
   .rail-head .count { position: static; transform: none; }
   .arrow { display: none; }
-  .keys { grid-template-columns: repeat(2, 1fr); }
+  .keys { gap: 14px; }
+  .key { flex-basis: calc(50% - 7px); }
   .feature { grid-template-columns: 1fr; padding: 32px 22px 0; text-align: center; }
   .phones { height: 300px; max-width: 400px; width: 100%; margin: 6px auto 0; order: 2; }
   .phone { width: 160px; border-width: 6px; border-radius: 26px; }
