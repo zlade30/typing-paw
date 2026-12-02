@@ -163,7 +163,8 @@ new phone. Consumables are used up and do not come back.
   - [ ] Each deal and coin pack shows the store's price (in local currency) and buys.
         Android, 2 December 2026 (PawPlay emulator, test card, prices in pesos): bought
         and given correctly: Starter Pack (+1,000 coins, picked an animal and a keyboard,
-        then gone from Deals), Double Coins, Unlimited Saves (Save Points show ∞), Friends
+        then gone from Deals), Double Coins (a run of 444 points paid +10 coins, twice
+        the usual 5 at 84 points a coin), Unlimited Saves (Save Points show ∞), Friends
         Pack (5 animal picks), All Keyboards, Power-up Crate (+5 of each), Everything (all
         animals), and the Pony coin deal. Not tested: 5 Save Points, because the Deals
         page hides it once Unlimited Saves is owned; test it on the iPhone first, or with
