@@ -40,12 +40,13 @@ new phone. Consumables are used up and do not come back.
 
 ## 2. Apple
 
-- [ ] Apple Developer Program membership.
-- [ ] Register the app ID (Certificates, Identifiers & Profiles). In-App Purchase is on
-      by default.
-- [ ] App Store Connect: create the app with that bundle ID.
-- [ ] Agreements, Tax and Banking: sign the **Paid Apps** agreement and fill in tax and
-      bank details. Products cannot be bought until this is active.
+- [x] Apple Developer Program membership.
+- [x] Register the app ID (Certificates, Identifiers & Profiles). In-App Purchase is on
+      by default. Done 2 December 2026.
+- [x] App Store Connect: create the app with that bundle ID. Done 2 December 2026:
+      "Typing Paw", English (U.S.), SKU `typingpaw`, Apple ID `6841741380`.
+- [x] Agreements, Tax and Banking: the **Paid Apps** agreement, bank account and tax
+      forms are all Active.
 - [ ] Create the 12 in-app purchases from the table (type, product ID, price, a display
       name and description, and a review screenshot of the shop).
 - [ ] Users and Access > Integrations > **In-App Purchase** key: create one and download
