@@ -68,8 +68,12 @@ new phone. Consumables are used up and do not come back.
 - [x] Upload the AAB to **Internal testing** (1.0.0, build 1, published 2 December
       2026; no testers added yet). Google allows creating products only after
       a build with billing has been uploaded.
-- [ ] Monetize > Products > **In-app products**: create the 12 from the table, same IDs
-      and prices, and activate them.
+- [x] Monetize with Play > Products > **One-time products**: all 12 created and Active
+      on 2 December 2026, each with one purchase option `buy` (Backwards compatible),
+      priced in USD and converted by Google for 174 countries. Names in the store:
+      Double Coins, Unlimited Saves, All Keyboards, Everything, Starter Pack, Friends
+      Pack, Power-up Crate, 5 Save Points, and Handful / Pouch / Chest / Treasure of
+      Coins.
 - [ ] A Google Cloud **service account** with access to the app in Play Console
       (Users and permissions: view financial data, manage orders), and its JSON key file
       (for RevenueCat).
