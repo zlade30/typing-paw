@@ -226,7 +226,7 @@ section { position: relative; padding: 70px 0; }
   box-shadow: var(--shadow); transition: transform .18s ease;
 }
 .key:hover { transform: translateY(-4px); }
-.key img { width: 100%; aspect-ratio: 520 / 330; object-fit: cover; border-radius: 14px; }
+.key img { width: 100%; aspect-ratio: 520 / 420; object-fit: cover; border-radius: 14px; }
 .key b { display: block; font-family: var(--display); font-size: 16px; color: var(--ink); margin-top: 10px; }
 
 /* The wide banner: words on one side, the game on the other. */
