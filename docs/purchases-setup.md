@@ -67,12 +67,13 @@ new phone. Consumables are used up and do not come back.
       | `pawtype.coins1800` | 6841757614 | Pouch of Coins |
       | `pawtype.coins3500` | 6841757745 | Chest of Coins |
       | `pawtype.coins8000` | 6841757789 | Treasure of Coins |
-- [ ] Each of the 12 still needs a **review screenshot** (Review Information, at the
-      bottom of its page): a screenshot of the shop showing that item with its price.
-      They are made (1206 x 2622, one file per product ID) in `Builds/review-screenshots/`,
+- [x] Each of the 12 has its **review screenshot** (Review Information, at the bottom
+      of its page), uploaded 2 December 2026: the shop showing that item with its price.
+      They were made (1206 x 2622, one file per product ID) in `Builds/review-screenshots/`,
       which git ignores: Deals page 1 has Starter Pack, Double Coins and Unlimited Saves;
       page 2 Friends Pack, All Keyboards, Power-up Crate and Save Points; page 3
-      Everything; the Get Coins window the four coin packs. Upload each by hand.
+      Everything; the Get Coins window the four coin packs. They stay "Prepare for
+      Submission" until they go to review with the first app version.
 - [ ] Apple reviews the first in-app purchases together with a new app version: on the
       version page, add them under In-App Purchases before submitting the app.
 - [x] Users and Access > Integrations > **In-App Purchase** key: the team already has
@@ -117,8 +118,10 @@ new phone. Consumables are used up and do not come back.
 - [x] Internal testing > Testers: the same list is ticked, so the track is Active. Join
       and install from https://play.google.com/apps/internaltest/4701168048969010052
       while signed in with that account.
-- [ ] Upload `Builds/TypingPaw-1.0.0-2.aab` to Internal testing. Build 1 was made before
-      the RevenueCat keys, so its deals show SOON.
+- [x] Internal testing release 2 (1.0.0), with the RevenueCat keys, published 2 December
+      2026. (Build 1 was made before the keys, so its deals showed SOON.) Upload a bundle
+      in a release and press **Save as draft** right away: an unsaved draft is thrown
+      away together with its upload.
 
 ## 4. RevenueCat
 
@@ -133,10 +136,8 @@ new phone. Consumables are used up and do not come back.
       Apple Key holds the public SDK key (`appl_...`). It is made to ship inside the app.
 - [x] Add the **Play Store** app. Done 2 December 2026: "Typing Paw (Play Store)"
       (`app42dc30a3ee`), package `com.zalstudio.typingpaw`, with the service account JSON.
-- [ ] Its credentials showed "need attention" right after saving: a new service account
-      can take up to about a day before Google accepts it for purchases. Press **Check
-      again** on the app's page in RevenueCat until it passes. (Reading the product
-      catalog already worked.)
+- [x] Its credentials show **Valid credentials** (they showed "need attention" for the
+      first few hours, as a new service account does).
 - [x] Play Store products: all 12 imported, each typed as in the table (8 Consumable,
       4 Non-consumable).
 - [x] Revenue Cat Google Key in `Shop.asset` holds the public SDK key (`goog_...`).
