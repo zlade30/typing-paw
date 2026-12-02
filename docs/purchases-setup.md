@@ -160,19 +160,23 @@ new phone. Consumables are used up and do not come back.
   after the first release before Play shows it to testers ("Item not found" until then). The payment sheet says it is a test card and charges nothing.
   RevenueCat must show the Play credentials as valid first.
 - Check:
-  - [ ] Each deal and coin pack shows the store's price (in local currency) and buys.
+  - [x] Each deal and coin pack shows the store's price (in local currency) and buys.
         Android, 2 December 2026 (PawPlay emulator, test card, prices in pesos): bought
         and given correctly: Starter Pack (+1,000 coins, picked an animal and a keyboard,
         then gone from Deals), Double Coins (a run of 444 points paid +10 coins, twice
         the usual 5 at 84 points a coin), Unlimited Saves (Save Points show ∞), Friends
         Pack (5 animal picks), All Keyboards, Power-up Crate (+5 of each), Everything (all
         animals), and the Pony coin deal. Not tested: 5 Save Points, because the Deals
-        page hides it once Unlimited Saves is owned; test it on the iPhone first, or with
-        a second tester account. iPhone: not yet.
-  - [ ] Cancel the payment sheet: nothing is given, nothing breaks.
+        page hides it once Unlimited Saves is owned. iPhone, 2 December 2026 (a real
+        iPhone 15 Pro, Sandbox tester "Paw Tester", prices in pesos): 5 Save Points
+        (0 → 5), Starter Pack and Double Coins bought and given with Claude watching;
+        the rest tested by the developer, who reports all working.
+  - [ ] Cancel the payment sheet: nothing is given, nothing breaks. iPhone: seen on
+        2 December 2026 (a cancelled password prompt gave nothing and the shop carried
+        on). Android: not tried.
   - [ ] Buy a coin pack twice. Android: done 2 December 2026 on the PawPlay emulator
         (Google Play image) with the test card, 500 coins each time (50 → 550 → 1,050).
-        iPhone: not yet.
+        iPhone: not confirmed separately.
   - [ ] Delete the app, install again: Double Coins, Unlimited Saves, All Keyboards and
         Everything come back on their own, and with Settings > Restore Purchases.
 
