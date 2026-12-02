@@ -63,18 +63,25 @@ the real ids it asks at every launch, shows the message only where it is needed,
 - [ ] Set https://typingpaw.zalstudio.dev/ as the developer website on both store
       listings, so AdMob can find it. Without it ads still show, but earn less.
 
-## 4. Who the game is for
+## 4. Who the game is for: 13 and over
 
-Decide this once, and say the same everywhere (the stores' forms, AdMob, the privacy
-policy):
+Decided 2 December 2026: **13 and over**, not made for children. Say the same
+everywhere:
 
-- **13 and over** (not made for children): the simplest. Nothing more to do in the
-  game.
-- **All ages, children included**: Google Play's Families policy and Apple's Kids rules
-  then apply. Ads must be marked child-directed (no advertising ID, no personalised
-  ads), which is one line in `RewardedAds.StartAds`
-  (`TagForChildDirectedTreatment = TagForChildDirectedTreatment.True`), and the privacy
-  policy's Ads section must be changed to match.
+- The game: nothing to change. Ads are not marked child-directed.
+- The privacy policy's Children section says 13 and over, not directed at children
+  under 13.
+- Google Play > App content > **Target audience and content**: pick only 13–15, 16–17
+  and 18+, and answer that the store listing is not made to appeal to children. Play
+  reviews the listing too: cute animals can lead Google to ask for it to be treated as
+  appealing to children, so keep the screenshots and description about typing practice.
+- App Store Connect: do not pick the Kids category. The age rating comes from the
+  content questionnaire (it rates content, not who the game is for).
+
+Should this ever change to include children, Google Play's Families policy and Apple's
+Kids rules apply: ads must then be marked child-directed, one line in
+`RewardedAds.StartAds` (`TagForChildDirectedTreatment = TagForChildDirectedTreatment.True`),
+and the privacy policy must change to match.
 
 Either way the game only asks for ads rated **G** (general audiences).
 
