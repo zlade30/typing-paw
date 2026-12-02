@@ -75,8 +75,9 @@ put_back() {
 }
 trap put_back EXIT
 
-# Google's sample ad ids only ever show test ads, which earn nothing: fine for a test
-# build, wrong for a release. See docs/ads-setup.md.
+# Google's sample ad ids only ever show test ads, which earn nothing: wrong for a
+# release. The real ids are in; this catches them being swapped back by mistake.
+# See docs/ads-setup.md.
 if grep -qs "ca-app-pub-3940256099942544" "$ROOT/Assets/Resources/Shop.asset" \
      "$ROOT/Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset"; then
   echo "warning: this build still has Google's TEST ad ids. It will show test ads only."

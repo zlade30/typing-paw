@@ -46,6 +46,24 @@ namespace PawType
             }
         }
 
+        /// <summary>
+        /// The ad unit ads are loaded from. A development build always loads Google's test
+        /// ads, so trying the game on our own phones never touches real ads (AdMob can
+        /// suspend an account for that). Release builds load from <see cref="UnitId"/>.
+        /// </summary>
+        static string LoadId
+        {
+            get
+            {
+                if (!Debug.isDebugBuild) return UnitId;
+#if UNITY_IOS
+                return SamplePublisher + "/1712485313";
+#else
+                return SamplePublisher + "/5224354917";
+#endif
+            }
+        }
+
         /// <summary>This platform's rewarded ad unit id; empty when ads are not set up.</summary>
         static string UnitId
         {
@@ -170,7 +188,7 @@ namespace PawType
         {
             if (_ready) return;
             _ready = true;
-            Debug.Log("[PawType] Ads ready");
+            Debug.Log("[PawType] Ads ready" + (LoadId != UnitId ? " (test ads: development build)" : ""));
             Load();
         }
 
@@ -190,7 +208,7 @@ namespace PawType
             if (!_ready || _loading || _ad != null) return;
             _loading = true;
             _retryAt = -1f;
-            RewardedAd.Load(UnitId, new AdRequest(), delegate (RewardedAd ad, LoadAdError error)
+            RewardedAd.Load(LoadId, new AdRequest(), delegate (RewardedAd ad, LoadAdError error)
             {
                 OnMain(delegate { Loaded(ad, error); });
             });

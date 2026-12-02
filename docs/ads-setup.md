@@ -14,30 +14,29 @@ The ads come from Google AdMob through the Google Mobile Ads Unity plugin
 `Assets/Scripts/RewardedAds.cs`. In the Unity editor a stand-in "Test ad" panel plays
 instead.
 
-**Right now the project holds Google's sample ids, which show test ads only and earn
-nothing.** The steps below swap in the real ones. `tools/build-android.sh` warns while
-the sample ids are still there.
+The real AdMob ids are in (set up 2 December 2026). **Development builds still load
+Google's test ads** (`RewardedAds.LoadId`), so trying the game on our own phones never
+touches real ads; release builds (`tools/build-android.sh`, or any build without
+Development Build ticked) load the real ones.
 
 ## 1. AdMob account and apps
 
-- [ ] Create or sign in to an AdMob account at https://admob.google.com with the
-      developer's Google account. It is free. Fill in the payments details when asked
-      (Google pays once earnings pass $100).
-- [ ] Apps > **Add app**, twice: Android and iOS. While the game is not in the stores
-      yet, answer "No" to "Is the app listed on a supported app store?" and name it
-      Typing Paw. Link each to its store listing later (App settings > App stores), once
-      the game is live.
-- [ ] In each app: Ad units > Add ad unit > **Rewarded**. Name it "Rewarded". Leave the
-      reward settings as they are (the game decides the reward itself).
+- [x] AdMob account (publisher `pub-5178225552865435`), on the developer's Google
+      account. Fill in the payments details when AdMob asks (Google pays once
+      earnings pass $100).
+- [x] Two apps, both named Typing Paw and added as "not listed in a store yet".
+      **Once the game is live, link each to its store listing** (Apps > the app > App
+      settings > Add store): until then AdMob shows "Requires review / Limited ad
+      serving", and the review only starts after the link.
+- [x] One **Rewarded** ad unit in each, named "Rewarded", reward settings left as they
+      are (the game decides the reward itself). New ad units can take an hour to fill.
 
-That gives four ids:
-
-| What | Looks like | Where it goes |
+| What | Id | Where it is |
 |---|---|---|
-| Android app id | `ca-app-pub-…~…` | Unity: Assets > Google Mobile Ads > Settings |
-| iOS app id | `ca-app-pub-…~…` | the same window |
-| Android rewarded ad unit id | `ca-app-pub-…/…` | `Assets/Resources/Shop.asset` > Ads (AdMob) |
-| iOS rewarded ad unit id | `ca-app-pub-…/…` | the same |
+| Android app id | `ca-app-pub-5178225552865435~2269126918` | Unity: Assets > Google Mobile Ads > Settings |
+| iOS app id | `ca-app-pub-5178225552865435~1651013963` | the same window |
+| Android rewarded ad unit | `ca-app-pub-5178225552865435/3091253990` | `Assets/Resources/Shop.asset` > Ads (AdMob) |
+| iOS rewarded ad unit | `ca-app-pub-5178225552865435/1427440656` | the same |
 
 They are not secrets: they ship inside the app. Leaving an ad unit id empty turns ads
 off on that platform (the ad buttons then stay hidden or greyed).
@@ -47,21 +46,22 @@ off on that platform (the ad buttons then stay hidden or greyed).
 Players in the EEA, the UK and Switzerland must be asked before ads are loaded. The
 game does the asking with Google's own window, but the message has to exist first:
 
-- [ ] AdMob > **Privacy & messaging** > European regulations > Create message, for
-      both apps. Pick the privacy policy URL
-      (https://typingpaw.zalstudio.dev/privacy/) and publish it.
+- [x] AdMob > **Privacy & messaging** > European regulations: "Typing Paw consent",
+      for both apps, privacy policy https://typingpaw.zalstudio.dev/privacy/, English.
+      Buttons: Consent, Do not consent (on in every country), Manage options.
+      Published 2 December 2026.
 - [ ] Optional: the same for US state regulations.
 
-With the sample ids the game skips this step, since they belong to no account. With
-real ids it asks at every launch, shows the message only where it is needed, and adds an
+With Google's sample ids the game skips this step, since they belong to no account. With
+the real ids it asks at every launch, shows the message only where it is needed, and adds an
 **Ad Privacy** button to Settings for players who have choices to change.
 
 ## 3. app-ads.txt
 
-- [ ] AdMob shows a line to publish (Apps > app-ads.txt). Put it in `site/app-ads.txt`
-      so it is served at https://typingpaw.zalstudio.dev/app-ads.txt, and set that
-      website as the developer website on both store listings. Without it ads still
-      show, but earn less.
+- [x] `site/app-ads.txt` holds AdMob's line, so it is served at
+      https://typingpaw.zalstudio.dev/app-ads.txt once the site is hosted.
+- [ ] Set https://typingpaw.zalstudio.dev/ as the developer website on both store
+      listings, so AdMob can find it. Without it ads still show, but earn less.
 
 ## 4. Who the game is for
 
@@ -109,15 +109,16 @@ Tested with Google's sample ids on 2 December 2026:
       Google's Swift packages), Info.plist carries the app id and 50 SKAdNetwork ids,
       and a test ad loads at start-up (seen in the phone's log). Watching one in each
       of the three places is still to be checked by hand.
-- [ ] The consent message and the Ad Privacy button: they need real ids and a
-      published message, so they are untested. Settings was only checked for layout
-      with the button forced on.
+- [ ] The consent message and the Ad Privacy button: the message is published, but
+      it shows only to players in Europe, the UK and Switzerland, so it has not been
+      seen in the game yet. Settings was only checked for layout with the button
+      forced on.
 - [ ] Closing an ad before its end gives nothing: Google's test ad has no early close
       button, so this is unchecked.
 
 - Test ads say "Test Ad" in a corner. Never tap through real ads on your own app:
-  AdMob can suspend an account for it. With the real ids in, either keep using the
-  sample ids for testing or add your phone as a test device (AdMob > Settings > Test
-  devices).
+  AdMob can suspend an account for it. Development builds load test ads on their own;
+  to try a release build on your phone, first add the phone as a test device (AdMob >
+  Settings > Test devices). Emulators always get test ads.
 - Check each of the three places: the ad opens, the music stops while it plays, closing
   it early gives nothing, watching to the end gives the reward once.
