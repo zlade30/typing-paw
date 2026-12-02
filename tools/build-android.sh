@@ -26,7 +26,10 @@ fail() { echo "error: $*" >&2; exit 1; }
 
 [ -x "$UNITY" ] || fail "Unity $EDITOR_VERSION not found at $UNITY (set UNITY to its path)."
 [ -f "$KEYSTORE" ] || fail "no keystore at $KEYSTORE (set PAW_KEYSTORE to its path)."
-[ ! -e "$ROOT/Temp/UnityLockfile" ] || fail "this project is open in the Unity editor. Close it and run again."
+# Only a running editor counts: Unity leaves Temp/UnityLockfile behind when it crashes.
+if ps ax -o command | grep -i "[U]nity.app/Contents/MacOS/Unity" | grep -iqF -- "-projectpath $ROOT"; then
+  fail "this project is open in the Unity editor. Close it and run again."
+fi
 
 if [ -z "${PAW_KEYSTORE_PASS:-}" ]; then
   read -r -s -p "Password for $(basename "$KEYSTORE"): " PAW_KEYSTORE_PASS
