@@ -161,8 +161,13 @@ new phone. Consumables are used up and do not come back.
   RevenueCat must show the Play credentials as valid first.
 - Check:
   - [ ] Each deal and coin pack shows the store's price (in local currency) and buys.
-        Android, 2 December 2026: the Deals page and Get Coins showed Play's prices in
-        pesos (the tester account is in the Philippines).
+        Android, 2 December 2026 (PawPlay emulator, test card, prices in pesos): bought
+        and given correctly: Starter Pack (+1,000 coins, picked an animal and a keyboard,
+        then gone from Deals), Double Coins, Unlimited Saves (Save Points show ∞), Friends
+        Pack (5 animal picks), All Keyboards, Power-up Crate (+5 of each), Everything (all
+        animals), and the Pony coin deal. Not tested: 5 Save Points, because the Deals
+        page hides it once Unlimited Saves is owned; test it on the iPhone first, or with
+        a second tester account. iPhone: not yet.
   - [ ] Cancel the payment sheet: nothing is given, nothing breaks.
   - [ ] Buy a coin pack twice. Android: done 2 December 2026 on the PawPlay emulator
         (Google Play image) with the test card, 500 coins each time (50 → 550 → 1,050).
