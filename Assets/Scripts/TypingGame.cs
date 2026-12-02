@@ -203,11 +203,11 @@ namespace PawType
         [SerializeField] float demoSpawnSeconds = 2.8f;
 
         [Header("Look")]
-        [Tooltip("The LVL and SCORE numbers: light text with a heavy dark rim, on a box.")]
-        [SerializeField] Color hudFigureColor = Color.white;
+        [Tooltip("The LVL and SCORE numbers: brown, on a cream box like the pills'.")]
+        [SerializeField] Color hudFigureColor = new Color(0.36f, 0.22f, 0.12f, 1f);
         [Tooltip("The box behind LVL and SCORE (COMBO's is on the combo effects): its colour, " +
                  "clear for none ...")]
-        [SerializeField] Color hudBoxColor = new Color(0.20f, 0.12f, 0.07f, 0.75f);
+        [SerializeField] Color hudBoxColor = new Color(1f, 0.97f, 0.91f, 0.96f);
         [Tooltip("... how far it reaches past the readout: left, bottom, right, top ...")]
         [SerializeField] Vector4 hudBoxPadding = new Vector4(14f, 2f, 8f, 2f);
         [Tooltip("... and its corners' radius.")]
@@ -243,7 +243,7 @@ namespace PawType
         [Tooltip("The \"+1\" chip on the Keep going? card's ad buttons: one Save Point's worth a watch.")]
         [SerializeField] Vector2 adChipSize = new Vector2(124f, 52f);
         [Tooltip("The small LVL / SCORE words above each number.")]
-        [SerializeField] Color hudCaptionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
+        [SerializeField] Color hudCaptionColor = new Color(0.56f, 0.42f, 0.30f, 1f);
         [Tooltip("Thickness of the dark rim round the LVL and SCORE text.")]
         [SerializeField, Range(0f, 0.5f)] float hudOutline = 0.28f;
         [SerializeField] float hudCaptionSize = 20f;

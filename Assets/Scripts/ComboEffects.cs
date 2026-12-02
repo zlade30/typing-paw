@@ -36,7 +36,7 @@ namespace PawType
         [Tooltip("The box behind COMBO and its timer, like LVL's and SCORE's: its colour " +
                  "(clear for none), its reach past the tile (left, bottom, right, top; the " +
                  "timer's room is added below) and its corners' radius.")]
-        [SerializeField] Color boxColor = new Color(0.20f, 0.12f, 0.07f, 0.75f);
+        [SerializeField] Color boxColor = new Color(1f, 0.97f, 0.91f, 0.96f);
         [SerializeField] Vector4 boxPadding = new Vector4(14f, 6f, 8f, 2f);
         [SerializeField] float boxRadius = 22f;
         [Tooltip("The tile and the points step through these as the multiplier climbs, " +
@@ -49,8 +49,17 @@ namespace PawType
             new Color(0.93f, 0.34f, 0.74f, 1f),   // magenta
             new Color(0.58f, 0.37f, 0.88f, 1f),   // purple
         };
+        [Tooltip("The same steps for the COMBO number itself, deeper so each reads on the " +
+                 "cream box (the bright ones above are for the points flying over the room).")]
+        [SerializeField] Color[] tileHeatColors =
+        {
+            new Color(0.86f, 0.52f, 0.05f, 1f),   // amber
+            new Color(0.24f, 0.60f, 0.20f, 1f),   // green
+            new Color(0.82f, 0.24f, 0.62f, 1f),   // magenta
+            new Color(0.50f, 0.30f, 0.82f, 1f),   // purple
+        };
         [Tooltip("The small COMBO word. The number itself takes the colours above.")]
-        [SerializeField] Color captionColor = new Color(0.98f, 0.94f, 0.86f, 1f);
+        [SerializeField] Color captionColor = new Color(0.56f, 0.42f, 0.30f, 1f);
         [Tooltip("Thickness of the dark rim round the COMBO text. There is no box behind " +
                  "it, so the rim is what keeps it readable over any background.")]
         [SerializeField, Range(0f, 0.5f)] float outline = 0.28f;
@@ -411,7 +420,7 @@ namespace PawType
         /// </summary>
         void Recolour(float heat, float broken = 0f)
         {
-            _value.color = Color.Lerp(HeatColor(heat), brokenColor, broken);
+            _value.color = Color.Lerp(TileHeatColor(heat), brokenColor, broken);
             _caption.color = captionColor;
         }
 
@@ -435,6 +444,13 @@ namespace PawType
             // The maximum is the last colour alone; everything below shares the rest.
             if (heat >= 0.999f) return n - 1;
             return Mathf.Clamp(Mathf.FloorToInt(heat * (n - 1)), 0, n - 2);
+        }
+
+        /// <summary>The step's colour for the number on the cream box.</summary>
+        Color TileHeatColor(float heat)
+        {
+            if (tileHeatColors == null || tileHeatColors.Length == 0) return HeatColor(heat);
+            return tileHeatColors[Mathf.Clamp(Step(heat), 0, tileHeatColors.Length - 1)];
         }
 
         Color HeatColor(float heat)

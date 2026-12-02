@@ -1283,14 +1283,14 @@ MonoBehaviour:
   startingTurtleCharges: 3
   icePowerUpName: Ice
   startingIceCharges: 3
-  hudFigureColor: {r: 1, g: 1, b: 1, a: 1}
-  hudBoxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.55}
+  hudFigureColor: {r: 0.36, g: 0.22, b: 0.12, a: 1}
+  hudBoxColor: {r: 1, g: 0.97, b: 0.91, a: 0.96}
   hudBoxPadding: {x: 14, y: 2, z: 8, w: 2}
   hudBoxRadius: 22
   hudCoinsSize: {x: 150, y: 96}
   hudCoinsAt: {x: -28, y: -130}
   hudCoinsPop: 0.15
-  hudCaptionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
+  hudCaptionColor: {r: 0.56, g: 0.42, b: 0.3, a: 1}
   hudOutline: 0.28
   hudCaptionSize: 20
   hudLevelSize: 64
@@ -2530,7 +2530,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PawType.ComboEffects
   tileCentre: {x: 88, y: -284}
   tileSize: {x: 120, y: 96}
-  boxColor: {r: 0.2, g: 0.12, b: 0.07, a: 0.55}
+  boxColor: {r: 1, g: 0.97, b: 0.91, a: 0.96}
   boxPadding: {x: 14, y: 6, z: 8, w: 2}
   boxRadius: 22
   heatColors:
@@ -2538,7 +2538,7 @@ MonoBehaviour:
   - {r: 0.42, g: 0.8, b: 0.36, a: 1}
   - {r: 0.93, g: 0.34, b: 0.74, a: 1}
   - {r: 0.58, g: 0.37, b: 0.88, a: 1}
-  captionColor: {r: 0.98, g: 0.94, b: 0.86, a: 1}
+  captionColor: {r: 0.56, g: 0.42, b: 0.3, a: 1}
   outline: 0.28
   brokenColor: {r: 0.9, g: 0.22, b: 0.24, a: 1}
   captionSize: 20
