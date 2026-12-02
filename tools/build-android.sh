@@ -59,11 +59,21 @@ LOG="$OUT_DIR/android-build.log"
 mkdir -p "$OUT_DIR"
 rm -f "$OUT"
 
-# Unity rewrites the keystore fields in ProjectSettings as it builds. Put the file back
-# exactly as it was afterwards, so a build never leaves a change to commit.
-KEEP="$(mktemp)"
-cp "$SETTINGS" "$KEEP"
-trap 'cp "$KEEP" "$SETTINGS"; rm -f "$KEEP"' EXIT
+# Unity rewrites a few settings files as it builds (the keystore fields, the render
+# pipeline's build-time filters). Put them back exactly as they were afterwards, so a
+# build never leaves a change to commit.
+KEEP="$(mktemp -d)"
+TOUCHED=(ProjectSettings/ProjectSettings.asset ProjectSettings/UnityConnectSettings.asset
+         Assets/Settings/DefaultVolumeProfile.asset Assets/Settings/Mobile_RPAsset.asset
+         Assets/Settings/PC_RPAsset.asset Assets/Settings/UniversalRenderPipelineGlobalSettings.asset)
+for f in "${TOUCHED[@]}"; do
+  [ -f "$ROOT/$f" ] && { mkdir -p "$KEEP/$(dirname "$f")"; cp "$ROOT/$f" "$KEEP/$f"; }
+done
+put_back() {
+  for f in "${TOUCHED[@]}"; do [ -f "$KEEP/$f" ] && cp "$KEEP/$f" "$ROOT/$f"; done
+  rm -rf "$KEEP"
+}
+trap put_back EXIT
 
 echo "Building Typing Paw $VERSION (build $CODE). This takes several minutes..."
 set +e

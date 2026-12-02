@@ -72,3 +72,6 @@ ehthumbs.db
 # Signing keys never belong in the repo
 *.jks
 *.keystore
+
+# Unity build scratch folder
+.utmp/
