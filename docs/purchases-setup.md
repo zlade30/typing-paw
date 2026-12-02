@@ -55,7 +55,8 @@ new phone. Consumables are used up and do not come back.
 
 ## 3. Google
 
-- [ ] Google Play Console: create the app with that package name.
+- [x] Google Play Console: create the app with that package name. Done 2 December
+      2026: "Typing Paw", a free game, English (United States).
 - [ ] Set up a **payments profile** (merchant account).
 - [ ] Make your own upload key (keystore) and set it in Unity (Publishing Settings), then
       build an **AAB** and upload it to **Internal testing**. Google allows creating
