@@ -40,7 +40,7 @@ MonoBehaviour:
     keySound: 0
   - id: FireIce
     displayName: Fire & Ice
-    price: 1500
+    price: 2000
     keepSceneColours: 0
     panel: {r: 0.990, g: 0.760, b: 0.640, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -66,7 +66,7 @@ MonoBehaviour:
     keySound: 1
   - id: Forest
     displayName: Forest
-    price: 500
+    price: 1000
     keepSceneColours: 0
     panel: {r: 0.990, g: 0.850, b: 0.620, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -92,7 +92,7 @@ MonoBehaviour:
     keySound: 2
   - id: Ocean
     displayName: Ocean
-    price: 500
+    price: 1000
     keepSceneColours: 0
     panel: {r: 0.750, g: 0.950, b: 1.000, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -118,7 +118,7 @@ MonoBehaviour:
     keySound: 3
   - id: Night
     displayName: Starry Night
-    price: 1500
+    price: 2000
     keepSceneColours: 0
     panel: {r: 0.980, g: 0.840, b: 0.980, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -144,7 +144,7 @@ MonoBehaviour:
     keySound: 4
   - id: Sakura
     displayName: Sakura
-    price: 1000
+    price: 1500
     keepSceneColours: 0
     panel: {r: 0.950, g: 0.540, b: 0.640, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -170,7 +170,7 @@ MonoBehaviour:
     keySound: 5
   - id: Autumn
     displayName: Autumn
-    price: 1000
+    price: 1500
     keepSceneColours: 0
     panel: {r: 0.940, g: 0.640, b: 0.390, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -196,7 +196,7 @@ MonoBehaviour:
     keySound: 6
   - id: Winter
     displayName: Winter
-    price: 1000
+    price: 1500
     keepSceneColours: 0
     panel: {r: 0.440, g: 0.650, b: 0.950, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -222,7 +222,7 @@ MonoBehaviour:
     keySound: 7
   - id: Space
     displayName: Space
-    price: 1500
+    price: 2000
     keepSceneColours: 0
     panel: {r: 0.920, g: 0.730, b: 0.980, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -248,7 +248,7 @@ MonoBehaviour:
     keySound: 8
   - id: Beach
     displayName: Beach
-    price: 500
+    price: 1000
     keepSceneColours: 0
     panel: {r: 0.980, g: 0.910, b: 0.740, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
@@ -274,7 +274,7 @@ MonoBehaviour:
     keySound: 9
   - id: Candy
     displayName: Candy
-    price: 1000
+    price: 1500
     keepSceneColours: 0
     panel: {r: 0.980, g: 0.840, b: 0.900, a: 1}
     letterFace: {r: 0.992, g: 0.922, b: 0.859, a: 1}
