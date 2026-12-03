@@ -162,7 +162,7 @@ namespace PawType
         public PowerUpPack[] powerUps = new PowerUpPack[0];
         [Tooltip("The Deals tab, in order.")]
         public Deal[] deals = new Deal[0];
-        [Tooltip("Coins for real money, on the Get Coins card: each its coins, price label and product id. " +
+        [Tooltip("Coins for real money, on the Get Coins card and on a page of their own at the end of the Deals tab: each its coins, price label and product id. " +
                  "Its picture is Resources/Deals/(id)Icon when there is one.")]
         public Deal[] coinPacks = new Deal[0];
         [Tooltip("Coins given for a free pick when the player already owns everything it could be.")]

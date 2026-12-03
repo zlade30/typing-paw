@@ -17,7 +17,7 @@ Typing Paw is a typing game. Words fall from the top of the screen and the playe
 No account, login or sample files are needed. Open the app and tap Play.
 - Type the falling words on the on-screen keyboard. Fill the Goal bar to reach the next level.
 - Clear a coloured word to earn a power-up, then type its name (FREEZE, FLAME, SLASH, SLOW) to use it.
-- Home > Shop: spend coins earned in play on animal friends and keyboards. The Deals page has optional in-app purchases.
+- Home > Shop: spend coins earned in play on animal friends and keyboards. The Deals tab has the optional in-app purchases, with the coin packs on its last page.
 - Home > Themes: choose the animal friend and keyboard to play with.
 - The + next to the coin count opens Get Coins: coin packs (in-app purchases) and an optional rewarded ad.
 - Settings (gear): sound, music, Restore Purchases, and Ad Privacy where the player's region needs it.

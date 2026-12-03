@@ -383,6 +383,8 @@ namespace PawType
             float cw = _cell.x, ch = _cell.y;
             int first = _page * _perPage;
             int onPage = Mathf.Min(_perPage, count - first);
+            // Empty places at the end of a page (before the coin packs' page) hold no card.
+            while (onPage > 0 && items[first + onPage - 1] == null) onPage--;
             // Centre the cards actually on this page, a short last page included.
             int usedRows = Mathf.Max(1, Mathf.CeilToInt(onPage / (float)_cols));
             float totalH = usedRows * ch + (usedRows - 1) * gap;
@@ -398,6 +400,7 @@ namespace PawType
                 var at = new Vector2(-rowW * 0.5f + cw * 0.5f + col * (cw + gap),
                                      midY + totalH * 0.5f - ch * 0.5f - row * (ch + gap));
                 var item = items[first + k];
+                if (item == null) continue;
                 if (item is KeySound) SoundCard((KeySound)item, (KeySound)item == currentSound, at, shop);
                 else if (item is DailyPick)
                 {
@@ -476,6 +479,18 @@ namespace PawType
                 if (shop != null && shop.deals != null)
                     foreach (var d in shop.deals)
                         if (d != null && !DealOwned(d) && !(Progress.UnlimitedSavePoints && OnlySavePoints(d))) items.Add(d);
+                // The coin packs too, the same ones as on the Get Coins card, on a page of
+                // their own after the deals: empty places (null) fill out the deals' last page.
+                if (shop != null && shop.coinPacks != null)
+                {
+                    bool any = false;
+                    foreach (var p in shop.coinPacks) if (p != null) any = true;
+                    if (any)
+                    {
+                        while (_perPage > 1 && items.Count % _perPage != 0) items.Add(null);
+                        foreach (var p in shop.coinPacks) if (p != null) items.Add(p);
+                    }
+                }
             }
             else if (catalog != null && catalog.animals != null)
             {
