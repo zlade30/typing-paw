@@ -2177,7 +2177,6 @@ MonoBehaviour:
   keyLip: 5.5
   spaceLip: 7
   keyCornerRadius: 14
-  framedRowGap: 12
   pressEffects: 1
   pressAmount: 1
   pressSize: 1

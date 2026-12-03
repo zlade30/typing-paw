@@ -103,9 +103,6 @@ namespace PawType
         [SerializeField] float keyLip = 5.5f;
         [SerializeField] float spaceLip = 7f;
         [SerializeField] float keyCornerRadius = 14f;
-        [Tooltip("Gap between key rows when a keyboard theme's frame is shown: tighter, as the " +
-                 "frame's border takes some of the height.")]
-        [SerializeField] float framedRowGap = 12f;
 
         [Header("Press effects")]
         [Tooltip("A pressed key shines, sends a ring out from it and gives off its theme's " +
@@ -135,6 +132,11 @@ namespace PawType
         bool _built;
         Sprite _specialCap, _shiftArmedCap;
         Sprite _frame;                 // the chosen theme's frame, drawn behind the keys
+        Sprite _frameArt;              // the same art, cut so only its plain middle stretches
+        RectTransform _frameRt;        // where it is drawn, behind the keys
+        Image _frameImage;
+        bool _fitting;                 // the panel's height is being set: no refit from inside it
+        static readonly Dictionary<Sprite, Sprite> _cutFrames = new Dictionary<Sprite, Sprite>();
         Vector4 _keysArea;             // where the keys sit in it: left, top, right, bottom
         float _seat;                   // where its solid top starts, as a share down from its top
         float _plainHeight = -1f;      // the panel's height as set up, before any frame grew it
@@ -148,7 +150,11 @@ namespace PawType
         /// </summary>
         public float SurfaceDrop
         {
-            get { return _frame != null ? _seat * ((RectTransform)transform).rect.height : 0f; }
+            get
+            {
+                if (_frameArt == null) return 0f;
+                return _seat * _frameArt.rect.height * FrameScale(((RectTransform)transform).rect.width);
+            }
         }
 
         /// <summary>
@@ -253,16 +259,18 @@ namespace PawType
             {
                 if (_frame != null)
                 {
-                    // The theme's frame fills the keyboard; the keys sit in its open middle.
-                    panel.sprite = _frame;
+                    // The theme's frame is drawn behind the keys, on its own (see AddFrame).
+                    panel.sprite = null;
                     panel.type = Image.Type.Simple;
-                    panel.preserveAspect = false;
-                    panel.color = Color.white;
+                    panel.color = Color.clear;
                 }
                 else UiFactory.Dress(panel, panelColor);
             }
 
             for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
+            _frameRt = null;
+            _frameImage = null;
+            if (_frame != null) AddFrame(rt);
             _keys.Clear();
             _powerUpButtons.Clear();
             _letterLabels.Clear();
@@ -437,6 +445,7 @@ namespace PawType
         void ApplyTheme(ShopCatalog.KeyboardTheme t)
         {
             _frame = null;
+            _frameArt = null;
             _typedTop = _typedFace = _typedLip = _typedText = Color.clear;
             _pressStyle = KeyPressStyle.Sparkles;
             _pressColors = null;
@@ -453,6 +462,10 @@ namespace PawType
             _frame = t.frame;
             _keysArea = t.keysArea;
             _seat = t.seat;
+            // A frame with no open middle to speak of cannot hold the keys: plain panel.
+            if (_frame != null && (_keysArea.z - _keysArea.x < 0.05f || _keysArea.w - _keysArea.y < 0.05f))
+                _frame = null;
+            _frameArt = _frame != null ? CutFrame(_frame, _keysArea) : null;
             panelColor = t.panel;
             letterKeyColor = t.letterFace;
             letterKeyLip = t.letterLip;
@@ -544,10 +557,10 @@ namespace PawType
         }
 
         /// <summary>
-        /// The home bar's height when the keyboard stands on the screen's foot: the plain
+        /// The home bar's height when the keyboard stands on the screen's foot: the
         /// keyboard grows by however much its bottom margin falls short of it, so the bottom
-        /// row sits above the bar at its usual size. A theme's frame already has a deep
-        /// bottom border. Zero in the editor and on phones without a home bar.
+        /// row sits above the bar at its usual size. Zero in the editor and on phones
+        /// without a home bar.
         /// </summary>
         float HomeBar()
         {
@@ -557,29 +570,111 @@ namespace PawType
             return canvas != null ? SafeArea.Bottom((RectTransform)canvas.rootCanvas.transform) : 0f;
         }
 
+        // ------------------------------------------------------------------ a theme's frame
+        //
+        // The keys of every keyboard stand exactly where the plain one's do: same size, same
+        // gaps, same distance from the screen's edges. A theme's frame is drawn behind them
+        // and never squeezed or pulled out of shape. Its art is scaled evenly until its open
+        // middle is as wide as the keys' block, so its side borders fall off the screen's
+        // edges; its decorated top stands above the top row and its bottom border lies under
+        // the space bar. Only the plain middle band is stretched, and only in height, to
+        // reach from one to the other.
+
         /// <summary>
-        /// A theme's frame takes room round the keys for its border and decorations, so the
-        /// panel grows taller by just that much: the keys keep the height they have on the
-        /// plain keyboard. The panel grows up from its foot, and what stands on its top (the
-        /// animal, the words' floor) rises with it. The plain keyboard goes back to the height
-        /// it was set up with, plus whatever clears the home bar.
+        /// The frame's art cut into three bands (top border, open middle, bottom border) at
+        /// the edges of its keys' area, so that drawn sliced only the middle stretches.
+        /// </summary>
+        static Sprite CutFrame(Sprite frame, Vector4 area)
+        {
+            Sprite cut;
+            if (_cutFrames.TryGetValue(frame, out cut) && cut != null) return cut;
+            var tex = frame.texture;
+            var r = frame.rect;
+            if (r.xMax > tex.width + 0.5f || r.yMax > tex.height + 0.5f) r = new Rect(0f, 0f, tex.width, tex.height);
+            // Borders are left, bottom, right, top.
+            var border = new Vector4(0f, (1f - area.w) * r.height, 0f, area.y * r.height);
+            cut = Sprite.Create(tex, r, new Vector2(0.5f, 0.5f), frame.pixelsPerUnit, 0, SpriteMeshType.FullRect, border);
+            cut.name = frame.name + " (cut)";
+            _cutFrames[frame] = cut;
+            return cut;
+        }
+
+        /// <summary>Panel units per pixel of the frame's art, at this panel width.</summary>
+        float FrameScale(float w)
+        {
+            if (_frameArt == null) return 1f;
+            float open = (_keysArea.z - _keysArea.x) * _frameArt.rect.width;
+            return open > 1f && w > 1f ? Mathf.Max(0.01f, (w - 2f * sidePadding) / open) : 1f;
+        }
+
+        /// <summary>How tall the frame's top border stands above the keys, in panel units.</summary>
+        float FrameTop(float w)
+        {
+            return _frameArt != null ? _keysArea.y * _frameArt.rect.height * FrameScale(w) : 0f;
+        }
+
+        /// <summary>
+        /// The frame's picture, behind the keys. It is wider than the panel, so it is drawn
+        /// inside a mask the panel's size: nothing of it spills over a shop card's edge.
+        /// </summary>
+        void AddFrame(RectTransform rt)
+        {
+            var clip = UiFactory.Rect(rt, "Frame");
+            clip.anchorMin = Vector2.zero;
+            clip.anchorMax = Vector2.one;
+            clip.offsetMin = clip.offsetMax = Vector2.zero;
+            clip.gameObject.AddComponent<RectMask2D>();
+            clip.SetAsFirstSibling();
+
+            _frameRt = UiFactory.Rect(clip, "Art");
+            _frameImage = _frameRt.gameObject.AddComponent<Image>();
+            _frameImage.sprite = _frameArt;
+            _frameImage.type = Image.Type.Sliced;
+            _frameImage.fillCenter = true;
+            _frameImage.color = Color.white;
+            _frameImage.raycastTarget = false;
+        }
+
+        /// <summary>Lays the frame round the keys' block; see the note above.</summary>
+        void PlaceFrame(float w, float h, float padB)
+        {
+            if (_frameRt == null || _frameArt == null) return;
+            float s = FrameScale(w);
+            float fw = _frameArt.rect.width * s;
+            float foot = (1f - _keysArea.w) * _frameArt.rect.height * s;
+            // Its bottom border lies under the keys' bottom margin, running off the screen's
+            // foot where it is deeper than that; where the margin is the deeper (a home bar),
+            // the frame stands on the foot and its middle makes up the difference.
+            float bottom = Mathf.Min(0f, padB - foot);
+            _frameRt.anchorMin = _frameRt.anchorMax = Vector2.zero;
+            _frameRt.pivot = Vector2.zero;
+            _frameRt.anchoredPosition = new Vector2(sidePadding - _keysArea.x * fw, bottom);
+            _frameRt.sizeDelta = new Vector2(fw, h - bottom);
+            // Sliced borders are drawn at the art's own size; this makes that size the scale
+            // the rest of it is drawn at.
+            _frameImage.pixelsPerUnitMultiplier = 1f / Mathf.Max(0.0001f, s * _frameImage.pixelsPerUnit);
+        }
+
+        /// <summary>
+        /// The keys keep the plain keyboard's places, measured up from the screen's foot. A
+        /// theme's frame stands its top border above them, so the panel grows taller by
+        /// just that much, less the plain panel's own top margin. It grows up from its foot,
+        /// and what stands on its top (the animal, the words' floor) rises with it. Either
+        /// way it also grows by whatever clears the home bar.
         /// </summary>
         void FitHeight(RectTransform rt)
         {
             if (_plainHeight < 0f) _plainHeight = rt.rect.height;
             if (_plainHeight <= 1f) return;
-            float height = _plainHeight;
-            float share = _keysArea.w - _keysArea.y;
-            if (_frame != null && share > 0.05f)
-            {
-                // The keys' height on the plain keyboard, and the frame tall enough that its
-                // open middle holds four rows of them.
-                float key = (_plainHeight - topPadding - bottomPadding - 3f * rowGap) / 4f;
-                height = (4f * key + 3f * framedRowGap) / share;
-            }
-            else height += Mathf.Max(0f, HomeBar() - bottomPadding);
+            float height = _plainHeight + Mathf.Max(0f, HomeBar() - bottomPadding);
+            if (_frameArt != null && rt.rect.width > 1f)
+                height += FrameTop(rt.rect.width) - topPadding;
             if (Mathf.Abs(rt.rect.height - height) > 0.5f)
+            {
+                _fitting = true;
                 rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                _fitting = false;
+            }
         }
 
         /// <summary>
@@ -595,16 +690,14 @@ namespace PawType
             float h = rt.rect.height;
             if (w <= 1f || h <= 1f) return;   // canvas not sized yet; OnRectTransformDimensionsChange will retry
 
-            // Margins: the panel's own, or, with a theme's frame, its open middle.
+            // The same margins for every keyboard. A theme's frame only swaps the top one
+            // for its own top border, which the panel has grown taller to hold.
             float padL = sidePadding, padR = sidePadding, padT = topPadding, padB = Mathf.Max(bottomPadding, HomeBar());
             float gapY = rowGap;
-            if (_frame != null)
+            if (_frameArt != null)
             {
-                padL = _keysArea.x * w;
-                padT = _keysArea.y * h;
-                padR = (1f - _keysArea.z) * w;
-                padB = (1f - _keysArea.w) * h;
-                gapY = framedRowGap;
+                padT = FrameTop(w);
+                PlaceFrame(w, h, padB);
             }
             float innerW = w - padL - padR;
 
@@ -664,7 +757,10 @@ namespace PawType
 
         protected void OnRectTransformDimensionsChange()
         {
-            if (_built) Layout();
+            if (!_built || _fitting) return;
+            // A frame's top border is as tall as the panel's width makes it.
+            if (_frameArt != null) FitHeight((RectTransform)transform);
+            Layout();
         }
 
 #if UNITY_EDITOR
