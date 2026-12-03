@@ -302,7 +302,7 @@ MonoBehaviour:
   - powerUp: Fire
     displayName: Fire
     amount: 5
-    price: 100
+    price: 500
     blurb: Burns away the pile and resets the limit.
     cardColor: {r: 0.965, g: 0.668, b: 0.566, a: 1}
     iconInCard: 0
@@ -310,7 +310,7 @@ MonoBehaviour:
   - powerUp: Ice
     displayName: Ice
     amount: 5
-    price: 100
+    price: 500
     blurb: Freezes every falling word for a moment.
     cardColor: {r: 0.515, g: 0.736, b: 0.971, a: 1}
     iconInCard: 0
@@ -318,7 +318,7 @@ MonoBehaviour:
   - powerUp: Slash
     displayName: Slash
     amount: 5
-    price: 150
+    price: 800
     blurb: Cuts down every word on screen.
     cardColor: {r: 0.787, g: 0.624, b: 0.969, a: 1}
     iconInCard: 0
@@ -326,7 +326,7 @@ MonoBehaviour:
   - powerUp: Turtle
     displayName: Turtle
     amount: 5
-    price: 100
+    price: 500
     blurb: Slows the falling words down.
     cardColor: {r: 0.571, g: 0.899, b: 0.636, a: 1}
     iconInCard: 0
