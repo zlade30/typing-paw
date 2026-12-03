@@ -221,7 +221,8 @@ namespace PawType
             name.alignment = TextAlignmentOptions.Left;
             UiFactory.ShrinkToFit(name, 14f);
 
-            var price = UiFactory.PillButton(rt, "Price", UiFactory.Pill.Sand, new Vector2(size.x - 40f, 58f),
+            // Green, as the coin packs' price buttons are on the Shop's Deals tab.
+            var price = UiFactory.PillButton(rt, "Price", UiFactory.Pill.Green, new Vector2(size.x - 40f, 58f),
                                              string.IsNullOrEmpty(Purchases.Price(pack)) ? "Soon" : Purchases.Price(pack), null,
                                              delegate { BuyPack(pack); });
             Centre((RectTransform)price.transform, new Vector2(size.x - 40f, 58f), new Vector2(0f, -size.y * 0.5f + 40f));
