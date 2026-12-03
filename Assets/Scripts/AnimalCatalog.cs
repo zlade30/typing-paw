@@ -3,6 +3,30 @@ using UnityEngine;
 
 namespace PawType
 {
+    /// <summary>How an animal's aura moves. See <see cref="AnimalAura"/>.</summary>
+    public enum AuraMotion
+    {
+        /// <summary>Tongues licking upward, quick.</summary>
+        Flame,
+        /// <summary>A slow, billowing cloud.</summary>
+        Mist,
+        /// <summary>A steady glow full of glints.</summary>
+        Glitter,
+        /// <summary>Bands rippling outward.</summary>
+        Rings,
+        /// <summary>Spokes of light turning round the animal.</summary>
+        Rays,
+        /// <summary>Flames in every colour, wheeling round.</summary>
+        Rainbow,
+    }
+
+    /// <summary>The little shapes that rise from an animal's aura. Drawn by <see cref="AuraShapes"/>.</summary>
+    public enum AuraShape
+    {
+        Sparkle, Bubble, Heart, Paw, Ember, Bone, Seed, Flower, Drop, Note,
+        Cloud, Clover, Acorn, Bamboo, Diamond, Moon, Leaf, Hexagon, Star, Sun,
+    }
+
     /// <summary>
     /// Every animal the player can pick, with its faces and its scenery. One asset,
     /// Resources/Animals, read by both scenes, so adding an animal is adding an entry here.
@@ -31,6 +55,17 @@ namespace PawType
             public int price;
             [Tooltip("The soft colour behind the animal on its shop card.")]
             public Color cardColor = new Color(1f, 0.86f, 0.80f, 1f);
+
+            [Header("Aura")]
+            [Tooltip("The glow round the animal as a combo builds: this colour by its " +
+                     "body ...")]
+            public Color auraInner = new Color(1f, 0.95f, 0.55f, 1f);
+            [Tooltip("... and this one at the glow's fringe.")]
+            public Color auraOuter = new Color(0.40f, 0.85f, 0.40f, 1f);
+            [Tooltip("How the glow moves.")]
+            public AuraMotion auraMotion = AuraMotion.Flame;
+            [Tooltip("The little shapes that rise from it.")]
+            public AuraShape auraShape = AuraShape.Sparkle;
 
             /// <summary>No art yet: shown as a placeholder, and not for sale.</summary>
             public bool Placeholder { get { return happy == null; } }

@@ -337,6 +337,8 @@ namespace PawType
         int _levelScore;
         int _goal;
         int _combo;
+        // The glow round the mascot that grows with the combo. Made on the mascot in Start.
+        AnimalAura _aura;
         float _comboTimer;
         int _cleared, _dropped, _keystrokes, _wrongKeys;
         // The same tallies across the whole run, for the game over card.
@@ -455,6 +457,7 @@ namespace PawType
             // After the meter: it stands as tall as the meter does.
             if (goalMeter != null) goalMeter.Build();
             if (comboFx != null) comboFx.Build();
+            _aura = AnimalAura.On(animal);
             if (slash != null) slash.Build();
             BuildHud();
             // Keys exist only after keyboard.Build(), and the pills only after BuildHud(),
@@ -499,6 +502,8 @@ namespace PawType
 
             if (animal != null && meter != null && mascotPanicAt > 0f)
                 animal.SetPanic(_state == State.Playing && meter.Value >= mascotPanicAt);
+            // Polled like the mascot's face: the combo ends from several places.
+            if (_aura != null) _aura.SetCombo(_combo, ComboAtMax());
 
             if (_state == State.LevelUp && _cardRoot != null) StepLevelCard(Time.unscaledDeltaTime);
             if (_state == State.GameOver && _overRoot != null) StepGameOver(Time.unscaledDeltaTime);
@@ -982,6 +987,7 @@ namespace PawType
             // The word's chime climbs a little with the streak; a bigger multiplier adds a run.
             GameAudio.Play(Sfx.Word, 1f, 1f + Mathf.Min(_combo - 1, 10) * 0.025f);
             if (multiplier > before) GameAudio.Play(Sfx.ComboUp, 0.8f);
+            if (multiplier > before && _aura != null) _aura.Flare();
             // Every 15th in a row takes a sheet off the pile, if there is one.
             bool bonus = pileBonusEvery > 0 && _combo % pileBonusEvery == 0 && TakeFromPile();
 
@@ -1135,6 +1141,13 @@ namespace PawType
             }
             if (comboFx != null)
                 comboFx.SetTimer(_combo <= 0 ? 0f : timed ? _comboTimer / comboWindow : 1f);
+        }
+
+        /// <summary>The combo at which the multiplier tops out: where the aura is at its fullest.</summary>
+        int ComboAtMax()
+        {
+            if (comboStep <= 0 || comboBonus <= 0f) return 1;
+            return Mathf.Max(1, Mathf.CeilToInt((comboMax - 1f) / comboBonus) * comboStep);
         }
 
         void BreakCombo()
