@@ -13,7 +13,7 @@ game is for players 13 and over, so the listing should not read as made for chil
 The screenshots and the Google Play graphics are in `Builds/store-screenshots`. The App
 Store's required iPhone slot (6.1" and 6.3" displays) takes 1206 x 2622: those are in
 `iphone-6.3`. The same six at 1320 x 2868 are in `iphone-6.9`, for the optional large
-display slot. Screenshots 3 and 4 were remade on 3 December 2026 after the themed
+display slot, and at 2007 x 2853 in `iphone-duo`, for the optional iPhone Duo slot. Screenshots 3 and 4 were remade on 3 December 2026 after the themed
 keyboards changed; Google Play still shows the earlier two until they are replaced there.
 
 The App Store's optional header and search results pictures are in `app-store-header`,
