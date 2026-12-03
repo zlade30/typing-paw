@@ -18,9 +18,10 @@ keyboards changed; Google Play still shows the earlier two until they are replac
 
 The App Store's optional header and search results pictures are in `app-store-header`,
 made in the look of the Google Play feature graphic: `header-3840x1646.png` (PNG) and
-`search-results-3840x2560.png`. Apple crops them per device, so only the logo sits in
-each art safe area (header: 1646 x 661 at x 1097, y 493; search results: 2168 x 1030 at
-x 836, y 765); the friends beside it may be cut off. They can be added or changed
+`search-results-3840x2560.png`. Apple crops them per device round an art safe area
+(header: 1646 x 661 at x 1097, y 493; search results: 2168 x 1030 at x 836, y 765). The
+logo was made larger and moved left on request, so its left edge now reaches past that
+area, and the friends stand outside it: check Apple's Preview after uploading. They can be added or changed
 without a new app version.
 
 ## Limits
