@@ -27,18 +27,6 @@ MonoBehaviour:
     auraOuter: {r: 0.6, g: 0.34, b: 0.96, a: 1}
     auraMotion: 2
     auraShape: 3
-  - id: Capybara
-    displayName: Capybara
-    happy: {fileID: 21300000, guid: c29b5a83e1264f8da2b1124019459b97, type: 3}
-    sad: {fileID: 21300000, guid: 682194f37426481fa0e2f66203b6a900, type: 3}
-    background: {fileID: 0}
-    room: {fileID: 21300000, guid: e528c1de90bd49b7af6da4c694bcf0c4, type: 3}
-    price: 1500
-    cardColor: {r: 1, g: 0.86, b: 0.78, a: 1}
-    auraInner: {r: 1, g: 0.96, b: 0.6, a: 1}
-    auraOuter: {r: 1, g: 0.5, b: 0.1, a: 1}
-    auraMotion: 1
-    auraShape: 1
   - id: Bunny
     displayName: Bunny
     happy: {fileID: 21300000, guid: ba0ef2d7c7ff4003accf1a5b1480bcb2, type: 3}
@@ -63,18 +51,6 @@ MonoBehaviour:
     auraOuter: {r: 0.4, g: 0.85, b: 0.4, a: 1}
     auraMotion: 0
     auraShape: 0
-  - id: Fox
-    displayName: Fox
-    happy: {fileID: 21300000, guid: b66682a2f40c4ec88ebe05d4840c0078, type: 3}
-    sad: {fileID: 21300000, guid: 68904cd829df4baeb924a19e8ca709ad, type: 3}
-    background: {fileID: 0}
-    room: {fileID: 21300000, guid: a12ee0ffa8354f21ad8ae9ed6fbe70ba, type: 3}
-    price: 1500
-    cardColor: {r: 1, g: 0.87, b: 0.72, a: 1}
-    auraInner: {r: 1, g: 0.93, b: 0.45, a: 1}
-    auraOuter: {r: 1, g: 0.36, b: 0.1, a: 1}
-    auraMotion: 0
-    auraShape: 4
   - id: Dog
     displayName: Dog
     happy: {fileID: 21300000, guid: 92e12c22f28a4feeafd641001e6449db, type: 3}
@@ -99,6 +75,42 @@ MonoBehaviour:
     auraOuter: {r: 1, g: 0.6, b: 0.08, a: 1}
     auraMotion: 2
     auraShape: 6
+  - id: Chicken
+    displayName: Chicken
+    happy: {fileID: 21300000, guid: ea8c06f292b8421eb638be5bf6a6ce56, type: 3}
+    sad: {fileID: 21300000, guid: 5a138c7c51df4cc38fefd4f570236488, type: 3}
+    background: {fileID: 0}
+    room: {fileID: 21300000, guid: 502d542658704f598635a8921bb398eb, type: 3}
+    price: 800
+    cardColor: {r: 1, g: 0.94, b: 0.72, a: 1}
+    auraInner: {r: 1, g: 0.98, b: 0.7, a: 1}
+    auraOuter: {r: 1, g: 0.58, b: 0.04, a: 1}
+    auraMotion: 4
+    auraShape: 9
+  - id: Capybara
+    displayName: Capybara
+    happy: {fileID: 21300000, guid: c29b5a83e1264f8da2b1124019459b97, type: 3}
+    sad: {fileID: 21300000, guid: 682194f37426481fa0e2f66203b6a900, type: 3}
+    background: {fileID: 0}
+    room: {fileID: 21300000, guid: e528c1de90bd49b7af6da4c694bcf0c4, type: 3}
+    price: 1500
+    cardColor: {r: 1, g: 0.86, b: 0.78, a: 1}
+    auraInner: {r: 1, g: 0.96, b: 0.6, a: 1}
+    auraOuter: {r: 1, g: 0.5, b: 0.1, a: 1}
+    auraMotion: 1
+    auraShape: 1
+  - id: Fox
+    displayName: Fox
+    happy: {fileID: 21300000, guid: b66682a2f40c4ec88ebe05d4840c0078, type: 3}
+    sad: {fileID: 21300000, guid: 68904cd829df4baeb924a19e8ca709ad, type: 3}
+    background: {fileID: 0}
+    room: {fileID: 21300000, guid: a12ee0ffa8354f21ad8ae9ed6fbe70ba, type: 3}
+    price: 1500
+    cardColor: {r: 1, g: 0.87, b: 0.72, a: 1}
+    auraInner: {r: 1, g: 0.93, b: 0.45, a: 1}
+    auraOuter: {r: 1, g: 0.36, b: 0.1, a: 1}
+    auraMotion: 0
+    auraShape: 4
   - id: Pig
     displayName: Pig
     happy: {fileID: 21300000, guid: 3ed974a9468f498184865e9bc7c2cc3f, type: 3}
@@ -123,18 +135,6 @@ MonoBehaviour:
     auraOuter: {r: 0.18, g: 0.76, b: 0.3, a: 1}
     auraMotion: 3
     auraShape: 8
-  - id: Chicken
-    displayName: Chicken
-    happy: {fileID: 21300000, guid: ea8c06f292b8421eb638be5bf6a6ce56, type: 3}
-    sad: {fileID: 21300000, guid: 5a138c7c51df4cc38fefd4f570236488, type: 3}
-    background: {fileID: 0}
-    room: {fileID: 21300000, guid: 502d542658704f598635a8921bb398eb, type: 3}
-    price: 800
-    cardColor: {r: 1, g: 0.94, b: 0.72, a: 1}
-    auraInner: {r: 1, g: 0.98, b: 0.7, a: 1}
-    auraOuter: {r: 1, g: 0.58, b: 0.04, a: 1}
-    auraMotion: 4
-    auraShape: 9
   - id: Sheep
     displayName: Sheep
     happy: {fileID: 21300000, guid: fbaa68bdd3d84ffaa6e2bb716bfe1dff, type: 3}
@@ -171,6 +171,30 @@ MonoBehaviour:
     auraOuter: {r: 0.92, g: 0.5, b: 0.16, a: 1}
     auraMotion: 0
     auraShape: 12
+  - id: Turtle
+    displayName: Turtle
+    happy: {fileID: 21300000, guid: e2e27936c42a49108892d1973b22eb43, type: 3}
+    sad: {fileID: 21300000, guid: fb2435b49c6b4a95878986e596c4b287, type: 3}
+    background: {fileID: 0}
+    room: {fileID: 21300000, guid: 382a674c25a5400989e738437d946e01, type: 3}
+    price: 1500
+    cardColor: {r: 0.9, g: 0.86, b: 1, a: 1}
+    auraInner: {r: 0.78, g: 1, b: 1, a: 1}
+    auraOuter: {r: 0.1, g: 0.62, b: 0.92, a: 1}
+    auraMotion: 3
+    auraShape: 17
+  - id: Pony
+    displayName: Pony
+    happy: {fileID: 21300000, guid: 9faa434ee53243e59ff23aa76907e1af, type: 3}
+    sad: {fileID: 21300000, guid: d1a8a0c8869840938bd82351567b48de, type: 3}
+    background: {fileID: 0}
+    room: {fileID: 21300000, guid: 065b0d1710d647f1b5d8b766c82df2d5, type: 3}
+    price: 1500
+    cardColor: {r: 0.86, g: 0.95, b: 0.84, a: 1}
+    auraInner: {r: 1, g: 1, b: 1, a: 1}
+    auraOuter: {r: 1, g: 0.5, b: 0.85, a: 1}
+    auraMotion: 5
+    auraShape: 18
   - id: RedPanda
     displayName: Red Panda
     happy: {fileID: 21300000, guid: 3ded398a16ef4fb3b73ebd41cde701f3, type: 3}
@@ -219,30 +243,6 @@ MonoBehaviour:
     auraOuter: {r: 0.2, g: 0.7, b: 0.64, a: 1}
     auraMotion: 1
     auraShape: 16
-  - id: Turtle
-    displayName: Turtle
-    happy: {fileID: 21300000, guid: e2e27936c42a49108892d1973b22eb43, type: 3}
-    sad: {fileID: 21300000, guid: fb2435b49c6b4a95878986e596c4b287, type: 3}
-    background: {fileID: 0}
-    room: {fileID: 21300000, guid: 382a674c25a5400989e738437d946e01, type: 3}
-    price: 1500
-    cardColor: {r: 0.9, g: 0.86, b: 1, a: 1}
-    auraInner: {r: 0.78, g: 1, b: 1, a: 1}
-    auraOuter: {r: 0.1, g: 0.62, b: 0.92, a: 1}
-    auraMotion: 3
-    auraShape: 17
-  - id: Pony
-    displayName: Pony
-    happy: {fileID: 21300000, guid: 9faa434ee53243e59ff23aa76907e1af, type: 3}
-    sad: {fileID: 21300000, guid: d1a8a0c8869840938bd82351567b48de, type: 3}
-    background: {fileID: 0}
-    room: {fileID: 21300000, guid: 065b0d1710d647f1b5d8b766c82df2d5, type: 3}
-    price: 1500
-    cardColor: {r: 0.86, g: 0.95, b: 0.84, a: 1}
-    auraInner: {r: 1, g: 1, b: 1, a: 1}
-    auraOuter: {r: 1, g: 0.5, b: 0.85, a: 1}
-    auraMotion: 5
-    auraShape: 18
   - id: Lion
     displayName: Lion
     happy: {fileID: 21300000, guid: f0cddcff0c0948a8bd7d6f09638cc120, type: 3}
