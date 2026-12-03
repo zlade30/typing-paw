@@ -2,12 +2,15 @@
 
 The words for the App Store and Google Play pages. Approved and entered in both stores
 on 3 December 2026 (Google Play: saved as a draft listing; the copyright line on the App
-Store is "2026 Zal Studio"). Still to add by hand in both: the screenshots. Change the
+Store is "2026 Zal Studio"). Google Play also has its graphics since the same day: the
+icon (`icon-512.png`, the app icon at 512 px), the feature graphic and the six phone
+screenshots, all eight declared as created or edited using AI. The App Store still
+needs its screenshots added by hand. Change the
 text here first, then in the stores. Keep both stores saying the same
 things, and keep it about typing practice (see `docs/ads-setup.md`, section 4: the
 game is for players 13 and over, so the listing should not read as made for children).
 
-The screenshots are in `Builds/store-screenshots`.
+The screenshots and the Google Play graphics are in `Builds/store-screenshots`.
 
 ## Limits
 
