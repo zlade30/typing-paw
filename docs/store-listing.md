@@ -67,6 +67,11 @@ without a new app version.
 
 **Category:** Games, with Word as the first subcategory and Casual as the second.
 
+**Other App Store answers** (set 3 December 2026): price Free in all 175 countries;
+Content Rights "No, this app does not contain, show, or access third-party content";
+"Sign-in required" unticked under App Review Information, since the game has no
+account; age rating 13+ and the App Privacy answers as in `docs/ads-setup.md`.
+
 ## Google Play
 
 **App name**
