@@ -16,6 +16,11 @@ Store's required iPhone slot (6.1" and 6.3" displays) takes 1206 x 2622: those a
 display slot. Screenshots 3 and 4 were remade on 3 December 2026 after the themed
 keyboards changed; Google Play still shows the earlier two until they are replaced there.
 
+The App Store's optional header and search results picture is one "universal" image,
+5244 x 2950 PNG, in `app-store-header`. Apple crops it per device, so only the logo sits
+in the art safe area (1402 x 962 at x 1921, y 660); the friends and words round it may
+be cut off. It can be added or changed without a new app version.
+
 ## Limits
 
 | Field | Store | Limit |
