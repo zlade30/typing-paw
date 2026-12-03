@@ -12,21 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f3ed8825ddf4d42813abb8911ad2b82, type: 3}
   m_Name: Animals
   m_EditorClassIdentifier: Assembly-CSharp::PawType.AnimalCatalog
-  defaultId: Hedgehog
+  defaultId: Cat
   animalPrice: 0
   animals:
-  - id: Hedgehog
-    displayName: Hedgehog
-    happy: {fileID: 21300000, guid: 268913fde90a46e0b13d6b4e886ae01e, type: 3}
-    sad: {fileID: 21300000, guid: 7e79cb9068814baab827669e1d0433fd, type: 3}
+  - id: Cat
+    displayName: Cat
+    happy: {fileID: 21300000, guid: 610253cd11d2424882a36f2f61c32de2, type: 3}
+    sad: {fileID: 21300000, guid: faafbdc71306446dab8f08808b98ce6a, type: 3}
     background: {fileID: 0}
-    room: {fileID: 21300000, guid: c0fa74dc72174641a3310f25c6f630f3, type: 3}
+    room: {fileID: 21300000, guid: f501de6c65594a208f1c56674fda103c, type: 3}
     price: 0
-    cardColor: {r: 1, g: 0.85, b: 0.72, a: 1}
-    auraInner: {r: 1, g: 0.95, b: 0.55, a: 1}
-    auraOuter: {r: 0.4, g: 0.85, b: 0.4, a: 1}
-    auraMotion: 0
-    auraShape: 0
+    cardColor: {r: 1, g: 0.9, b: 0.76, a: 1}
+    auraInner: {r: 0.95, g: 0.84, b: 1, a: 1}
+    auraOuter: {r: 0.6, g: 0.34, b: 0.96, a: 1}
+    auraMotion: 2
+    auraShape: 3
   - id: Capybara
     displayName: Capybara
     happy: {fileID: 21300000, guid: c29b5a83e1264f8da2b1124019459b97, type: 3}
@@ -51,18 +51,18 @@ MonoBehaviour:
     auraOuter: {r: 1, g: 0.34, b: 0.64, a: 1}
     auraMotion: 3
     auraShape: 2
-  - id: Cat
-    displayName: Cat
-    happy: {fileID: 21300000, guid: 610253cd11d2424882a36f2f61c32de2, type: 3}
-    sad: {fileID: 21300000, guid: faafbdc71306446dab8f08808b98ce6a, type: 3}
+  - id: Hedgehog
+    displayName: Hedgehog
+    happy: {fileID: 21300000, guid: 268913fde90a46e0b13d6b4e886ae01e, type: 3}
+    sad: {fileID: 21300000, guid: 7e79cb9068814baab827669e1d0433fd, type: 3}
     background: {fileID: 0}
-    room: {fileID: 21300000, guid: f501de6c65594a208f1c56674fda103c, type: 3}
+    room: {fileID: 21300000, guid: c0fa74dc72174641a3310f25c6f630f3, type: 3}
     price: 800
-    cardColor: {r: 1, g: 0.9, b: 0.76, a: 1}
-    auraInner: {r: 0.95, g: 0.84, b: 1, a: 1}
-    auraOuter: {r: 0.6, g: 0.34, b: 0.96, a: 1}
-    auraMotion: 2
-    auraShape: 3
+    cardColor: {r: 1, g: 0.85, b: 0.72, a: 1}
+    auraInner: {r: 1, g: 0.95, b: 0.55, a: 1}
+    auraOuter: {r: 0.4, g: 0.85, b: 0.4, a: 1}
+    auraMotion: 0
+    auraShape: 0
   - id: Fox
     displayName: Fox
     happy: {fileID: 21300000, guid: b66682a2f40c4ec88ebe05d4840c0078, type: 3}

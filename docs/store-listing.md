@@ -89,7 +89,7 @@ The screenshots and the Google Play graphics are in `Builds/store-screenshots`.
     • SLOW makes the words fall slowly for a while.
 
     20 ANIMAL FRIENDS
-    Start with the Hedgehog and unlock 19 more, from the Capybara and the Red Panda to the Pony and the Lion. Every friend has a typewriter, a room of its own, and an aura that grows with your combo.
+    Start with the Cat and unlock 19 more, from the Capybara and the Red Panda to the Pony and the Lion. Every friend has a typewriter, a room of its own, and an aura that grows with your combo.
 
     11 KEYBOARDS
     Type on Classic, Forest, Ocean, Starry Night, Sakura, Candy and more. Each keyboard has its own look and its own typing sound.

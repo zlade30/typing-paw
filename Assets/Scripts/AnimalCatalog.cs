@@ -86,7 +86,7 @@ namespace PawType
         }
 
         [Tooltip("Used until the player picks one, and if their pick is no longer listed.")]
-        public string defaultId = "Hedgehog";
+        public string defaultId = "Cat";
         [Tooltip("One price, in coins, for every animal for sale. 0 lets each animal have its " +
                  "own price (cheap, standard and rare).")]
         public int animalPrice = 1000;
@@ -124,7 +124,7 @@ namespace PawType
             get
             {
                 var catalog = AnimalCatalog.Load();
-                string fallback = catalog != null ? catalog.defaultId : "Hedgehog";
+                string fallback = catalog != null ? catalog.defaultId : "Cat";
                 return PlayerPrefs.GetString(Key, fallback);
             }
         }
