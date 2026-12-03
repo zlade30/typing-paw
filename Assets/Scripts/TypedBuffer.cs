@@ -276,7 +276,9 @@ namespace PawType
                 _restX[i] = startX + i * (tw + tg);
                 _tiles[i].anchoredPosition = new Vector2(_restX[i], 0f);
                 _labels[i].fontSize = tileFontSize * k;
-                _labels[i].text = char.ToUpperInvariant(_sb[i]).ToString();
+                // Shown exactly as typed: the case is part of the word, so a tile showing
+                // a capital for a lowercase keystroke would hide a mistake.
+                _labels[i].text = _sb[i].ToString();
                 _images[i].color = _tileTint;
                 _labels[i].color = _textTint;
                 Pose(i);
