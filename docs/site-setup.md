@@ -17,32 +17,32 @@ They do not update on their own: when an animal or keyboard is added or its art 
 add or replace its picture there and its card in `site/index.html`. The headings use the
 game's font, `site/fonts/GoogleSans-Bold.ttf`, with its licence beside it.
 
-## 1. Contact email
+## 1. Contact email (done)
 
-Both pages give **support@zalstudio.dev**. Make it reach your inbox: Cloudflare
-dashboard > zalstudio.dev > Email > **Email Routing**, which is free, then add
-`support@zalstudio.dev` and forward it to your own address. To use another address,
-change it in `site/privacy/index.html` and `site/support/index.html`.
+Both pages give **support@zalstudio.dev**. Cloudflare dashboard > Email Service >
+**Email Routing** > zalstudio.dev has a rule sending `support@zalstudio.dev` to the
+studio's own inbox (a verified destination address, kept in Cloudflare only, never in
+this repo). Routing needs Cloudflare's MX records, its SPF record
+(`v=spf1 include:_spf.mx.cloudflare.net ~all`) and its DKIM record on zalstudio.dev:
+Email Routing > Settings > DNS records lists them and adds any that are missing. A
+domain can have only one SPF record. To use another address, change it in
+`site/privacy/index.html` and `site/support/index.html`.
 
-## 2. Host it on Cloudflare (free)
+## 2. Hosting on Cloudflare Pages (done)
 
-This works with the GitHub repo private.
+Pages project **typing-paw**, connected to the GitHub repo `zlade30/typing-paw`
+(Cloudflare's GitHub app can see only the repos picked for it on GitHub: Settings >
+Applications > Cloudflare Workers and Pages > Configure). It works with the repo private.
 
-1. Cloudflare dashboard > **Workers & Pages** > Create > Pages > **Connect to Git**, and
-   pick the `typing-paw` repo. Allow Cloudflare's GitHub app access to that repo only.
-2. Build settings:
-   - Production branch: `main`
-   - Framework preset: None
-   - Build command: *(leave empty)*
-   - Build output directory: `site`
-3. Settings > Build > **Build watch paths**: include `site/*`. Without it every game
-   commit deploys the site again (the free plan allows 500 deploys a month).
-4. Deploy. It goes live at `<project>.pages.dev`.
-5. The project's **Custom domains** > Set up a domain > `typingpaw.zalstudio.dev`. If
-   zalstudio.dev's DNS is on Cloudflare, it adds the record itself. If not, add a
-   `CNAME` for `typingpaw` pointing to `<project>.pages.dev` where the DNS lives.
+- Production branch `main`, framework preset None, no build command, build output
+  directory `site`.
+- Settings > Build > **Build watch paths**: include `site/*`, so game-only commits do
+  not deploy the site again (the free plan allows 500 deploys a month).
+- Live at https://typing-paw.pages.dev/ and, through **Custom domains**, at
+  https://typingpaw.zalstudio.dev/ (Cloudflare added the `typingpaw` CNAME itself).
 
-After that, every push to `main` that changes `site/` updates the website.
+Every push to `main` that changes `site/` updates the website within a minute or two;
+the project's Deployments tab shows each one.
 
 ## 3. In the stores
 
