@@ -1,0 +1,101 @@
+# Store listing text
+
+The words for the App Store and Google Play pages. Draft of 3 December 2026, waiting
+for approval; nothing here is in either store yet. Keep both stores saying the same
+things, and keep it about typing practice (see `docs/ads-setup.md`, section 4: the
+game is for players 13 and over, so the listing should not read as made for children).
+
+The screenshots are in `Builds/store-screenshots`.
+
+## Limits
+
+| Field | Store | Limit |
+|---|---|---|
+| Name | both | 30 |
+| Subtitle | App Store | 30 |
+| Promotional text | App Store | 170 |
+| Keywords | App Store | 100, commas and no spaces |
+| Short description | Google Play | 80 |
+| Description | both | 4,000 |
+
+## App Store
+
+**Name**
+
+    Typing Paw
+
+**Subtitle**
+
+    Type falling words, stay cozy
+
+**Promotional text** (can be changed at any time without a new version)
+
+    Words are falling! Type them before they land, keep your combo going, and collect 20 animal friends, 11 keyboards and four power-ups along the way.
+
+**Keywords** (the name's own words are searched already, so they are left out)
+
+    type,keyboard,words,word,spelling,practice,speed,fast,cozy,cute,animal,pets,relaxing,casual,arcade
+
+**Support URL**
+
+    https://typingpaw.zalstudio.dev/support/
+
+**Marketing URL**
+
+    https://typingpaw.zalstudio.dev/
+
+**Privacy Policy URL**
+
+    https://typingpaw.zalstudio.dev/privacy/
+
+**Category:** Games, with Word as the first subcategory and Casual as the second.
+
+## Google Play
+
+**App name**
+
+    Typing Paw: Cozy Typing Game
+
+**Short description**
+
+    Type the falling words before they land. Collect animal friends and keyboards.
+
+**Category:** Game, Word. **Tags:** Typing, Word, Casual, where Play offers them.
+
+**Website:** https://typingpaw.zalstudio.dev/ **Email:** support@zalstudio.dev
+
+## Description (both stores)
+
+    Words are falling, and only your typing can stop them.
+
+    Typing Paw is a cozy typing game for your phone. Type each word before it lands, keep your combo going, and fill the Goal bar to reach the next level. There are more than 100 levels, and each one is a little faster than the last.
+
+    HOW IT PLAYS
+    • Words drop from the top of the screen. Type a word to clear it.
+    • Clear words one after another to build a combo and multiply your score.
+    • Missed words pile up. If the pile reaches the Limit, the run is over.
+    • Early levels use lowercase words. Later levels bring in capital letters, so accuracy counts as much as speed.
+
+    POWER-UPS YOU TYPE
+    Clear a coloured word to earn its power-up, then type its name to use it.
+    • FREEZE stops every falling word for a few seconds.
+    • FLAME burns away your pile of missed words.
+    • SLASH cuts every word on screen at once.
+    • SLOW makes the words fall slowly for a while.
+
+    20 ANIMAL FRIENDS
+    Start with the Hedgehog and unlock 19 more, from the Capybara and the Red Panda to the Pony and the Lion. Every friend has a typewriter, a room of its own, and an aura that grows with your combo.
+
+    11 KEYBOARDS
+    Type on Classic, Forest, Ocean, Starry Night, Sakura, Candy and more. Each keyboard has its own look and its own typing sound.
+
+    EASY TO COME BACK TO
+    • No account and no sign-up. Open it and type.
+    • Earn coins as you play, and spend them on new friends, keyboards and power-ups.
+    • Save Points carry a run on when the pile reaches the Limit.
+    • No ads interrupt your game. Ads only play when you choose to watch one for a reward.
+
+    Typing Paw is free to play, with optional in-app purchases. It is made for players aged 13 and over.
+
+    Support: https://typingpaw.zalstudio.dev/support/
+    Privacy policy: https://typingpaw.zalstudio.dev/privacy/
