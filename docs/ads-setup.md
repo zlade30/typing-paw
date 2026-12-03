@@ -109,7 +109,8 @@ Either way the game only asks for ads rated **G** (general audiences).
   | Diagnostics: Crash Data | Third-Party Advertising, Analytics |
   | Diagnostics: Performance Data | Third-Party Advertising, Analytics |
 
-  The answers only show on the store once **Publish** is pressed on that page.
+  Published the same day. After any later change to the answers, **Publish** has to be
+  pressed again on that page.
 
 ## 6. Building
 
