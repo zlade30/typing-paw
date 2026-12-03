@@ -75,8 +75,12 @@ everywhere:
   and 18+, and answer that the store listing is not made to appeal to children. Play
   reviews the listing too: cute animals can lead Google to ask for it to be treated as
   appealing to children, so keep the screenshots and description about typing practice.
-- App Store Connect: do not pick the Kids category. The age rating comes from the
-  content questionnaire (it rates content, not who the game is for).
+- App Store Connect: do not pick the Kids category. The age rating questionnaire was
+  answered on 3 December 2026: everything None or No, except **Advertising: Yes** and
+  **Guns or Other Weapons: Infrequent** (the SLASH power-up's icon is a cartoon sword).
+  Those answers alone give 9+ (4+ without the weapons answer). On the last step the
+  rating is **overridden to 13+**, to match who the game is for: 13+ in 172 countries,
+  with regional equivalents (Vietnam and Korea 12+, Brazil 14+).
 
 Should this ever change to include children, Google Play's Families policy and Apple's
 Kids rules apply: ads must then be marked child-directed, one line in
@@ -90,9 +94,22 @@ Either way the game only asks for ads rated **G** (general audiences).
 - Google Play > App content: **Ads**: yes, the app contains ads. **Data safety**: add
   what AdMob collects (device or other IDs, approximate location, app interactions,
   diagnostics; shared for advertising). **Advertising ID**: yes, used for advertising.
-- App Store Connect > App Privacy: add the same (Identifiers: Device ID; Usage Data:
-  Advertising Data; Location: Coarse; Diagnostics), used for third-party advertising.
-  The game does not show Apple's tracking prompt, so "used to track you" stays No.
+- App Store Connect > App Privacy, entered 3 December 2026 from Google's and
+  RevenueCat's own disclosure pages. Every type is **not linked to the user** (no
+  account; RevenueCat uses its own random ID) and **not used for tracking** (the game
+  does not show Apple's tracking prompt; adding that prompt would change this answer):
+
+  | Data type | Purposes |
+  |---|---|
+  | Location: Coarse Location | Third-Party Advertising |
+  | Identifiers: Device ID | Third-Party Advertising, Analytics |
+  | Purchases: Purchase History | App Functionality, Analytics |
+  | Usage Data: Product Interaction | Third-Party Advertising |
+  | Usage Data: Advertising Data | Third-Party Advertising, Analytics |
+  | Diagnostics: Crash Data | Third-Party Advertising, Analytics |
+  | Diagnostics: Performance Data | Third-Party Advertising, Analytics |
+
+  The answers only show on the store once **Publish** is pressed on that page.
 
 ## 6. Building
 

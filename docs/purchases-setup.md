@@ -194,5 +194,8 @@ new phone. Consumables are used up and do not come back.
 - [x] The privacy policy mentions purchases and RevenueCat:
       `site/privacy/index.html`, at https://typingpaw.zalstudio.dev/privacy/ once
       hosted (see `docs/site-setup.md`).
-- [ ] The App Store privacy details and Google Play's Data safety form should say the
-      same: purchase history, processed by RevenueCat for purchases and restoring.
+- [x] The App Store privacy details list Purchase History (App Functionality and
+      Analytics, not linked to the user, not used for tracking), entered 3 December 2026;
+      the full table is in `docs/ads-setup.md`, section 5.
+- [ ] Google Play's Data safety form should say the same: purchase history, processed
+      by RevenueCat for purchases and restoring.
