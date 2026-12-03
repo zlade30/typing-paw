@@ -1,7 +1,9 @@
 # Store listing text
 
-The words for the App Store and Google Play pages. Draft of 3 December 2026, waiting
-for approval; nothing here is in either store yet. Keep both stores saying the same
+The words for the App Store and Google Play pages. Approved and entered in both stores
+on 3 December 2026 (Google Play: saved as a draft listing; the copyright line on the App
+Store is "2026 Zal Studio"). Still to add by hand in both: the screenshots. Change the
+text here first, then in the stores. Keep both stores saying the same
 things, and keep it about typing practice (see `docs/ads-setup.md`, section 4: the
 game is for players 13 and over, so the listing should not read as made for children).
 
