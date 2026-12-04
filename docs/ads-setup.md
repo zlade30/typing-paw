@@ -27,7 +27,12 @@ Development Build ticked) load the real ones.
 - [x] Two apps, both named Typing Paw and added as "not listed in a store yet".
       **Once the game is live, link each to its store listing** (Apps > the app > App
       settings > Add store): until then AdMob shows "Requires review / Limited ad
-      serving", and the review only starts after the link.
+      serving", and the review only starts after the link. Use "Add to an existing
+      AdMob app" (the ids below are built into the game), and add the store with "Link
+      to Google Play".
+- [x] Android app linked to its Google Play listing, 4 December 2026. AdMob's app
+      review follows (a few days).
+- [ ] iOS app: link it to the App Store listing once Apple approves the game.
 - [x] One **Rewarded** ad unit in each, named "Rewarded", reward settings left as they
       are (the game decides the reward itself). New ad units can take an hour to fill.
 
