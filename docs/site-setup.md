@@ -55,12 +55,15 @@ the project's Deployments tab shows each one.
 - Google Play Console > Policy > App content > Privacy policy: `…/privacy/`.
   Store settings > Store listing contact details: website `…/`, plus the email.
 
-## 4. When the game is live
+## 4. Store buttons (done)
 
-In `site/index.html`, the two store buttons are marked "Coming soon". Put each store's
-link in its `href`, remove `aria-disabled="true"`, and swap in the official badges
+The game is live on both stores (since early December
+2026). In `site/index.html`, the two buttons in "Typing on the go!" link to
+https://apps.apple.com/app/typing-paw/id6841741380 and
+https://play.google.com/store/apps/details?id=com.zalstudio.typingpaw. They are the site's
+own buttons; the stores' official badges
 ([Apple](https://developer.apple.com/app-store/marketing/guidelines/),
-[Google](https://play.google.com/intl/en_us/badges/)).
+[Google](https://play.google.com/intl/en_us/badges/)) can replace them.
 
 ## Keep the privacy policy true
 
