@@ -65,6 +65,13 @@ the real ids it asks at every launch, shows the message only where it is needed,
 
 - [x] `site/app-ads.txt` holds AdMob's line, so it is served at
       https://typingpaw.zalstudio.dev/app-ads.txt once the site is hosted.
+- [x] The main domain too: AdMob looks for the file at the root domain (zalstudio.dev),
+      which has no site of its own. Cloudflare > zalstudio.dev > Rules > Redirect Rules >
+      "app-ads.txt to Typing Paw site" sends `zalstudio.dev/app-ads.txt` (http and
+      https) to the file above with a 301, and nothing else on the domain. Redirects
+      within the same root domain are allowed by the app-ads.txt standard. Added
+      4 December 2026. If zalstudio.dev gets a site of its own, put the file there and
+      remove the rule.
 - [ ] Set https://typingpaw.zalstudio.dev/ as the developer website on both store
       listings, so AdMob can find it. Without it ads still show, but earn less.
 
