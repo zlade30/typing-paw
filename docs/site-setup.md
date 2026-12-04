@@ -11,6 +11,10 @@ and nothing loaded from other sites.
 
 Unity ignores this folder: it is outside `Assets/`.
 
+`site/app-ads.txt` holds AdMob's line (see `docs/ads-setup.md`) and `site/robots.txt` lets
+every crawler in. Without a robots.txt, Cloudflare Pages would answer that address with the
+home page, as it does for any address it has no file for.
+
 The pictures in `site/img/` are smaller copies of the game's own art (the animals and
 their rooms, keyboard frames, word scrolls, power-up icons) and simulator screenshots.
 They do not update on their own: when an animal or keyboard is added or its art changes,
