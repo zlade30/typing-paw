@@ -264,17 +264,14 @@ section { position: relative; padding: 70px 0; }
 .get { text-align: center; background: linear-gradient(180deg, var(--cream) 0%, #d8f1fb 100%); padding: 70px 0 120px; overflow: hidden; }
 .get h2 { font-size: clamp(26px, 3.4vw, 36px); color: var(--blue); margin: 0 0 8px; }
 .get p { margin: 0 auto 22px; max-width: 26em; }
-.stores { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-.store {
-  display: inline-flex; align-items: center; gap: 10px; text-align: left;
-  padding: 11px 20px; border-radius: 14px; min-width: 186px;
-  background: #1d2b3a; color: #fff; text-decoration: none;
-  font-family: var(--display); font-size: 18px; line-height: 1.15;
-}
-.store small { display: block; font-family: var(--body); font-weight: 600; font-size: 11.5px; opacity: .8; }
-.store svg { width: 26px; height: 26px; flex: none; fill: currentColor; }
-.store[aria-disabled="true"] { cursor: default; }
-.store:not([aria-disabled="true"]):hover { color: #fff; transform: translateY(-2px); }
+.stores { display: flex; flex-wrap: wrap; gap: 14px 18px; justify-content: center; align-items: center; }
+/* The stores' official badges, unaltered, at the same visible height. Google's file has
+   clear space round its badge (41 of its 250 pixels top and bottom), so it is drawn larger
+   and pulled in by that much. */
+.badge { display: inline-block; line-height: 0; border-radius: 9px; transition: transform .15s; }
+.badge:hover { transform: translateY(-2px); }
+.badge.apple img { height: 56px; width: auto; }
+.badge.google img { height: 84px; width: auto; margin: -14px -14px; }
 .get .note { margin: 16px auto 0; font-size: 14.5px; color: var(--ink-soft); }
 .get .pal { position: absolute; bottom: -62px; width: 200px; filter: drop-shadow(0 8px 8px rgba(27, 95, 170, .2)); }
 .get .pal.left { left: 3%; transform: rotate(-4deg); }
@@ -293,6 +290,7 @@ footer .wave { fill: var(--teal); }
 footer a { color: #e9fff8; text-decoration: none; }
 footer a:hover { color: #fff; text-decoration: underline; }
 .copy { text-align: center; margin: 26px 0 0; font-size: 13.5px; opacity: .85; }
+.copy.marks { margin-top: 8px; font-size: 11.5px; opacity: .7; max-width: 60em; margin-left: auto; margin-right: auto; }
 
 /* ---------------------------------------------------------------- text pages */
 
@@ -365,7 +363,6 @@ footer a:hover { color: #fff; text-decoration: underline; }
   .perks li { padding-left: 8px; gap: 7px; }
   .power b { font-size: 19px; }
   .friend { width: 210px; }
-  .store { min-width: 0; flex: 1 1 100%; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -60,10 +60,13 @@ the project's Deployments tab shows each one.
 The game is live on both stores (since early December
 2026). In `site/index.html`, the two buttons in "Typing on the go!" link to
 https://apps.apple.com/app/typing-paw/id6841741380 and
-https://play.google.com/store/apps/details?id=com.zalstudio.typingpaw. They are the site's
-own buttons; the stores' official badges
-([Apple](https://developer.apple.com/app-store/marketing/guidelines/),
-[Google](https://play.google.com/intl/en_us/badges/)) can replace them.
+https://play.google.com/store/apps/details?id=com.zalstudio.typingpaw. They are the stores'
+official badges, unaltered, in `site/img/badges/`: Apple's "Download on the App Store"
+(black, US English, from the
+[App Store marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/))
+and Google's "Get it on Google Play" (from [Google Play badges](https://play.google.com/intl/en_us/badges/)).
+Both guidelines ask that the badges not be changed, and shown at about the same size. Both
+also ask for the trademark lines, which are at the foot of the page under the copyright.
 
 ## Keep the privacy policy true
 
