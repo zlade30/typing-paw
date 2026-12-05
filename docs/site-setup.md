@@ -8,6 +8,7 @@ and nothing loaded from other sites.
 | `site/index.html` | https://typingpaw.zalstudio.dev/ | Landing page; marketing URL |
 | `site/privacy/index.html` | https://typingpaw.zalstudio.dev/privacy/ | Privacy policy URL (both stores) |
 | `site/support/index.html` | https://typingpaw.zalstudio.dev/support/ | Support URL (App Store requires one) |
+| `site/get/index.html` | https://typingpaw.zalstudio.dev/get | One download link for posts and bios |
 
 Unity ignores this folder: it is outside `Assets/`.
 
@@ -67,6 +68,20 @@ official badges, unaltered, in `site/img/badges/`: Apple's "Download on the App 
 and Google's "Get it on Google Play" (from [Google Play badges](https://play.google.com/intl/en_us/badges/)).
 Both guidelines ask that the badges not be changed, and shown at about the same size. Both
 also ask for the trademark lines, which are at the foot of the page under the copyright.
+
+## 5. One download link: /get
+
+https://typingpaw.zalstudio.dev/get is the link to put in social posts, bios and video
+descriptions, where there is no store button. A few lines of script in `site/get/index.html`
+read the phone's user agent: iPhones and iPads (including iPads that ask for the desktop
+site) go straight to the App Store, Android phones to Google Play, before anything shows.
+Anything else, such as a computer, sees a small page with both badges. The in-app browsers
+of TikTok, Instagram and Facebook say which phone they run on, so they are sent on too.
+The page is marked noindex, so search engines keep showing the home page instead.
+
+Paid app-install ads on Meta, TikTok and Google do not need this link: they take both store
+links themselves and show each person the right one. If a store link changes, change it in
+`site/get/index.html` (twice: the script and the badges) as well as on the home page.
 
 ## Keep the privacy policy true
 

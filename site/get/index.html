@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get Typing Paw</title>
+  <meta name="description" content="Download Typing Paw, the cozy typing game, free on iPhone and Android.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://typingpaw.zalstudio.dev/">
+  <link rel="icon" href="/img/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/img/icon-180.png">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    // One link for posts and bios: phones go straight to their own store.
+    // Anything else (a computer, an unknown phone) stays on this page and picks a badge.
+    (function () {
+      var ua = navigator.userAgent || "";
+      var ios = /iPhone|iPad|iPod/i.test(ua) ||
+                (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);   // iPads ask for the desktop site
+      var android = /Android/i.test(ua);
+      var store = ios ? "https://apps.apple.com/app/typing-paw/id6841741380"
+                : android ? "https://play.google.com/store/apps/details?id=com.zalstudio.typingpaw"
+                : null;
+      if (store) location.replace(store);
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<main class="page get-page">
+  <div class="wrap">
+    <article class="card">
+      <a class="app-icon" href="/"><img src="/img/icon-192.png" alt="Typing Paw" width="96" height="96"></a>
+      <h1>Get Typing Paw</h1>
+      <p class="date">Free on iPhone and Android. Pick your store:</p>
+      <div class="stores">
+        <a class="badge apple" href="https://apps.apple.com/app/typing-paw/id6841741380" rel="noopener">
+          <img src="/img/badges/app-store.svg" alt="Download on the App Store" width="168" height="56">
+        </a>
+        <a class="badge google" href="https://play.google.com/store/apps/details?id=com.zalstudio.typingpaw" rel="noopener">
+          <img src="/img/badges/google-play.png" alt="Get it on Google Play" width="216" height="84">
+        </a>
+      </div>
+      <p class="more"><a href="/">More about the game</a></p>
+      <p class="marks">Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S.
+      and other countries. App Store is a service mark of Apple Inc. Google Play and the Google
+      Play logo are trademarks of Google LLC.</p>
+    </article>
+  </div>
+</main>
+
+</body>
+</html>
