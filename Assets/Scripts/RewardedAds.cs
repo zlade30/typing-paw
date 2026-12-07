@@ -134,7 +134,7 @@ namespace PawType
 
             // Google's sample ids belong to no account, so there is no consent message to
             // fetch for them: test ads start straight away.
-            if (UnitId.StartsWith(SamplePublisher)) { StartAds(); return; }
+            if (UnitId.StartsWith(SamplePublisher)) { StartAds(); InstallTracking.ConsentKnown(true); return; }
 
             // Consent first, where it is needed. Asked at every launch, as Google says to:
             // the answer can run out, and the rules differ by where the player is.
@@ -147,6 +147,7 @@ namespace PawType
                     {
                         Debug.LogWarning("[PawType] Ad consent: " + error.Message);
                         if (ConsentInformation.CanRequestAds()) StartAds();
+                        InstallTracking.ConsentKnown(false);
                         return;
                     }
                     ConsentForm.LoadAndShowConsentFormIfRequired(delegate (FormError formError)
@@ -155,6 +156,7 @@ namespace PawType
                         {
                             if (formError != null) Debug.LogWarning("[PawType] Ad consent form: " + formError.Message);
                             if (ConsentInformation.CanRequestAds()) StartAds();
+                            InstallTracking.ConsentKnown(false);
                             Raise();
                         });
                     });

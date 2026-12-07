@@ -124,6 +124,11 @@ Either way the game only asks for ads rated **G** (general audiences).
   Published the same day. After any later change to the answers, **Publish** has to be
   pressed again on that page.
 
+  **Changing with install tracking** (`docs/tracking-setup.md`): the first build with
+  Meta's and TikTok's SDKs also shows Apple's tracking prompt, so the advertising data
+  above becomes "used to track you". Update and publish these answers before that build
+  is submitted.
+
 ## 6. Building
 
 - Android: nothing new. The Android libraries (Google Mobile Ads 25.5.0 and the User

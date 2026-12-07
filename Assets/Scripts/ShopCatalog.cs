@@ -185,6 +185,23 @@ namespace PawType
         [Tooltip("AdMob's rewarded ad unit id for iPhone (ca-app-pub-.../...). Empty: no ads on iPhone.")]
         public string adMobIosRewardedId;
 
+        [Header("Install tracking (Meta, TikTok)")]
+        [Tooltip("The Meta app's App ID (developers.facebook.com > the app > App settings > Basic). " +
+                 "One app for both phones. Empty, or no client token: no Meta install tracking.")]
+        public string metaAppId;
+        [Tooltip("The Meta app's Client Token (App settings > Advanced > Security). Made to ship in the app.")]
+        public string metaClientToken;
+        [Tooltip("TikTok Events Manager > the Android app: its TikTok App ID. Empty, or no app " +
+                 "secret: no TikTok install tracking on Android.")]
+        public string tikTokAndroidAppId;
+        [Tooltip("TikTok Events Manager > the Android app: its App Secret. Made to ship in the app.")]
+        public string tikTokAndroidAppSecret;
+        [Tooltip("TikTok Events Manager > the iOS app: its TikTok App ID. Empty, or no app secret: " +
+                 "no TikTok install tracking on iPhone.")]
+        public string tikTokIosAppId;
+        [Tooltip("TikTok Events Manager > the iOS app: its App Secret. Made to ship in the app.")]
+        public string tikTokIosAppSecret;
+
         const string ResourcePath = "Shop";
         static ShopCatalog _loaded;
 

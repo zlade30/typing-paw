@@ -1409,6 +1409,7 @@ namespace PawType
             if (gameOverPanel != null) gameOverPanel.gameObject.SetActive(true);
             _overAge = 0f;
             if (_overRoot != null) StepGameOver(0f);
+            InstallTracking.GameEnded();
         }
 
         /// <summary>The game over card's coin row, and its ad button while the coins can be doubled.</summary>

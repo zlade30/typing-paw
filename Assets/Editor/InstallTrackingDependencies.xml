@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meta's and TikTok's SDKs for install tracking (Assets/Scripts/InstallTracking.cs).
+     Read by the External Dependency Manager, like the AdMob and RevenueCat plugins' own files:
+     Android libraries go into mainTemplate.gradle, iPhone ones in as Swift packages. -->
+<dependencies>
+  <androidPackages>
+    <!-- App events only: not Facebook Login or sharing. -->
+    <androidPackage spec="com.facebook.android:facebook-core:19.0.1">
+      <repositories>
+        <repository>https://repo.maven.apache.org/maven2</repository>
+      </repositories>
+    </androidPackage>
+    <androidPackage spec="com.github.tiktok:tiktok-business-android-sdk:1.7.1">
+      <repositories>
+        <repository>https://jitpack.io</repository>
+      </repositories>
+    </androidPackage>
+    <!-- TikTok's library asks for lifecycle-common-java8 2.3.1, which clashes with the newer
+         lifecycle 2.6.2 that AdMob brings ("Duplicate class DefaultLifecycleObserver").
+         Asking for the matching version here settles it. -->
+    <androidPackage spec="androidx.lifecycle:lifecycle-common-java8:2.6.2">
+      <repositories>
+        <repository>https://maven.google.com/</repository>
+      </repositories>
+    </androidPackage>
+  </androidPackages>
+
+  <remoteSwiftPackages>
+    <remoteSwiftPackage url="https://github.com/meta/facebook-ios-sdk.git" version="19.0.1" upToNextMajor="true">
+      <!-- Meta ships dynamic frameworks: linking them to the app target too ("All") makes Xcode
+           embed them in the app. Linked only to UnityFramework, the game fails to start
+           ("Library not loaded: @rpath/FBSDKCoreKit.framework"). -->
+      <swiftPackage name="FacebookCore" target="All"/>
+    </remoteSwiftPackage>
+    <remoteSwiftPackage url="https://github.com/tiktok/tiktok-business-ios-sdk.git" version="1.7.2" upToNextMajor="true">
+      <swiftPackage name="TikTokBusinessSDK"/>
+    </remoteSwiftPackage>
+  </remoteSwiftPackages>
+</dependencies>
